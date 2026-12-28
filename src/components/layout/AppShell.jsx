@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Archive, ArchiveRestore, Atom, Boxes, Camera, ChevronDown, ChevronRight, CircleHelp, Cog, Container, FileDown, FileText, FolderOpen, Gauge,
-  LayoutDashboard, Magnet, Map as MapIcon, MessageSquare, Mic, Moon, Puzzle, Radio, Save, Search, Settings, SlidersHorizontal, SquareTerminal,
+  LayoutDashboard, Magnet, Map as MapIcon, MessageSquare, Mic, Monitor, Moon, Puzzle, Radio, Save, Search, Settings, SlidersHorizontal, SquareTerminal,
   Sun, Table2, TicketCheck, Upload, Waypoints, Wrench,
 } from 'lucide-react';
 import { usePvwsStatus } from '../../hooks/usePv.js';
@@ -154,9 +154,10 @@ export default function AppShell({ children, theme, onToggleTheme }) {
   // Check if any route in a group is active
   const groupActive = (paths) => paths.some(p => location.pathname === p);
 
-  const controlsPaths = ['/dashboard', '/beamline', '/layout', '/softioc'];
+  const controlsPaths = ['/dashboard', '/opi', '/beamline', '/layout', '/softioc'];
   const controlsItems = [
     { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboards' },
+    { to: '/opi',         icon: Monitor, label: 'Displays', title: 'Phoebus displays of this beamline' },
     { to: '/beamline',    icon: Waypoints, label: 'Beamline' },
     { to: '/layout',      icon: MapIcon, label: 'Layout' },
     { to: '/softioc',     icon: Puzzle, label: 'SoftIOC' },

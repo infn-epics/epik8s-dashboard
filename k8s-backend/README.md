@@ -22,6 +22,10 @@ Runs inside the beamline namespace and uses an in-cluster ServiceAccount to prox
 | GET | `/api/v1/deployments` | List deployments |
 | POST | `/api/v1/deployments/:name/scale` | Scale deployment (`{"replicas": N}`) |
 | GET | `/api/v1/statefulsets` | List stateful sets |
+| GET | `/api/v1/opi/tree` | Display files (`.bob`) of the beamline, submodules included |
+| GET | `/api/v1/opi/file` | One display, image or values file (`?path=`) |
+| GET | `/api/v1/pv/write` | Whether displays may write PVs, and why not |
+| POST | `/api/v1/pv/write` | Write one PV (`{"pv": …, "value": …}`); needs the `pv.write` role |
 
 ## Environment Variables
 
@@ -33,6 +37,28 @@ Runs inside the beamline namespace and uses an in-cluster ServiceAccount to prox
 | `ARGOCD_TOKEN` | SA token | ArgoCD API bearer token |
 | `ALLOWED_ORIGINS` | `*` | Comma-separated CORS origins |
 | `NODE_TLS_REJECT_UNAUTHORIZED` | `1` | Set to `0` for self-signed ArgoCD certs |
+
+### Displays
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `OPI_DIR` | — | Checkout of the beamline repository, submodules included. Without it the files are read from Git |
+| `OPI_PATH` | `opi` | Folder of the displays in that repository. `dashboard/displays` is always served too |
+| `GIT_REPO_URL`, `GIT_REVISION`, `GIT_TOKEN` | — | The beamline repository, when `OPI_DIR` is not set |
+| `OPI_SUBMODULE_ALLOW` | `github.com/infn-epics,baltig.infn.it` | Hosts or groups whose submodules may be read |
+| `OPI_SUBMODULE_TOKEN` | — | `host=token` pairs, comma-separated, for private submodules |
+
+### PV writes from displays
+
+Off until `PVWS_URL` is set. Every write is logged with the user's name.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `PVWS_URL` | — | `ws(s)://<beamline>-pvws.<domain>/pvws/pv` |
+| `PV_WRITE_PREFIXES` | any | Comma-separated PV prefixes that may be written |
+| `PV_WRITE_WITHOUT_LOGIN` | `false` | `true` accepts writes while `OIDC_ISSUER` is unset. Anyone who reaches the backend can then write |
+
+The dashboard's older widgets still write through their own PVWS connection, without this check.
 
 ## Local Development
 
@@ -80,6 +106,14 @@ kubectl create secret generic epik8s-backend-secret \
   -n $NAMESPACE
 ```
 
+### Secret for displays (optional)
+
+```bash
+kubectl create secret generic epik8s-backend-secret \
+  --from-literal=git-token=YOUR_TOKEN \
+  -n $NAMESPACE
+```
+
 ## Architecture
 
 ```
@@ -91,6 +125,9 @@ epik8s-backend (this service, in beamline namespace)
     ├──► K8s API (via ServiceAccount + in-cluster config)
     │     pods, services, deployments, statefulsets, configmaps, logs
     │
-    └──► ArgoCD API (argocd-server.argocd.svc)
-          applications: list, sync, restart, delete
+    ├──► ArgoCD API (argocd-server.argocd.svc)
+    │     applications: list, sync, restart, delete
+    │
+    ├──► Git host: display files, beamline repository
+    └──► PVWS: PV writes from displays, after the role check
 ```

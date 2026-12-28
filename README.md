@@ -42,12 +42,24 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | Camera Array | `/cameras` | NxM grid of MJPEG camera streams with per-tile controls |
 | Instrumentation | `/instrumentation` | All devices with search/filter and drag-drop layout |
 | Beamline | `/beamline` | Zone-grouped device overview with summary cards |
+| **Displays** | `/opi` | Phoebus displays (`.bob`) of the beamline, live in the browser |
 | **Beamline Layout** | `/layout` | Graphical beamline editor — device nodes, groups, connections, SVG glyphs |
 | **SoftIOC Manager** | `/softioc` | Create, monitor, wire, and deploy iocmng-based soft IOCs |
 | Channel Browser | `/channels` | Paginated ChannelFinder search with live PV values and metadata |
 | Kubernetes | `/k8s` | ArgoCD applications, pods, deployments, statefulsets, nodes |
 | Tickets | `/tickets` | GitHub / GitLab issue tracker integration |
 | Settings | `/settings` | Data source URLs and Git PAT configuration |
+
+## Displays (`/opi`)
+
+Opens the beamline's Phoebus displays without Phoebus: macros, embedded displays, tabs, rules, actions, plots, `loc://`
+and formula PVs. They are read by the backend from the beamline repository and its submodules.
+
+- **Read-only until asked.** Writing needs **Enable control**, a backend with `PVWS_URL` and the `pv.write` role.
+- **Scripts.** Python scripts do not run in the browser. The common ones of `epik8s-opi` that build device lists have a
+  native replacement (`src/opi/scripts.js`, `src/opi/devices.js`: keep it in step with `epik8sutil.py`). Anything else is
+  listed under "needs Phoebus", with a link to DBWR when the beamline runs it.
+- **Links.** `/opi?file=<path>&m.<MACRO>=<value>` opens a display directly.
 
 ## SoftIOC Manager (`/softioc`)
 

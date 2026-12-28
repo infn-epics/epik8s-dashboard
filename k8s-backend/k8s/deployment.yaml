@@ -45,6 +45,30 @@ spec:
                 configMapKeyRef:
                   name: epik8s-backend-config
                   key: allowed-origins
+            - name: GIT_REPO_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: epik8s-backend-config
+                  key: git-repo-url
+                  optional: true
+            - name: GIT_REVISION
+              valueFrom:
+                configMapKeyRef:
+                  name: epik8s-backend-config
+                  key: git-revision
+                  optional: true
+            - name: PVWS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: epik8s-backend-config
+                  key: pvws-url
+                  optional: true
+            - name: GIT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: epik8s-backend-secret
+                  key: git-token
+                  optional: true
             - name: FILES_BASE_PATH
               value: "/nfs"
             - name: NODE_TLS_REJECT_UNAUTHORIZED
