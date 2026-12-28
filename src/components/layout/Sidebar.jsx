@@ -4,6 +4,7 @@ import { importDashboard, exportAllDashboards } from '../../services/dashboardSt
 import { generateId } from '../../models/dashboard.js';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import Icon from '../common/Icon.jsx';
+import AccountStatus, { AccountOffer } from '../common/AccountStatus.jsx';
 
 /**
  * Sidebar — Grafana-like sidebar with dashboard list and navigation.
@@ -125,6 +126,8 @@ export default function Sidebar({ collapsed, onToggle }) {
         <input ref={fileRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleImport} />
       </div>
 
+      <AccountOffer />
+
       <div className="sidebar-list">
         {dashboards.length === 0 ? (
           <div className="sidebar-empty">
@@ -183,6 +186,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         <span className="sidebar-footer-text">
           {dashboards.length} dashboard{dashboards.length !== 1 ? 's' : ''}
         </span>
+        <AccountStatus />
       </div>
     </aside>
   );

@@ -12,6 +12,7 @@
  *  - hasRole(requiredRole): check permission level
  *  - repoInfo: parsed git repository info
  */
+import { forgetAccount } from '../services/accountSync.js';
 import { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import {
   loadSession,
@@ -162,6 +163,7 @@ export function AuthProvider({ children, giturl }) {
 
   const logout = useCallback(() => {
     if (oidcCfg) {
+      if (user?.id) forgetAccount(user.id);
       setAccessToken(null);
       oidcLogout(oidcCfg);
       return;
@@ -172,7 +174,7 @@ export function AuthProvider({ children, giturl }) {
     setProvider(null);
     setRole('viewer');
     setAuthError(null);
-  }, [oidcCfg]);
+  }, [oidcCfg, user]);
 
   const hasRoleFn = useCallback((requiredRole) => {
     return checkRole(role, requiredRole);

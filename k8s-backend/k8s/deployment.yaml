@@ -6,7 +6,10 @@ metadata:
     app.kubernetes.io/name: epik8s-backend
     app.kubernetes.io/component: backend
 spec:
+  # One replica: the chat and the saved data live in one process, and the volume has one writer
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: epik8s-backend
@@ -16,6 +19,8 @@ spec:
         app.kubernetes.io/name: epik8s-backend
     spec:
       serviceAccountName: epik8s-backend
+      securityContext:
+        fsGroup: 1001   # lets the backend's user write to the data volume
       containers:
         - name: backend
           image: ghcr.io/infn-epics/epik8s-dashboard/k8s-backend:latest
@@ -93,10 +98,22 @@ spec:
                   name: epik8s-backend-secret
                   key: ai-api-key
                   optional: true
+            # Saved dashboards, settings and chats. Needs Keycloak login (OIDC_ISSUER)
+            - name: DATA_DIR
+              value: "/data"
+            - name: CHAT_KEEP_DAYS
+              valueFrom:
+                configMapKeyRef:
+                  name: epik8s-backend-config
+                  key: chat-keep-days
+                  optional: true
             - name: FILES_BASE_PATH
               value: "/nfs"
             - name: NODE_TLS_REJECT_UNAUTHORIZED
               value: "0"   # ArgoCD in-cluster uses self-signed certs
+          volumeMounts:
+            - name: data
+              mountPath: /data
           livenessProbe:
             httpGet:
               path: /healthz
@@ -116,3 +133,7 @@ spec:
             limits:
               cpu: 200m
               memory: 256Mi
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: epik8s-backend-data

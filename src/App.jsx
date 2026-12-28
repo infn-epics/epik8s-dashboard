@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Component, lazy, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { AccountProvider } from './context/AccountContext.jsx';
 import { DashboardProvider } from './context/DashboardContext.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import AppShell from './components/layout/AppShell.jsx';
@@ -108,6 +109,7 @@ function AppRoutes() {
 
   return (
     <AuthProvider giturl={config?.giturl}>
+      <AccountProvider>
       <DashboardProvider>
         <SoftIOCProvider>
           <VoiceProvider>
@@ -147,6 +149,7 @@ function AppRoutes() {
           </VoiceProvider>
         </SoftIOCProvider>
       </DashboardProvider>
+      </AccountProvider>
     </AuthProvider>
   );
 }

@@ -3,11 +3,13 @@ import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ROLES } from '../../services/auth.js';
 import Icon from '../common/Icon.jsx';
+import AccountSettings from '../common/AccountSettings.jsx';
 
 /**
  * SettingsView — Application settings page.
  *
  * Sections:
+ *  - Your account: what the backend saves for the logged-in person
  *  - Beamline Repository: git URL as primary entry point
  *  - DataSources: PVWS and Archiver URL management
  *  - Authentication: PAT configuration for GitHub/GitLab
@@ -67,6 +69,8 @@ export default function SettingsView() {
   return (
     <div className="settings-view">
       <h2 className="settings-heading"><Icon name="settings" /> Settings</h2>
+
+      <AccountSettings />
 
       {/* Beamline Repository */}
       <section className="settings-section">

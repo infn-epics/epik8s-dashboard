@@ -18,7 +18,8 @@ A modular, configuration-driven React web application that provides a **Grafana-
 - **Multi-view application** — Custom Dashboards, Camera Array, Instrumentation, Beamline Overview, Beamline Layout, SoftIOC Manager, Channel Browser
 - **Grafana-like UI** — Collapsible sidebar with dashboard list, toolbar, and grid editor
 - **Drag & drop layout** — react-grid-layout powered grids with resize, collapse, detail modals
-- **JSON persistence** — Dashboards and layouts saved to localStorage with export/import as JSON files
+- **Personal accounts** — After login, dashboards, settings and assistant conversations are saved in the backend and follow you to every browser. Without login they stay in the browser. Export/import as JSON files either way
+- **Chat history** — The chat keeps its messages for people who join later
 - **Dark/Light theme** — Toggle between themes; preference saved
 - **Zone-based beamline view** — Devices grouped by zone with summary cards and expandable grids
 - **Graphical Beamline Layout editor** — React Flow canvas with device glyphs, groups/modules, shapes, connections, schematic view, and real-time PV status coloring
@@ -339,6 +340,8 @@ src/
     configLoader.js                  YAML config parser
     archiver.js                      EPICS Archiver Appliance REST client
     dashboardStorage.js              Dashboard localStorage + JSON export/import
+    accountSync.js                   Keeps dashboards and settings equal to those in the person's account
+    browserSettings.js               Which settings follow a person, and which never leave the browser
     softiocApi.js                    SoftIOC management API client
 
   hooks/

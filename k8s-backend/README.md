@@ -28,6 +28,10 @@ Runs inside the beamline namespace and uses an in-cluster ServiceAccount to prox
 | POST | `/api/v1/pv/write` | Write one PV (`{"pv": …, "value": …}`); needs the `pv.write` role |
 | GET | `/api/v1/opi/ai` | Whether displays can be drafted with AI, and the models offered |
 | POST | `/api/v1/opi/ai` | Draft or change a display; needs the `config.edit` role. Answers in JSON lines |
+| GET | `/api/v1/me` | Whether this backend saves data, and the list of what the logged-in person saved |
+| GET, PUT, DELETE | `/api/v1/me/:kind/:id` | One saved item. Kinds: `dashboards`, `settings`, `chats`. A PUT is `{"data": …, "rev": …}` and answers 409 when another version was saved since `rev` |
+| DELETE | `/api/v1/me` | Delete everything the logged-in person saved |
+| GET | `/api/v1/chat/files/:id` | An attachment of an older chat message |
 
 ## Environment Variables
 
@@ -61,6 +65,23 @@ Off until `PVWS_URL` is set. Every write is logged with the user's name.
 | `PV_WRITE_WITHOUT_LOGIN` | `false` | `true` accepts writes while `OIDC_ISSUER` is unset. Anyone who reaches the backend can then write |
 
 The dashboard's older widgets still write through their own PVWS connection, without this check.
+
+### Saved dashboards, settings and chats
+
+Off until `DATA_DIR` is set and the login is on. Every person reads and changes only their own items: whose they are comes from
+the verified token. Any member of the beamline may save; no write role is needed. The chat keeps its last 500 messages and up
+to 200 MB of attachments, and with login the sender's name comes from the token.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `DATA_DIR` | — | Folder on a persistent volume, writable by user 1001 |
+| `CHAT_KEEP_DAYS` | `30` | How long chat messages are kept. `0` keeps none |
+| `DATA_WITHOUT_LOGIN` | `false` | `true` saves while `OIDC_ISSUER` is unset. Everybody then shares one account |
+
+The data is in `DATA_DIR/.epik8s-dashboard`: `users/<Keycloak user id>/` holds one JSON file per item, `chat/` the chat. The
+Files page never shows a folder with that name, so `DATA_DIR` may be on a share that people can browse there. Whoever can
+mount the share itself can read the files. Run one replica: the chat and the check for simultaneous changes work within
+one process.
 
 ### AI display builder
 
@@ -114,6 +135,7 @@ NAMESPACE=sparc
 
 kubectl apply -n $NAMESPACE -f k8s/rbac.yaml
 kubectl apply -n $NAMESPACE -f k8s/configmap.yaml
+kubectl apply -n $NAMESPACE -f k8s/pvc.yaml
 kubectl apply -n $NAMESPACE -f k8s/deployment.yaml
 kubectl apply -n $NAMESPACE -f k8s/service.yaml
 kubectl apply -n $NAMESPACE -f k8s/ingress.yaml
@@ -154,5 +176,6 @@ epik8s-backend (this service, in beamline namespace)
     │
     ├──► Git host: display files, beamline repository
     ├──► PVWS: PV writes from displays, after the role check
-    └──► AI gateway: display drafts
+    ├──► AI gateway: display drafts
+    └──► DATA_DIR: saved dashboards, settings and chats
 ```

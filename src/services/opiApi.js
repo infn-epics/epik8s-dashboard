@@ -5,14 +5,15 @@ import { getAccessToken } from './oidc.js';
 
 export const opiBackend = () => getBackendUrl() || deriveBackendUrl();
 
-async function call(path, options = {}) {
+/** One JSON call to the backend. A failure carries `status` and the answer in `body`. */
+export async function call(path, options = {}) {
   const token = getAccessToken();
   const res = await fetch(`${opiBackend()}${path}`, {
     ...options,
     headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw Object.assign(new Error(body?.error || `The backend answered ${res.status}`), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(body?.error || `The backend answered ${res.status}`), { status: res.status, body });
   return body;
 }
 

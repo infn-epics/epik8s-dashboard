@@ -18,7 +18,7 @@ const HELP = {
       },
       {
         heading: 'Managing dashboards',
-        body: '• **Rename**: click the dashboard name in the sidebar and type a new name\n• **Import/Export**: use the sidebar footer buttons to save/load dashboard JSON files\n• **Multiple dashboards**: each beamline user can create multiple named dashboards; they are persisted in the browser\'s local storage',
+        body: '• **Rename**: click the dashboard name in the sidebar and type a new name\n• **Import/Export**: use the sidebar footer buttons to save/load dashboard JSON files\n• **Multiple dashboards**: each beamline user can create multiple named dashboards; after login they are saved in your account and follow you to every browser. The line below the list says where they are saved\n• **Changed in two places**: when you change a dashboard in two browsers at once, both versions stay in the list',
       },
       {
         heading: 'Widgets',
@@ -273,7 +273,7 @@ const GENERAL_HELP = {
     },
     {
       heading: 'Chat & System Console',
-      body: '• **Chat**: real-time messaging with all connected users. Supports broadcasts (play a sound alert), screenshots, and file attachments.\n• **System**: live event log of backend operations (sync, restart, delete, scale). Filter events by text.',
+      body: '• **Chat**: real-time messaging with all connected users. Supports broadcasts (play a sound alert), screenshots, and file attachments. When the backend keeps the chat, messages from before you joined are there too; the note at the top says for how long.\n• **System**: live event log of backend operations (sync, restart, delete, scale). Filter events by text.',
     },
     {
       heading: 'Keyboard shortcuts',

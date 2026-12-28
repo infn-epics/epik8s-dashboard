@@ -9,6 +9,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CircleAlert, CircleCheck, Download, ExternalLink, GitPullRequest, Redo2, Send, Sparkles, Square, TriangleAlert, Undo2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useAccount } from '../../context/AccountContext.jsx';
 import { Modal, useDialogs } from '../ui/Dialogs.jsx';
 import { getAccessToken } from '../../services/oidc.js';
 import { buildBackendUrl, getBackendUrl, setBackendUrl } from '../../services/k8sApi.js';
@@ -20,6 +21,7 @@ import PvHub from '../../opi/pvs.js';
 import { createCatalog, describe } from '../../opi/ai/catalog.js';
 import { assemble, devicesIn, draftDisplay } from '../../opi/ai/draft.js';
 import { readSpecOf } from '../../opi/ai/build.js';
+import { readChat, saveChat } from '../../services/savedChats.js';
 import { beamPaths } from '../../opi/ai/paths.js';
 import { diffLines, outline, readSpec } from '../../opi/ai/spec.js';
 import { Runtime, useSize } from '../../opi/render/runtime.jsx';
@@ -183,8 +185,11 @@ export default function OpiBuilderView() {
   const { pvwsClient, archiverClient, config, cameras } = useApp();
   const { user, token, isAuthenticated } = useAuth();
   const dialogs = useDialogs();
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const from = params.get('from');
+  const talkId = params.get('talk');
+  const [opening, setOpening] = useState(talkId); // an earlier conversation to load
+  const { mode, items } = useAccount();
   const beamline = config?.beamline || config?.namespace || '';
   const base = useMemo(() => {
     if (config) {
@@ -213,6 +218,7 @@ export default function OpiBuilderView() {
   const [sent, setSent] = useState(null);
   const [live, setLive] = useState(null);
   const run = useRef(null);
+  const saved = useRef(null); // the conversation in the account: { id, rev, print }
   const version = versions[at];
 
   const [folder, setFolder] = useState('dashboard/displays');
@@ -232,7 +238,17 @@ export default function OpiBuilderView() {
         const cat = await createCatalog({ files, config: full, cameras });
         if (!on) return;
         setFolder(tree.created || 'dashboard/displays');
-        if (from) {
+        const load = opening && saved.current?.id !== opening;
+        const old = load ? await readChat(opening) : null;
+        if (!on) return;
+        if (load && !old) dialogs.toast('That conversation is no longer in your account', 'warning');
+        if (old) {
+          const { talk: said, versions: made, at: where, picked: devices } = old.data;
+          const list = made.map((v) => ({ ...v, id: ++versionId }));
+          saved.current = { id: opening, rev: old.rev, print: JSON.stringify([said, list.length, where]) };
+          files.put(from || `${tree.created || 'dashboard/displays'}/new-display.bob`, list[where].text);
+          setTalk(said); setVersions(list); setAt(where); setPicked(devices || []);
+        } else if (from && !saved.current) {
           const old = await files.text(from);
           const { spec } = readSpec(readSpecOf(old));
           if (!spec) throw new Error(`${from} was drawn by hand or saved by Phoebus. Only displays made here can be changed here.`);
@@ -248,7 +264,27 @@ export default function OpiBuilderView() {
       } catch (e) { if (on) setProblem(e.message); }
     })();
     return () => { on = false; };
-  }, [files, config, cameras, from, isAuthenticated, lookup]);
+  }, [files, config, cameras, from, opening, isAuthenticated, lookup, dialogs]);
+
+  // Keep the conversation in the account after every answer, so that it can go on later or elsewhere.
+  useEffect(() => {
+    if (mode !== 'account' || busy || !versions.length || !talk.length) return undefined;
+    const print = JSON.stringify([talk, versions.length, at]);
+    if (print === saved.current?.print) return undefined;
+    const timer = setTimeout(async () => {
+      let first = Math.max(0, versions.length - 20);
+      const data = () => ({ name: versions[at].spec.title, from, talk, picked, versions: versions.slice(first).map(({ id: _id, ...v }) => v), at: Math.max(0, at - first) });
+      while (first < at && JSON.stringify(data()).length > 2_000_000) first++;
+      const id = saved.current?.id || `opi-${crypto.randomUUID()}`;
+      try {
+        const { rev } = await saveChat(id, data(), saved.current?.rev ?? null);
+        saved.current = { id, rev, print };
+        if (talkId !== id) setParams((p) => { p.set('talk', id); return p; }, { replace: true });
+      } catch (e) { dialogs.toast(`This conversation is not saved in your account: ${e.message}`, 'warning'); }
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [mode, busy, versions, talk, at, picked, from, talkId, setParams, dialogs]);
+  const earlier = items.filter((i) => i.kind === 'chats' && i.id.startsWith('opi-')).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 8);
 
   const paths = useMemo(() => {
     if (!catalog) return [];
@@ -364,6 +400,12 @@ export default function OpiBuilderView() {
                   <div className="opib-intro">
                     <p>{version ? 'Say what to change in this display.' : 'Say what the display should show, in your own words. Name devices, kinds or zones.'}</p>
                     {!version && EXAMPLES.map((e) => <button key={e} type="button" className="ui-choice" onClick={() => setText(e)}>{e}</button>)}
+                    {!version && earlier.length > 0 && (
+                      <>
+                        <h2 className="opib-earlier">Continue an earlier one</h2>
+                        {earlier.map((i) => <button key={i.id} type="button" className="ui-choice" onClick={() => { setOpening(i.id); setParams((p) => { p.set('talk', i.id); return p; }); }}>{i.name || 'Display'}<small>{new Date(i.updatedAt).toLocaleString()}</small></button>)}
+                      </>
+                    )}
                   </div>
                 )}
                 {talk.map((t, i) => <p key={i} className={`opib-said opib-said--${t.who}${t.bad ? ' opib-bad' : ''}`}>{t.text}</p>)}

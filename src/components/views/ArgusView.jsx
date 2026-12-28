@@ -28,6 +28,7 @@ export default function ArgusView() {
     state,
     partialTranscript,
     transcriptHistory,
+    forgetTranscript,
     pendingConfirm,
     startTalk,
     stopTalk,
@@ -92,6 +93,9 @@ export default function ArgusView() {
           >
             <Icon name="headphones" />
           </button>
+        )}
+        {forgetTranscript && transcriptHistory.length > 0 && (
+          <button className="console-btn" onClick={forgetTranscript} title="Cancella la conversazione salvata" aria-label="Cancella la conversazione salvata"><Icon name="delete" /></button>
         )}
       </div>
 

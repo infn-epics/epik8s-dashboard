@@ -194,3 +194,4 @@ canvas.opi-img { image-rendering: pixelated; }
 .opi-plot-read i, .opi-legend i { display: inline-block; width: 12px; height: 3px; margin-right: 5px; vertical-align: 3px; }
 .opi-plot-reset { position: absolute; right: 14px; top: 10px; padding: 3px 8px; border: 1px solid rgba(0, 0, 0, 0.4); border-radius: 3px; background: #fff; color: #111; font-size: 11px; cursor: pointer; }
 .opi-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; padding: 2px 4px; font-size: 11px; max-height: 32%; overflow: auto; }
+.opib-earlier { margin-top: var(--space-3); font-size: var(--font-sm); font-weight: 600; color: var(--text); }

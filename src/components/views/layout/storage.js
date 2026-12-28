@@ -1,4 +1,5 @@
 /** Browser storage of the layout editor: named layouts per beamline and custom glyphs. */
+import { SETTINGS_EVENT } from '../../../services/accountSync.js';
 
 // ─── Layout persistence (multi-layout) ──────────────────────────────────
 const LS_LAYOUTS_KEY = 'epik8s-beamline-layouts';
@@ -92,7 +93,9 @@ export function renameNamedLayout(beamline, oldName, newName) {
 const LS_CUSTOM_GLYPHS_KEY = 'epik8s-custom-glyphs';
 
 export let customGlyphs = [];
-try { customGlyphs = JSON.parse(localStorage.getItem(LS_CUSTOM_GLYPHS_KEY) || '[]'); } catch { /* ignore */ }
+const readGlyphs = () => { try { customGlyphs = JSON.parse(localStorage.getItem(LS_CUSTOM_GLYPHS_KEY) || '[]'); } catch { /* ignore */ } };
+readGlyphs();
+if (typeof window !== 'undefined') window.addEventListener(SETTINGS_EVENT, readGlyphs);
 
 export function saveCustomGlyphs(glyphs) {
   customGlyphs = glyphs;

@@ -252,3 +252,18 @@ button.bll-palette-title { width: 100%; border: 0; background: none; text-align:
 }
 .bll-container .bll-toolbar, .bll-container .bll-palette { background: var(--surface); border-color: var(--border); }
 .bll-container input { font-family: inherit; }
+
+/* ─── What is saved in the account ─────────────────────────────────────── */
+.account-status { display: flex; align-items: center; justify-content: center; gap: var(--space-1); margin-top: var(--space-1); color: var(--text-dim); text-decoration: none; }
+.account-status:hover span { text-decoration: underline; }
+.account-status--problem > svg, .account-status--offline > svg { color: var(--alarm-minor); }
+.account-status--saved > svg { color: var(--alarm-ok); }
+.account-offer { margin: 0 var(--space-3) var(--space-3); padding: var(--space-3); border: 1px solid var(--accent); border-radius: var(--radius-sm); background: var(--accent-soft); font-size: var(--font-sm); }
+.account-offer > div { display: flex; gap: var(--space-2); margin-top: var(--space-2); }
+.settings-section .account-offer { margin: var(--space-3) 0; }
+.account-state { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.account-state > span { margin-left: calc(-1 * var(--space-2)); color: var(--text-dim); }
+.account-problems { margin: 0 0 var(--space-3) var(--space-4); }
+.account-delete { margin-left: auto; color: var(--alarm-major); }
+.chat-note { padding: 0 0 var(--space-2); color: var(--text-dim); font-size: 11px; text-align: center; }
+button.chat-attach-file { cursor: pointer; font-family: inherit; }

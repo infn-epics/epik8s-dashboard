@@ -1,3 +1,4 @@
+import { useSavedTranscript } from './useSavedTranscript.js';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useVoice } from '../context/VoiceContext.jsx';
 import {
@@ -35,6 +36,7 @@ export function useVoiceAssistant() {
   const [state, setState] = useState('idle');
   const [partialTranscript, setPartialTranscript] = useState(null); // { role, text }
   const [transcriptHistory, setTranscriptHistory] = useState([]); // [{ role, text, ts }]
+  const forgetTranscript = useSavedTranscript(transcriptHistory, setTranscriptHistory);
   const [pendingConfirm, setPendingConfirm] = useState(null); // confirm_request payload
   const completionTimerRef = useRef(null);
   // Pointer-up is delivered both by the button and the window safety-net.
@@ -222,6 +224,7 @@ export function useVoiceAssistant() {
     connectionStatus,
     partialTranscript,
     transcriptHistory,
+    forgetTranscript,
     pendingConfirm,
     startTalk,
     stopTalk,

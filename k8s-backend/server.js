@@ -15,7 +15,8 @@
  *   LOG_LEVEL          — morgan format (default: combined)
  */
 
-import { readFileSync, existsSync, readdirSync, statSync, createReadStream } from 'node:fs';
+import { readFileSync, existsSync, readdirSync, realpathSync, statSync, createReadStream } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { join, normalize, resolve, extname, basename, dirname } from 'node:path';
 import { spawn } from 'node:child_process';
@@ -29,6 +30,9 @@ import { parseGitRepo, allowedPrefixes, isAllowedGitUrl, gitAuthHeaders, gitHost
 import { opiStoreFromEnv, mountOpiRoutes } from './opi-files.js';
 import { mountPvWrite } from './pv-write.js';
 import { mountOpiAi } from './opi-ai.js';
+import { dataDirFromEnv, isPrivatePath, PRIVATE_DIR } from './data-dir.js';
+import { mountUserData } from './user-data.js';
+import { mountChatHistory } from './chat-history.js';
 import { KubeConfig, CoreV1Api, AppsV1Api, CustomObjectsApi, Metrics, Exec, Attach, Log } from '@kubernetes/client-node';
 
 // ─── Config ─────────────────────────────────────────────────────────────
@@ -175,11 +179,18 @@ server.on('upgrade', async (req, socket, head) => {
   }
 });
 
+// --- What people save: dashboards, settings, conversations; and the chat history ---
+const savedData = dataDirFromEnv(process.env, !!auth);
+mountUserData(app, { data: savedData, authEnabled: !!auth });
+const chatHistory = mountChatHistory(app, { data: savedData, env: process.env });
+
 // --- Chat relay ---
 // Max total WS message size: ~4MB (base64 overhead for ~3MB of files)
 const MAX_WS_MSG_BYTES = 4 * 1024 * 1024;
 
-chatWss.on('connection', (ws) => {
+chatWss.on('connection', async (ws, req) => {
+  // With login the sender is who the token says, not what the browser sends.
+  const sender = req.user && (req.user.name || req.user.preferred_username || req.user.sub);
   ws.on('message', (raw) => {
     if (raw.length > MAX_WS_MSG_BYTES) return; // drop oversized
     let msg;
@@ -194,7 +205,8 @@ chatWss.on('connection', (ws) => {
     }
     const envelope = {
       type: 'chat',
-      user: String(msg.user || 'anonymous').slice(0, 64),
+      id: randomUUID(),
+      user: String(sender || msg.user || 'anonymous').slice(0, 64),
       text: String(msg.text || '').slice(0, 2000),
       broadcast: !!msg.broadcast,
       attachments,
@@ -204,7 +216,12 @@ chatWss.on('connection', (ws) => {
     for (const client of chatWss.clients) {
       if (client.readyState === 1) client.send(payload);
     }
+    chatHistory?.add(envelope);
   });
+  if (chatHistory) {
+    await chatHistory.ready;
+    if (ws.readyState === 1) ws.send(JSON.stringify({ type: 'history', keepDays: chatHistory.keepDays, messages: chatHistory.recent() }));
+  }
 });
 
 // --- System event broadcaster ---
@@ -945,6 +962,9 @@ function safeFilePath(requestedPath) {
   const normalized = resolve(normalize(String(requestedPath)));
   // Must be inside the allowed base path
   if (!normalized.startsWith(FILES_BASE_PATH + '/') && normalized !== FILES_BASE_PATH) return null;
+  // What people save in the dashboard is private, even on a share that can be browsed.
+  if (isPrivatePath(normalized)) return null;
+  try { if (isPrivatePath(realpathSync(normalized))) return null; } catch { /* does not exist: the caller answers 404 */ }
   return normalized;
 }
 
@@ -955,7 +975,7 @@ app.get('/api/v1/files/list', (req, res) => {
   try {
     const st = statSync(safep);
     if (!st.isDirectory()) return res.status(400).json({ error: 'Path is not a directory' });
-    const entries = readdirSync(safep).map(name => {
+    const entries = readdirSync(safep).filter(name => !isPrivatePath(name)).map(name => {
       const full = join(safep, name);
       try {
         const s = statSync(full);
@@ -1008,7 +1028,7 @@ app.get('/api/v1/files/archive', (req, res) => {
     const dirName = basename(safep);
     res.setHeader('Content-Type', 'application/gzip');
     res.setHeader('Content-Disposition', `attachment; filename="${dirName}.tar.gz"`);
-    const tar = spawn('tar', ['-czf', '-', '-C', dirname(safep), dirName]);
+    const tar = spawn('tar', ['-czf', '-', '--exclude', PRIVATE_DIR, '-C', dirname(safep), dirName]);
     tar.stdout.pipe(res);
     tar.stderr.on('data', d => console.error('[tar]', d.toString()));
     tar.on('error', err => {
@@ -1036,5 +1056,6 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log(`  namespace       : ${NAMESPACE}`);
   console.log(`  argocd ns       : ${ARGOCD_NAMESPACE}`);
   console.log(`  keycloak auth   : ${auth ? process.env.OIDC_ISSUER : 'OFF (OIDC_ISSUER unset)'}`);
+  console.log(`  saved data      : ${savedData.dir || `OFF (${savedData.off})`}`);
   console.log(`  websocket       : /ws/chat, /ws/system, /ws/pods/:name/{logs,exec,attach}`);
 });

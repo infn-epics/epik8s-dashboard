@@ -17,3 +17,5 @@ data:
   ai-base-url: ""
   ai-model: ""
   ai-models: ""
+  # Days the chat is kept; 0 keeps nothing
+  chat-keep-days: "30"
