@@ -3,8 +3,11 @@
  *
  * Displays open read-only. Writing a PV needs "Enable control", which is asked again
  * on every visit, and goes through the backend's role check (services/opiApi.js).
+ *
+ * Where the backend has a display engine, displays run there with their Python scripts (opi/engine.js) as long as
+ * control is off. With control on, or without an engine, they run in this browser.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ChevronRight, ExternalLink, FileX, Folder, FolderOpen, Home, Link2, LockKeyhole, LockKeyholeOpen, Maximize,
@@ -15,12 +18,13 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { getAccessToken } from '../../services/oidc.js';
 import { buildBackendUrl, getBackendUrl, setBackendUrl } from '../../services/k8sApi.js';
-import { aiStatus, dbwrUrl, opiBackend, pvWriteStatus, writePv } from '../../services/opiApi.js';
+import { aiStatus, dbwrUrl, engineStatus, opiBackend, pvWriteStatus, writePv } from '../../services/opiApi.js';
+import { LiveDisplay, answerTo } from '../../opi/engine.js';
 import { createOpiFiles } from '../../opi/files.js';
 import PvHub from '../../opi/pvs.js';
 import { buttonScript } from '../../opi/scripts.js';
 import { Runtime, useSize } from '../../opi/render/runtime.jsx';
-import OpiDisplay from '../../opi/render/OpiDisplay.jsx';
+import OpiDisplay, { LiveView } from '../../opi/render/OpiDisplay.jsx';
 import '../../styles/opi.css';
 
 const baseName = (p) => p.split('/').pop().replace(/\.bob$/, '');
@@ -31,7 +35,8 @@ const buildSearch = (params, from) => {
   return `?${next}`;
 };
 let nextId = 1;
-const newTab = (file, macros = {}, title = '') => ({ id: nextId++, file, macros, title, back: [] });
+/** `run` changes whenever the tab has to start its display anew; `ticket` lets the engine recall macros it gave out itself. */
+const newTab = (file, macros = {}, title = '', ticket) => ({ id: nextId++, run: nextId++, file, macros, title, ticket, back: [] });
 
 /** Folders and displays, folders first. Displays made in the dashboard get a folder of their own at the top. */
 function buildTree(paths, root, created) {
@@ -130,7 +135,7 @@ function Menu({ at, onClose, onCopy }) {
 }
 
 /** What a display needs from Phoebus, and where to open it instead. */
-function Issues({ issues, dbwr }) {
+function Issues({ issues, dbwr, live }) {
   const [open, setOpen] = useState(false);
   const n = issues.reduce((s, [, list]) => s + list.length, 0);
   const ref = useRef(null);
@@ -143,10 +148,10 @@ function Issues({ issues, dbwr }) {
   if (!n) return null;
   return (
     <div className="opi-issues" ref={ref} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-      <button type="button" className="bl-btn opi-warn" aria-expanded={open} onClick={() => setOpen(!open)}><TriangleAlert size={14} aria-hidden="true" /> {n} part{n > 1 ? 's' : ''} need{n > 1 ? '' : 's'} Phoebus</button>
+      <button type="button" className="bl-btn opi-warn" aria-expanded={open} onClick={() => setOpen(!open)}><TriangleAlert size={14} aria-hidden="true" /> {live ? `${n} script message${n > 1 ? 's' : ''}` : `${n} part${n > 1 ? 's' : ''} need${n > 1 ? '' : 's'} Phoebus`}</button>
       {open && (
         <div className="opi-issues-box">
-          <p>These parts of the display do not work here. The rest is live.</p>
+          <p>{live ? 'Reported by the display while its scripts ran.' : 'These parts of the display do not work here. The rest is live.'}</p>
           {issues.map(([path, list]) => (
             <section key={path}>
               <h3>{path}</h3>
@@ -156,6 +161,26 @@ function Issues({ issues, dbwr }) {
           {dbwr && <a href={dbwr} target="_blank" rel="noopener noreferrer"><ExternalLink size={14} aria-hidden="true" /> Open DBWR</a>}
         </div>
       )}
+    </div>
+  );
+}
+
+const NO_STATE = { status: 'opening' };
+const noSubscribe = () => () => {};
+
+/** Opening, or why the display stopped, with what can be done about it. */
+function LiveStatus({ live, file, onAgain, onPlain }) {
+  const state = useSyncExternalStore(live?.subscribe || noSubscribe, () => live?.state || NO_STATE);
+  if (state.status === 'opening') return <div className="opi-blank" aria-busy="true"><div className="spinner" /><p>Starting {baseName(file)} with its scripts…</p></div>;
+  if (state.status !== 'ended') return null;
+  return (
+    <div className={state.display ? 'opi-ended' : 'opi-blank'} role="alert">
+      {!state.display && <h2>This display did not start</h2>}
+      <p>{state.error}{state.display ? '. The values below are no longer up to date.' : ''}</p>
+      <div className="opi-choices">
+        {state.code !== 400 && <button type="button" className="bl-btn bl-btn--primary" onClick={onAgain}>Start again</button>}
+        <button type="button" className="bl-btn" onClick={onPlain}>Open without Python scripts</button>
+      </div>
     </div>
   );
 }
@@ -188,7 +213,15 @@ export default function OpiView() {
   const [menu, setMenu] = useState(null);
   const [issues, setIssues] = useState(() => new Map());
   const [ai, setAi] = useState(false);
+  const [engine, setEngine] = useState(null);   // null: not known yet
+  const [lives, setLives] = useState(() => new Map());
   const tab = tabs.find((t) => t.id === active);
+  useEffect(() => {
+    if (!files) return undefined;
+    let current = true;
+    engineStatus().then((s) => current && setEngine(Boolean(s?.enabled)), () => current && setEngine(false));
+    return () => { current = false; };
+  }, [files, isAuthenticated]);
   useEffect(() => { if (files) aiStatus().then((s) => setAi(Boolean(s?.enabled)), () => setAi(false)); }, [files, isAuthenticated]);
 
   // ── Opening ──
@@ -227,8 +260,8 @@ export default function OpiView() {
   }, [tab?.id, tab?.file, tab?.macros, setParams]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const change = useCallback((id, fn) => setTabs((all) => all.map((t) => (t.id === id ? { ...t, ...fn(t) } : t))), []);
-  const go = useCallback((file, macros = {}, title = '') => {
-    setTabs((all) => all.map((t) => (t.id === active ? { ...t, file, macros, title, back: [...t.back, { file: t.file, macros: t.macros, title: t.title }].slice(-30) } : t)));
+  const go = useCallback((file, macros = {}, title = '', { ticket, id = active } = {}) => {
+    setTabs((all) => all.map((t) => (t.id === id ? { ...t, run: nextId++, plain: false, file, macros, title, ticket, back: [...t.back, { file: t.file, macros: t.macros, title: t.title, ticket: t.ticket }].slice(-30) } : t)));
   }, [active]);
   const close = useCallback((id) => {
     const i = tabs.findIndex((t) => t.id === id);
@@ -256,16 +289,16 @@ export default function OpiView() {
     hub, files, control, write, dialogs, report, menu: setMenu, archiver: archiverClient,
     buttonScript: (s, pv) => buttonScript(s, hub, pv),
     closeDisplay: () => close(active),
-    openDisplay: ({ file, from, macros, target, title }) => {
+    openDisplay: ({ file, from, macros, target, title, ticket, id }) => {
       const path = files.resolve(file, from);
       if (!path) { dialogs.toast(`${file} is outside the display folder`, 'error'); return; }
       if (/^https?:/i.test(path)) { dialogs.toast('Displays on other web servers are not opened here', 'warning'); return; }
       const clean = Object.fromEntries(Object.entries(macros).filter(([k]) => k !== 'DID' && k !== 'DNAME'));
-      if (target === 'replace') { go(path, clean, title); return; }
+      if (target === 'replace') { go(path, clean, title, { ticket, id }); return; }
       // Asking for a display that is open already brings its tab forward.
       const key = JSON.stringify(clean);
       const same = tabs.find((t) => t.file === path && JSON.stringify(t.macros) === key);
-      if (same) setActive(same.id); else show(newTab(path, clean, title));
+      if (same) setActive(same.id); else show(newTab(path, clean, title, ticket));
     },
     cameraStream: (pv) => {
       const name = String(pv || '').replace(/^(pva|ca):\/\//, '');
@@ -273,13 +306,57 @@ export default function OpiView() {
     },
   }, [hub, files, control, write, dialogs, report, archiverClient, close, active, go, tabs, show, cameras]);
 
+  // ── Displays that run on the server ──
+  // One per open tab, also behind the others: scripts and local values go on, as in Phoebus.
+  const onServer = engine === true && !control;
+  const page = useRef(null);
+  page.current = { runtime, dialogs, tabs, close, report };
+  const kept = useRef(new Map());
+  useEffect(() => {
+    if (!tree) return;
+    const wanted = new Map(onServer ? tabs.filter((t) => !t.plain).map((t) => [`${t.run}:${version}`, t]) : []);
+    let changed = false;
+    for (const [k, live] of kept.current) if (!wanted.has(k)) { live.close(); kept.current.delete(k); changed = true; }
+    for (const [k, t] of wanted) {
+      if (kept.current.has(k)) continue;
+      const seen = [];
+      const on = async (m, live) => {
+        const now = page.current;
+        const own = now.tabs.find((x) => x.id === t.id);
+        const name = own?.title || baseName(t.file);
+        if (m.t === 'ask') live.act({ do: 'answer', id: m.id, value: await answerTo(m, name, now.dialogs) });
+        else if (m.t === 'toast') now.dialogs.toast(m.text, m.failed ? 'error' : 'warning');
+        else if (m.t === 'open') now.runtime.openDisplay({ file: `/${m.file}`, from: '', macros: m.macros, target: m.target, title: m.title, ticket: m.key, id: t.id });
+        else if (m.t === 'close') now.close(t.id);
+        else if (m.t === 'web') {
+          if (!/^https?:\/\//i.test(m.url)) now.dialogs.toast(`Not a web address: ${m.url}`, 'warning');
+          else if (await now.dialogs.confirm({ title: 'Open this page?', message: m.url, action: 'Open' })) window.open(m.url, '_blank', 'noopener,noreferrer');
+        } else if (m.t === 'problem') {
+          if (seen.some((s) => s.text === m.text)) return;
+          seen.push({ widget: '', text: m.text });
+          if (seen.length > 50) seen.shift();
+          live.problems = [...seen];
+          setNews((n) => n + 1);
+        }
+      };
+      kept.current.set(k, new LiveDisplay({ file: t.file, macros: t.macros, key: t.ticket, pvs: hub, on }));
+      changed = true;
+    }
+    if (changed) setLives(new Map(kept.current));
+  }, [tabs, tree, onServer, version, hub]);
+  useEffect(() => { const all = kept.current; return () => { for (const live of all.values()) live.close(); all.clear(); }; }, []);
+  const [, setNews] = useState(0);
+  const isLive = Boolean(tab) && onServer && !tab.plain;
+  const live = isLive ? lives.get(`${tab.run}:${version}`) : null;
+  const liveRuntime = useMemo(() => (live ? { ...runtime, live, hub: live.hub } : null), [runtime, live]);
+
   const enable = async () => {
     if (control) { setControl(false); return; }
     let status;
     try { status = await pvWriteStatus(); } catch (e) { dialogs.toast(`Control is not available: ${e.message}`, 'error'); return; }
     if (!status?.enabled) { dialogs.toast(`Control is not available: ${status?.reason || 'the backend does not accept writes'}`, 'warning'); return; }
     if (user?.roles && !user.roles.some((r) => r === 'pv.write' || r === 'platform.admin')) { dialogs.toast('Your account may read displays but not write PVs', 'warning'); return; }
-    if (await dialogs.confirm({ title: 'Enable control?', message: 'Buttons and fields on the open displays will write to the control system. Every write is logged with your name.', action: 'Enable control' })) setControl(true);
+    if (await dialogs.confirm({ title: 'Enable control?', message: `Buttons and fields on the open displays will write to the control system. Every write is logged with your name.${engine ? ' Displays start again and run in this browser meanwhile, without the Python scripts that need Phoebus.' : ''}`, action: 'Enable control' })) setControl(true);
   };
 
   // ── Zoom ──
@@ -292,7 +369,7 @@ export default function OpiView() {
     setSize({ w: d.width, h: d.height });
     change(active, (t) => ({ title: [d.title, t.title].find((s) => s && !/^(open )?display$/i.test(s)) || baseName(d.path) }));
   }, [change, active]);
-  useEffect(() => { setSize(null); setIssues(new Map()); }, [active, tab?.file]);
+  useEffect(() => { setSize(null); setIssues(new Map()); }, [active, tab?.run, isLive]);
 
   const macros = useMemo(() => ({ ...(tab?.macros || {}), DID: `DP${active}`, DNAME: tab ? baseName(tab.file) : '' }), [tab?.macros, tab?.file, active]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -308,10 +385,11 @@ export default function OpiView() {
         <div className="opi-bar-top">
           <button type="button" className="ui-icon-btn" aria-label="Display list" aria-pressed={side} title="Display list" onClick={() => setSide(!side)}><PanelLeft size={16} /></button>
           <button type="button" className="ui-icon-btn" aria-label="Launcher" title="Launcher" disabled={!home} onClick={() => (tab ? go(home) : show(newTab(home)))}><Home size={16} /></button>
-          <button type="button" className="ui-icon-btn" aria-label="Back" title="Back" disabled={!tab?.back.length} onClick={() => change(tab.id, (t) => ({ ...t.back[t.back.length - 1], back: t.back.slice(0, -1) }))}><ArrowLeft size={16} /></button>
+          <button type="button" className="ui-icon-btn" aria-label="Back" title="Back" disabled={!tab?.back.length} onClick={() => change(tab.id, (t) => ({ ...t.back[t.back.length - 1], run: nextId++, plain: false, back: t.back.slice(0, -1) }))}><ArrowLeft size={16} /></button>
           <button type="button" className="ui-icon-btn" aria-label="Reload displays" title="Read the displays again" onClick={reload}><RefreshCw size={16} /></button>
           <span className="opi-path" title={tab?.file}>{tab?.file}</span>
-          <Issues issues={[...issues]} dbwr={dbwrUrl(config)} />
+          {isLive && <span className="opi-live" title="Phoebus runs this display and its scripts on the server. It reads the control system and cannot write to it."><i aria-hidden="true" /> Scripts on</span>}
+          <Issues key={isLive ? 'live' : 'plain'} live={isLive} issues={isLive ? (live?.problems ? [[tab.file, live.problems]] : []) : [...issues]} dbwr={isLive ? null : dbwrUrl(config)} />
           {ai && (
             <Link className="bl-btn" to={{ pathname: '/opi/new', search: buildSearch(params, tab && tree?.created && tab.file.startsWith(`${tree.created}/`) ? tab.file : null) }}>
               <Sparkles size={14} aria-hidden="true" /> {tab && tree?.created && tab.file.startsWith(`${tree.created}/`) ? 'Change with AI' : 'New with AI'}
@@ -345,10 +423,12 @@ export default function OpiView() {
               {error && <div className="opi-blank"><h2>Cannot list the displays</h2><p>{error}</p><button type="button" className="bl-btn bl-btn--primary" onClick={reload}>Try again</button></div>}
               {!error && !tree && <div className="opi-blank" aria-busy="true"><div className="spinner" /><p>Reading the display list…</p></div>}
               {!error && tree && !tab && <div className="opi-blank"><h2>No display open</h2><p>Pick one from the list{home ? ', or start from the launcher' : ''}.</p>{home && <button type="button" className="bl-btn bl-btn--primary" onClick={() => show(newTab(home))}>Open launcher</button>}</div>}
-              {tab && tree && (
+              {isLive && tree && <LiveStatus live={live} file={tab.file} onAgain={() => change(tab.id, () => ({ run: nextId++ }))} onPlain={() => change(tab.id, () => ({ run: nextId++, plain: true }))} />}
+              {tab && tree && engine !== null && (
                 <div style={{ width: size ? size.w * scale : '100%', height: size ? size.h * scale : '100%' }}>
                   <div className="opi-scale-box" style={{ transform: `scale(${scale})` }}>
-                    <OpiDisplay key={`${tab.id}:${tab.file}:${version}`} file={`/${tab.file}`} macros={macros} onLoad={loaded} />
+                    {liveRuntime && <Runtime.Provider value={liveRuntime}><LiveView key={`${tab.run}:${version}`} live={live} onLoad={loaded} /></Runtime.Provider>}
+                    {!isLive && <OpiDisplay key={`${tab.id}:${tab.file}:${version}`} file={`/${tab.file}`} macros={macros} onLoad={loaded} />}
                   </div>
                 </div>
               )}

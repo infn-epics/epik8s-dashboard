@@ -195,6 +195,8 @@ function readWidget(node, warnings) {
     scripts: (child(node, 'scripts')?.children || []).filter((s) => s.tag === 'script').map(readScript),
     children: node.children.filter((c) => c.tag === 'widget').map((c) => readWidget(c, warnings)),
   };
+  // Given by the display engine, which refers to widgets by number.
+  if (/^\d+$/.test(node.attrs.id || '')) { w.id = Number(node.attrs.id); w.props.$id = w.id; }
   if (actions) {
     w.props.actions = actions.children.filter((a) => a.tag === 'action').map(readAction);
     w.props.execute_all = flag(actions.attrs.execute_as_one);
@@ -231,6 +233,9 @@ export function parseDisplay(text) {
     warnings: [...new Set(warnings)].filter((x) => !x.includes('"display"')),
   };
 }
+
+/** One <widget> on its own. */
+export const parseWidget = (text) => readWidget(parseXml(text), []);
 
 /** Every widget of a parsed display, tabs included. */
 export function* walk(widget) {

@@ -62,6 +62,8 @@ export function requiredCapability(method, path, query = {}) {
   if (path === '/api/v1/opi/ai') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.CONFIG;
   // Everybody manages what they saved themselves; whose data it is comes from the token (user-data.js).
   if (path === '/api/v1/me' || path.startsWith('/api/v1/me/')) return CAPABILITY.READ;
+  // Displays run by the engine cannot write PVs (opi-engine.js), so using one is reading.
+  if (path === '/api/v1/opi/engine/session' || path === '/api/v1/opi/engine/act') return m === 'POST' ? CAPABILITY.READ : null;
   if (path.startsWith('/api/v1/opi/')) return m === 'GET' ? CAPABILITY.READ : null;
   if (path.startsWith('/api/v1/')) {
     // K8s / ArgoCD: reads are monitoring, anything that changes state is IOC control.

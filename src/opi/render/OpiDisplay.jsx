@@ -1,5 +1,5 @@
 /** Draws a display file: its widgets, containers and embedded displays. */
-import { Component, memo, useContext, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { Component, memo, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore } from 'react';
 import { actionLabel, css, isSupported, readable, resolveProps, walk } from '../display.js';
 import { mergeMacros } from '../macros.js';
 import { onValueScript, scriptName, buttonScript } from '../scripts.js';
@@ -83,7 +83,7 @@ function Frame({ p, children, scope, className = '' }) {
       style={{ left: p.x, top: p.y, width: p.width, height: p.height }} title={title}
       onContextMenu={p.pv_name || actions.length ? (e) => {
         e.preventDefault(); e.stopPropagation();
-        rt.menu({ x: e.clientX, y: e.clientY, pv: p.pv_name, actions: actions.map((a) => ({ label: actionLabel(a), run: () => runAction(a, { rt, inst, scope, props: p }) })) });
+        rt.menu({ x: e.clientX, y: e.clientY, pv: p.pv_name, actions: actions.map((a) => ({ label: actionLabel(a), run: () => runAction(a, { rt, inst, scope, props: p, index: rt.live && actions.indexOf(a) }) })) });
       } : undefined}
     >
       {children}
@@ -108,7 +108,8 @@ export const Widget = memo(function Widget({ w, macros }) {
   const run = (e) => {
     const list = p.actions;
     if (!list.length) return;
-    const go = (a, ask) => runAction(a, { rt, inst, scope, props: p, ask });
+    const go = (a, ask) => runAction(a, { rt, inst, scope, props: p, ask, index: rt.live && list.indexOf(a) });
+    if (rt.live && p.execute_all) { rt.live.act({ do: 'click', widget: p.$id }); return; }
     if (list.length === 1) { go(list[0]); return; }
     if (p.execute_all) { (async () => { for (const [i, a] of list.entries()) await go(a, i === 0); })(); return; }
     const r = e.currentTarget.getBoundingClientRect();
@@ -139,7 +140,30 @@ class Guard extends Component {
   }
 }
 
-const Children = ({ list, macros }) => list.map((c, i) => <Guard key={i} w={c}><Widget w={c} macros={macros} /></Guard>);
+const Children = ({ list, macros }) => list.map((c, i) => <Guard key={c.id ?? i} w={c}>{c.id === undefined ? <Widget w={c} macros={macros} /> : <LiveWidget w={c} />}</Guard>);
+
+const NO_MACROS = Object.freeze({});
+/** A widget of a display that runs on the server, which has replaced its macros and sends every change. */
+function LiveWidget({ w }) {
+  const { live } = useRuntime();
+  const subscribe = useCallback((cb) => live.watch(w.id, cb), [live, w.id]);
+  const now = useSyncExternalStore(subscribe, () => live.widget(w.id) || w);
+  return <Widget w={now} macros={NO_MACROS} />;
+}
+
+/** What an embedded display, navigation tab or template shows, already expanded by the server. */
+function LiveContent({ w, p, transparent, className = '', style }) {
+  const inst = useContext(Instance);
+  const inner = useMemo(() => new DisplayInstance(p.live_path, NO_MACROS, inst.depth + 1), [p.live_path, inst.depth]);
+  if (p.live_width === undefined) return null;
+  return (
+    <Instance.Provider value={inner}>
+      <div className={`opi-display ${className}`} style={{ width: Number(p.live_width), height: Number(p.live_height), background: transparent ? undefined : css(p.live_background), ...style }}>
+        <Children list={w.children} macros={NO_MACROS} />
+      </div>
+    </Instance.Provider>
+  );
+}
 
 function Group({ w, p, scope }) {
   const inset = 2 + Math.trunc(1.2 * p.font.size);
@@ -155,9 +179,11 @@ function Group({ w, p, scope }) {
   );
 }
 
-function Embedded({ p, scope }) {
+function Embedded({ w, p, scope }) {
   const inst = useContext(Instance);
-  const [size, setSize] = useState(null);
+  const { live } = useRuntime();
+  const [loaded, setSize] = useState(null);
+  const size = live ? (p.live_width === undefined ? null : { w: Number(p.live_width), h: Number(p.live_height) }) : loaded;
   const fit = size && (p.resize === 1 ? Math.min(p.width / size.w, p.height / size.h) : null);
   const transform = !size ? undefined : p.resize === 1 ? `scale(${fit})` : p.resize === 3 ? `scale(${p.width / size.w}, ${p.height / size.h})` : undefined;
   const grow = p.resize === 2 && size;
@@ -167,35 +193,46 @@ function Embedded({ p, scope }) {
         left: p.x, top: p.y, width: grow ? size.w : p.width, height: grow ? size.h : p.height,
         overflow: p.resize === 0 ? 'auto' : 'hidden', outline: p.border_width > 0 ? `${p.border_width}px solid ${css(p.border_color)}` : undefined,
       }}>
-      {p.file && (
+      {(live || p.file) && (
         <div style={{ transform, transformOrigin: '0 0', width: transform ? size.w : undefined }}>
-          <OpiDisplay file={p.file} from={inst.path} macros={scope} depth={inst.depth + 1} group={p.group_name} transparent={p.transparent} onSize={setSize} />
+          {live ? <LiveContent w={w} p={p} transparent={p.transparent} />
+            : <OpiDisplay file={p.file} from={inst.path} macros={scope} depth={inst.depth + 1} group={p.group_name} transparent={p.transparent} onSize={setSize} />}
         </div>
       )}
     </div>
   );
 }
 
+/** Shows the picked tab at once, and tells the server when the display runs there. */
+function usePickTab(p, setActive) {
+  const { live } = useRuntime();
+  return (i) => { setActive(i); live?.act({ do: 'tab', widget: p.$id, value: i }); };
+}
+
 function Tabs({ p, scope }) {
   const [active, setActive] = useState(Math.min(p.active_tab, p.tabs.length - 1));
   // Rules may switch the tab.
   useEffect(() => { setActive(Math.max(0, Math.min(p.active_tab, p.tabs.length - 1))); }, [p.active_tab, p.tabs.length]);
+  const pick = usePickTab(p, setActive);
   const side = p.direction === 1;
   const tab = p.tabs[active];
   const bar = Math.max(p.tab_height, Math.ceil(p.font.size * 1.4) + 4);
   return (
     <div className={`opi-w opi-tabs${side ? ' opi-tabs--side' : ''}`} data-name={p.name} style={{ left: p.x, top: p.y, width: p.width, height: p.height, background: css(p.background_color) }}>
       <div role="tablist" aria-orientation={side ? 'vertical' : 'horizontal'} style={side ? { width: bar } : { height: bar }}>
-        {p.tabs.map((t, i) => <button key={i} type="button" role="tab" aria-selected={i === active} style={textCss(p)} onClick={() => setActive(i)}>{t.name}</button>)}
+        {p.tabs.map((t, i) => <button key={i} type="button" role="tab" aria-selected={i === active} style={textCss(p)} onClick={() => pick(i)}>{t.name}</button>)}
       </div>
       <div role="tabpanel" className="opi-tab-body">{tab && <Children key={active} list={tab.children} macros={scope} />}</div>
     </div>
   );
 }
 
-function NavTabs({ p, scope }) {
+function NavTabs({ w, p, scope }) {
   const inst = useContext(Instance);
+  const { live } = useRuntime();
   const [active, setActive] = useState(Math.min(p.active_tab, p.tabs.length - 1));
+  const pick = usePickTab(p, setActive);
+  useEffect(() => { if (live) setActive(Math.max(0, Math.min(p.active_tab, p.tabs.length - 1))); }, [live, p.active_tab, p.tabs.length]);
   const side = p.direction === 1;
   const tab = p.tabs[active];
   const own = useMemo(() => (tab ? mergeMacros(scope, tab.macros) : scope), [tab, scope]);
@@ -203,20 +240,23 @@ function NavTabs({ p, scope }) {
     <div className={`opi-w opi-navtabs${side ? ' opi-navtabs--side' : ''}`} data-name={p.name} style={{ left: p.x, top: p.y, width: p.width, height: p.height }}>
       <div role="tablist" aria-orientation={side ? 'vertical' : 'horizontal'} style={{ gap: p.tab_spacing }}>
         {p.tabs.map((t, i) => (
-          <button key={i} type="button" role="tab" aria-selected={i === active} onClick={() => setActive(i)}
+          <button key={i} type="button" role="tab" aria-selected={i === active} onClick={() => pick(i)}
             style={{ ...textCss(p), width: p.tab_width, height: p.tab_height, background: css(i === active ? p.selected_color : p.deselected_color) }}>{t.name}</button>
         ))}
       </div>
       <div role="tabpanel" className="opi-navtab-body">
-        {tab?.file && <OpiDisplay key={active} file={tab.file} from={inst.path} macros={own} depth={inst.depth + 1} group={tab.group_name} />}
+        {live && <LiveContent w={w} p={p} />}
+        {!live && tab?.file && <OpiDisplay key={active} file={tab.file} from={inst.path} macros={own} depth={inst.depth + 1} group={tab.group_name} />}
       </div>
     </div>
   );
 }
 
-function Template({ p, scope }) {
+function Template({ w, p, scope }) {
   const inst = useContext(Instance);
+  const { live } = useRuntime();
   const [size, setSize] = useState({ w: 100, h: 30 });
+  if (live) return <div className="opi-w" data-name={p.name} style={{ left: p.x, top: p.y, width: p.width, height: p.height }}><LiveContent w={w} p={p} transparent /></div>;
   return (
     <div className="opi-w" data-name={p.name} style={{ left: p.x, top: p.y, width: p.width, height: p.height }}>
       {p.instances.map((m, i) => {
@@ -301,3 +341,18 @@ export default function OpiDisplay({ file, from = '', macros, depth = 0, group =
   );
 }
 const ROOT = '$display';
+
+/** Draws a LiveDisplay (opi/engine.js), once it is open. The Runtime above must carry it as `live`. */
+export function LiveView({ live, onLoad }) {
+  const state = useSyncExternalStore(live.subscribe, () => live.state);
+  const root = state.display?.widget;
+  const inst = useMemo(() => new DisplayInstance(state.path, NO_MACROS, 0), [state.path]);
+  const { width, height, background_color: back } = root?.props || {};
+  useEffect(() => { if (width) onLoad?.({ path: state.path, title: state.title, width, height, macros: NO_MACROS }); }, [width, height, state.path, state.title, onLoad]);
+  if (!root) return null;
+  return (
+    <Instance.Provider value={inst}>
+      <div className="opi-display" style={{ width, height, background: css(back) }}><Children list={root.children} macros={NO_MACROS} /></div>
+    </Instance.Provider>
+  );
+}
