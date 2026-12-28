@@ -122,6 +122,8 @@ async function deleteArgoApp(name) {
 // ─── Express app ────────────────────────────────────────────────────────
 
 const app = express();
+// Express matches /API/v1/… to /api/v1/… by default, which would pass the login check below.
+app.enable('case sensitive routing');
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(morgan(LOG_LEVEL));
@@ -131,7 +133,7 @@ app.use(express.json());
 const corsOrigins = ALLOWED_ORIGINS === '*' ? '*' : ALLOWED_ORIGINS.split(',').map(s => s.trim());
 app.use(cors({ origin: corsOrigins, credentials: true }));
 if (auth) {
-  app.use((req, res, next) => (req.path.startsWith('/api/') ? auth.middleware(req, res, next) : next()));
+  app.use((req, res, next) => (req.path.toLowerCase().startsWith('/api/') ? auth.middleware(req, res, next) : next()));
 }
 
 // ─── HTTP server (needed for WebSocket upgrade) ─────────────────────────
