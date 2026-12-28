@@ -52,6 +52,20 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | Tickets | `/tickets` | GitHub / GitLab issue tracker integration |
 | Settings | `/settings` | Data source URLs and Git PAT configuration |
 
+## Configuration of the beamline
+
+A beamline may split its configuration over several value files. Which ones are deployed, and in which order they are
+merged, is written in the Argo CD Application of its repository (`deploy/templates/*.yaml`, `valueFiles`); the dashboard
+reads that list (`src/config/beamlineFiles.js`) instead of guessing from file names.
+
+- **Pages** show what is deployed: the chart merges the files and serves the result as `/values.yaml`. With a repository set
+  in Settings, or `?giturl=<url>&gitbranch=<branch>`, they read it from there, all deployed files merged.
+- **Displays** (`/opi`) get the same files in the same order.
+- **Editor** (`/beamline` → Editor) shows the IOCs and services of all files, and writes each back to the file it is in. Only the
+  lines of the entry change: comments and layout stay (`src/config/editValues.js`). Every edit is read back, and refused if
+  anything else would change. All changed files go into one commit, after a look at the differences. Committing with a
+  Keycloak login needs the role `config.edit` and a backend with a Git token that may write.
+
 ## Displays (`/opi`)
 
 Opens the beamline's Phoebus displays without Phoebus: macros, embedded displays, tabs, rules, actions, plots, `loc://`

@@ -6323,7 +6323,7 @@ body,
   border-radius: 8px;
   font-size: 10px;
   background: rgba(68, 136, 255, 0.15);
-  color: #88bbff;
+  color: color-mix(in srgb, var(--accent) 55%, var(--text));
 }
 
 .bl-chip-tag--sync {
@@ -6353,6 +6353,45 @@ body,
 .bl-chip-action--danger:hover {
   color: var(--alarm-major);
 }
+
+/* Several value files: which one is shown, and which one an entry is in */
+.bl-chip-tag--shared {
+  background: color-mix(in srgb, var(--alarm-minor) 18%, transparent);
+  color: var(--text);
+}
+.bl-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.bl-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.bl-file:hover { border-color: var(--accent); }
+.bl-file[aria-pressed='true'] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, var(--surface)); font-weight: 600; }
+.bl-file-count { color: var(--text-dim); font-weight: 400; font-variant-numeric: tabular-nums; }
+.bl-file-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.bl-file-select { display: grid; gap: 4px; margin: 8px 0; max-width: 340px; }
+.bl-notes { margin: 0 0 10px; font-size: 0.8rem; color: var(--text-dim); }
+.bl-notes summary { cursor: pointer; }
+.bl-shared { margin: 8px 15px; font-size: 12px; color: var(--text-dim); }
+
+/* What a commit changes */
+.bl-commit-where { margin: 0 0 12px; }
+.bl-diff { margin-bottom: 10px; border: 1px solid var(--border); border-radius: 6px; }
+.bl-diff summary { padding: 7px 10px; cursor: pointer; }
+.bl-diff-body { max-height: 320px; overflow: auto; border-top: 1px solid var(--border); font: 12px/1.5 ui-monospace, monospace; }
+.bl-diff-hunk { width: max-content; min-width: 100%; white-space: pre; }
+.bl-diff-hunk > div { padding: 0 10px; }
+.bl-diff-line { background: var(--bg); color: var(--text-dim); }
+.bl-diff-hunk .bl-diff-add { background: color-mix(in srgb, var(--alarm-ok) 16%, transparent); }
+.bl-diff-hunk .bl-diff-del { background: color-mix(in srgb, var(--alarm-major) 16%, transparent); }
 
 /* ─── IOC Tree (hierarchical) ────────────────────────────────── */
 

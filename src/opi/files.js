@@ -1,5 +1,5 @@
 /** Display files, read through the backend. Paths are relative to the beamline repository root. */
-import yaml from 'js-yaml';
+import { deployedFiles, parseValues } from '../config/beamlineFiles.js';
 import { loadConfiguration } from './devices.js';
 import { parseDisplay } from './display.js';
 
@@ -42,10 +42,18 @@ export function createOpiFiles(base, getToken = () => null, fetchFn = (...a) => 
     return map.get(key);
   };
 
-  // json: a repeated key takes its last value, as in Phoebus and Helm, instead of failing the whole file.
-  const readYaml = async (path) => yaml.load(await files.text(path), { json: true });
-  const siblings = async (dir) => (await files.tree()).files
-    .filter((f) => f.startsWith(dir) && !f.slice(dir.length).includes('/')).map((f) => f.slice(dir.length));
+  const readYaml = async (path) => parseValues(await files.text(path));
+  /** The value files the Argo CD Application merges; without one, every values-*.yaml, as epik8sutil.py does. */
+  const siblings = async (dir) => {
+    const found = await deployedFiles({ dir, read: files.text });
+    if (found) {
+      const names = found.paths.filter((p) => p.startsWith(dir)).map((p) => p.slice(dir.length));
+      const there = await Promise.all(names.map((n) => files.text(dir + n).then(() => true, (e) => { if (e.status === 404) return false; throw e; })));
+      return names.filter((_, i) => there[i]);
+    }
+    return (await files.tree()).files.filter((f) => f.startsWith(dir)).map((f) => f.slice(dir.length))
+      .filter((n) => /^values-[^/]*\.yaml$/.test(n)).sort();
+  };
 
   const files = {
     resolve: resolvePath,

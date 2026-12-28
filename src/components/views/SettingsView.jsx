@@ -28,7 +28,7 @@ export default function SettingsView() {
   // Git URL config
   const [giturl, setGiturl] = useState(gitConfig?.giturl || '');
   const [gitbranch, setGitbranch] = useState(gitConfig?.gitbranch || 'main');
-  const [gitValuesPath, setGitValuesPath] = useState(gitConfig?.valuesPath || '/values.yaml');
+  const [gitValuesPath, setGitValuesPath] = useState(gitConfig?.valuesPath === '/values.yaml' ? '' : gitConfig?.valuesPath || '');
   const [gitSaved, setGitSaved] = useState(false);
 
   // PAT input
@@ -76,9 +76,8 @@ export default function SettingsView() {
       <section className="settings-section">
         <h3 className="settings-section-title"><Icon name="git" /> Beamline Repository</h3>
         <p className="settings-section-desc">
-          Set the beamline git repository URL as the primary configuration source.
-          The dashboard loads the beamline YAML from a repo-relative path. By default it tries <code>values.yaml</code>, then <code>deploy/values.yaml</code>.
-          You can override that path below. Leave blank to fall back to the local <code>/values.yaml</code>.
+          Normally the dashboard shows the configuration that is deployed. Name a repository here to read it from there instead,
+          for example to look at another branch. All value files that the repository deploys are found and merged by themselves.
         </p>
         <div className="settings-field">
           <label className="settings-label" htmlFor="git-url">Repository URL</label>
@@ -108,17 +107,17 @@ export default function SettingsView() {
           />
         </div>
         <div className="settings-field">
-          <label className="settings-label" htmlFor="git-values-path">Beamline config path</label>
+          <label className="settings-label" htmlFor="git-values-path">Configuration file (optional)</label>
           <input
             id="git-values-path"
             className="settings-input"
             type="text"
             value={gitValuesPath}
             onChange={(e) => setGitValuesPath(e.target.value)}
-            placeholder="deploy/values.yaml"
+            placeholder="found automatically"
           />
           <span className="settings-hint">
-            Repo-relative path, for example <code>deploy/values.yaml</code> or <code>values.yaml</code>.
+            Only to read a single file, for example <code>deploy/values-linac.yaml</code>.
           </span>
         </div>
         <div className="settings-actions">
@@ -131,7 +130,7 @@ export default function SettingsView() {
           </button>
           {gitConfig?.giturl && (
             <button className="settings-btn" onClick={handleGitReset}>
-              Clear (use local values.yaml)
+              Clear (use the deployed configuration)
             </button>
           )}
           {gitSaved && <span className="settings-saved">Reloading…</span>}
