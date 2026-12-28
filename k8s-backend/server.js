@@ -28,6 +28,7 @@ import { createAuth } from './auth.js';
 import { parseGitRepo, allowedPrefixes, isAllowedGitUrl, gitAuthHeaders, gitHostFetch } from './git-relay.js';
 import { opiStoreFromEnv, mountOpiRoutes } from './opi-files.js';
 import { mountPvWrite } from './pv-write.js';
+import { mountOpiAi } from './opi-ai.js';
 import { KubeConfig, CoreV1Api, AppsV1Api, CustomObjectsApi, Metrics, Exec, Attach, Log } from '@kubernetes/client-node';
 
 // ─── Config ─────────────────────────────────────────────────────────────
@@ -340,6 +341,7 @@ app.all('/api/v1/git/relay', async (req, res, next) => {
 
 mountOpiRoutes(app, opiStoreFromEnv(process.env, gitHostFetch));
 mountPvWrite(app, { env: process.env, authEnabled: !!auth });
+mountOpiAi(app, { env: process.env, authEnabled: !!auth });
 
 // ─── save-and-restore proxy (CORS-free REST access for browser clients) ─
 //

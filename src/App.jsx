@@ -17,6 +17,7 @@ const InstrumentationView = lazy(() => import('./components/views/Instrumentatio
 const BeamlineView = lazy(() => import('./components/views/BeamlineView.jsx'));
 const BeamlineLayoutView = lazy(() => import('./components/views/BeamlineLayout.jsx'));
 const OpiView = lazy(() => import('./components/views/OpiView.jsx'));
+const OpiBuilderView = lazy(() => import('./components/views/OpiBuilderView.jsx'));
 const SettingsView = lazy(() => import('./components/views/SettingsView.jsx'));
 const TicketsView = lazy(() => import('./components/views/TicketsView.jsx'));
 const K8sView = lazy(() => import('./components/views/K8sView.jsx'));
@@ -121,6 +122,7 @@ function AppRoutes() {
                     <Route path="/beamline" element={<BeamlineView />} />
                     <Route path="/layout" element={<BeamlineLayoutView />} />
                     <Route path="/opi" element={<OpiView />} />
+                    <Route path="/opi/new" element={<OpiBuilderView />} />
                     <Route path="/settings" element={<SettingsView />} />
                     <Route path="/tickets" element={<TicketsView />} />
                     <Route path="/k8s" element={<K8sView />} />

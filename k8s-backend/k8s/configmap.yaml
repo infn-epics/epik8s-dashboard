@@ -13,3 +13,7 @@ data:
   git-revision: "main"
   # PV writes from displays: empty means off. Needs Keycloak login
   pvws-url: ""
+  # AI display builder: empty means off. Needs Keycloak login
+  ai-base-url: ""
+  ai-model: ""
+  ai-models: ""

@@ -63,11 +63,35 @@ spec:
                   name: epik8s-backend-config
                   key: pvws-url
                   optional: true
+            - name: AI_BASE_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: epik8s-backend-config
+                  key: ai-base-url
+                  optional: true
+            - name: AI_MODEL
+              valueFrom:
+                configMapKeyRef:
+                  name: epik8s-backend-config
+                  key: ai-model
+                  optional: true
+            - name: AI_MODELS
+              valueFrom:
+                configMapKeyRef:
+                  name: epik8s-backend-config
+                  key: ai-models
+                  optional: true
             - name: GIT_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: epik8s-backend-secret
                   key: git-token
+                  optional: true
+            - name: AI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: epik8s-backend-secret
+                  key: ai-api-key
                   optional: true
             - name: FILES_BASE_PATH
               value: "/nfs"

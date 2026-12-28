@@ -5,17 +5,17 @@
  * on every visit, and goes through the backend's role check (services/opiApi.js).
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ChevronRight, ExternalLink, FileX, Folder, FolderOpen, Home, Link2, LockKeyhole, LockKeyholeOpen, Maximize,
-  Monitor, PanelLeft, RefreshCw, TriangleAlert, X, ZoomIn, ZoomOut,
+  Monitor, PanelLeft, RefreshCw, Sparkles, TriangleAlert, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { getAccessToken } from '../../services/oidc.js';
 import { buildBackendUrl, getBackendUrl, setBackendUrl } from '../../services/k8sApi.js';
-import { dbwrUrl, opiBackend, pvWriteStatus, writePv } from '../../services/opiApi.js';
+import { aiStatus, dbwrUrl, opiBackend, pvWriteStatus, writePv } from '../../services/opiApi.js';
 import { createOpiFiles } from '../../opi/files.js';
 import PvHub from '../../opi/pvs.js';
 import { buttonScript } from '../../opi/scripts.js';
@@ -25,6 +25,11 @@ import '../../styles/opi.css';
 
 const baseName = (p) => p.split('/').pop().replace(/\.bob$/, '');
 /** Address parameters that select the site, without those of the open display. */
+const buildSearch = (params, from) => {
+  const next = new URLSearchParams([...params].filter(([k]) => !['file', 'tree', 'from'].includes(k) && !k.startsWith('m.')));
+  if (from) next.set('from', from);
+  return `?${next}`;
+};
 let nextId = 1;
 const newTab = (file, macros = {}, title = '') => ({ id: nextId++, file, macros, title, back: [] });
 
@@ -182,7 +187,9 @@ export default function OpiView() {
   const [control, setControl] = useState(false);
   const [menu, setMenu] = useState(null);
   const [issues, setIssues] = useState(() => new Map());
+  const [ai, setAi] = useState(false);
   const tab = tabs.find((t) => t.id === active);
+  useEffect(() => { if (files) aiStatus().then((s) => setAi(Boolean(s?.enabled)), () => setAi(false)); }, [files, isAuthenticated]);
 
   // ── Opening ──
   const show = useCallback((t) => { setTabs((all) => [...all, t]); setActive(t.id); }, []);
@@ -305,6 +312,11 @@ export default function OpiView() {
           <button type="button" className="ui-icon-btn" aria-label="Reload displays" title="Read the displays again" onClick={reload}><RefreshCw size={16} /></button>
           <span className="opi-path" title={tab?.file}>{tab?.file}</span>
           <Issues issues={[...issues]} dbwr={dbwrUrl(config)} />
+          {ai && (
+            <Link className="bl-btn" to={{ pathname: '/opi/new', search: buildSearch(params, tab && tree?.created && tab.file.startsWith(`${tree.created}/`) ? tab.file : null) }}>
+              <Sparkles size={14} aria-hidden="true" /> {tab && tree?.created && tab.file.startsWith(`${tree.created}/`) ? 'Change with AI' : 'New with AI'}
+            </Link>
+          )}
           <div className="opi-zoom">
             <button type="button" className="ui-icon-btn" aria-label="Zoom out" title="Zoom out" onClick={() => step(-1)}><ZoomOut size={16} /></button>
             <button type="button" className="opi-zoom-value" title="Actual size" onClick={() => setZoom(1)}>{Math.round(scale * 100)}%</button>

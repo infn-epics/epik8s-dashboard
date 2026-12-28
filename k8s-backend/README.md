@@ -26,6 +26,8 @@ Runs inside the beamline namespace and uses an in-cluster ServiceAccount to prox
 | GET | `/api/v1/opi/file` | One display, image or values file (`?path=`) |
 | GET | `/api/v1/pv/write` | Whether displays may write PVs, and why not |
 | POST | `/api/v1/pv/write` | Write one PV (`{"pv": …, "value": …}`); needs the `pv.write` role |
+| GET | `/api/v1/opi/ai` | Whether displays can be drafted with AI, and the models offered |
+| POST | `/api/v1/opi/ai` | Draft or change a display; needs the `config.edit` role. Answers in JSON lines |
 
 ## Environment Variables
 
@@ -59,6 +61,27 @@ Off until `PVWS_URL` is set. Every write is logged with the user's name.
 | `PV_WRITE_WITHOUT_LOGIN` | `false` | `true` accepts writes while `OIDC_ISSUER` is unset. Anyone who reaches the backend can then write |
 
 The dashboard's older widgets still write through their own PVWS connection, without this check.
+
+### AI display builder
+
+Off until `AI_BASE_URL` and `AI_MODEL` are set. The key stays in this service. Names of devices and PVs, and the user's
+request, are sent to the gateway; PV values are not.
+
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `AI_BASE_URL` | — | OpenAI-compatible endpoint, e.g. `https://gateway.example/v1` |
+| `AI_API_KEY` | — | Its key, from a Kubernetes secret |
+| `AI_MODEL` | — | Model to use |
+| `AI_MODELS` | `AI_MODEL` | Comma-separated models the user may choose from |
+| `AI_TIMEOUT_S` | `240` | Longest wait for one answer |
+| `AI_WITHOUT_LOGIN` | `false` | `true` accepts requests while `OIDC_ISSUER` is unset |
+
+To compare models on displays that already exist, run this from the dashboard folder:
+
+```bash
+AI_BASE_URL=https://gateway.example/v1 AI_API_KEY=... \
+  node scripts/score-ai-models.mjs --site ../my-beamline --cases 8 model-a model-b
+```
 
 ## Local Development
 
@@ -106,11 +129,12 @@ kubectl create secret generic epik8s-backend-secret \
   -n $NAMESPACE
 ```
 
-### Secret for displays (optional)
+### Secrets for displays and AI (optional)
 
 ```bash
 kubectl create secret generic epik8s-backend-secret \
   --from-literal=git-token=YOUR_TOKEN \
+  --from-literal=ai-api-key=YOUR_KEY \
   -n $NAMESPACE
 ```
 
@@ -129,5 +153,6 @@ epik8s-backend (this service, in beamline namespace)
     │     applications: list, sync, restart, delete
     │
     ├──► Git host: display files, beamline repository
-    └──► PVWS: PV writes from displays, after the role check
+    ├──► PVWS: PV writes from displays, after the role check
+    └──► AI gateway: display drafts
 ```

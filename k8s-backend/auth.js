@@ -58,6 +58,8 @@ export function requiredCapability(method, path, query = {}) {
   if (path.startsWith('/api/v1/files/')) return CAPABILITY.READ;
   // Asking whether writing is available is a read; writing needs the PV write role.
   if (path === '/api/v1/pv/write') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.WRITE;
+  // Drafting a display spends the AI budget and leads to a change of the configuration.
+  if (path === '/api/v1/opi/ai') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.CONFIG;
   if (path.startsWith('/api/v1/opi/')) return m === 'GET' ? CAPABILITY.READ : null;
   if (path.startsWith('/api/v1/')) {
     // K8s / ArgoCD: reads are monitoring, anything that changes state is IOC control.

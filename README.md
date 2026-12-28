@@ -43,6 +43,7 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | Instrumentation | `/instrumentation` | All devices with search/filter and drag-drop layout |
 | Beamline | `/beamline` | Zone-grouped device overview with summary cards |
 | **Displays** | `/opi` | Phoebus displays (`.bob`) of the beamline, live in the browser |
+| **New display with AI** | `/opi/new` | Describe a screen, see it live, open a merge request |
 | **Beamline Layout** | `/layout` | Graphical beamline editor — device nodes, groups, connections, SVG glyphs |
 | **SoftIOC Manager** | `/softioc` | Create, monitor, wire, and deploy iocmng-based soft IOCs |
 | Channel Browser | `/channels` | Paginated ChannelFinder search with live PV values and metadata |
@@ -60,6 +61,14 @@ and formula PVs. They are read by the backend from the beamline repository and i
   native replacement (`src/opi/scripts.js`, `src/opi/devices.js`: keep it in step with `epik8sutil.py`). Anything else is
   listed under "needs Phoebus", with a link to DBWR when the beamline runs it.
 - **Links.** `/opi?file=<path>&m.<MACRO>=<value>` opens a display directly.
+
+### Building a display with AI (`/opi/new`)
+
+The model describes the screen as sections and items; the dashboard checks it and builds the `.bob` (`src/opi/ai/`).
+It can only use devices, PVs and panels that exist, and its mistakes are sent back for correction up to twice. Every
+button that writes asks first. The preview never writes PVs, and nothing is saved until you download the file or open a
+merge request, which puts it in `dashboard/displays/`. A display made this way can be changed again later, unless it was
+edited by hand or saved by Phoebus. Set-up: see [k8s-backend/README.md](k8s-backend/README.md#ai-display-builder).
 
 ## SoftIOC Manager (`/softioc`)
 

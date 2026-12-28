@@ -120,6 +120,15 @@ const HELP = {
       { heading: 'PV names', body: 'Right-click a widget to copy its PV name or run one of its actions.' },
     ],
   },
+  '/opi/new': {
+    title: 'New display with AI',
+    icon: 'sparkles',
+    sections: [
+      { heading: 'Asking', body: 'Say what the display should show. Name devices, kinds (quadrupoles, vacuum gauges) or zones, or choose the devices from the list or from a beam path of your layout. Then ask for changes in the same way.' },
+      { heading: 'Checking', body: 'The preview is live and never writes PVs. The checks cover PVs, files, macros and overlaps. **Changes** shows what differs from the version before; the arrows go back to earlier versions.' },
+      { heading: 'Saving', body: '**Open merge request** puts the display on a new branch for review. It appears in the display list after someone merges it. **Download** gives you the `.bob` file for Phoebus.' },
+    ],
+  },
   '/k8s': {
     title: 'Kubernetes Operations',
     icon: 'cluster',
