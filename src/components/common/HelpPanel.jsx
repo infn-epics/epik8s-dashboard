@@ -269,7 +269,7 @@ const GENERAL_HELP = {
     },
     {
       heading: 'Configuration',
-      body: 'The dashboard loads its configuration from a `values.yaml` file. You can specify a custom path via the `?values=` URL parameter. The YAML defines:\n• Beamline name, namespace, and Git repository\n• IOC definitions with device families and PV prefixes\n• Service endpoints (PVWS, Archiver, cameras)\n• Dashboard title and backend settings',
+      body: 'The dashboard shows the configuration that is deployed. With a repository set in Settings, it reads it from there: every value file listed in `deploy/templates/epik8.yaml`, merged in that order. The YAML defines:\n• Beamline name, namespace, and Git repository\n• IOC definitions with device families and PV prefixes\n• Service endpoints (PVWS, Archiver, cameras)\n• Dashboard title and backend settings',
     },
     {
       heading: 'Chat & System Console',

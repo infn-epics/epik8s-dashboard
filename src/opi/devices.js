@@ -1,3 +1,5 @@
+import { isMap, mergeValues } from '../config/beamlineFiles.js';
+
 /**
  * Device lists of the epik8s displays: which rows a display shows for a device group,
  * zone, type and function. A port of conf_to_dev() in epik8s-opi/Scripts/epik8sutil.py;
@@ -13,13 +15,6 @@ const FUNCTION_BY_NAME = {
 /** Vacuum displays use the function as an index into a list of symbols. */
 const FUNCTION_INDEX = { ion: '0', pig: '1', ccg: '2' };
 
-const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
-/** Merge as helm does with several value files: maps recursively, anything else replaced. */
-const deepMerge = (a, b) => {
-  const out = { ...a };
-  for (const [k, v] of Object.entries(b)) out[k] = isMap(v) && isMap(out[k]) ? deepMerge(out[k], v) : v;
-  return out;
-};
 const facilityOf = (o, fallback) => (has(o, 'facilities') ? o.facilities : has(o, 'facility') ? o.facility : fallback);
 
 /** Each IOC remembers its file and its file's facility, which a merge would lose. */
@@ -33,10 +28,10 @@ function tagIocs(data, facility, source) {
 }
 
 /**
- * Configuration as the chart deploys it: values.yaml with its sibling values-*.yaml merged in.
+ * Configuration as the chart deploys it: values.yaml with the other value files beside it merged in.
  * Naming one of the siblings gives only its own IOCs, with the defaults of values.yaml.
  * @param read      (path) => parsed YAML
- * @param siblings  (folder) => names of the values files in it
+ * @param siblings  (folder) => names of those files, in merge order
  */
 export async function loadConfiguration(path, read, siblings) {
   const cut = path.lastIndexOf('/') + 1;
@@ -50,15 +45,15 @@ export async function loadConfiguration(path, read, siblings) {
       if (base.facilities != null) data = { ...data, facilities: base.facilities };
       else if (base.facility != null) data = { ...data, facility: base.facility };
     }
-    return base.iocDefaults ? { ...data, iocDefaults: deepMerge(base.iocDefaults, data.iocDefaults || {}) } : data;
+    return base.iocDefaults ? { ...data, iocDefaults: mergeValues(base.iocDefaults, data.iocDefaults || {}) } : data;
   }
   if (name !== 'values.yaml') return data;
   const facility = data.facilities ?? data.facility;
   const root = { ...(data.facility != null ? { facility: data.facility } : {}), ...(data.facilities != null ? { facilities: data.facilities } : {}) };
   data = tagIocs(data, facility, name);
-  for (const extra of (await siblings(dir)).filter((n) => /^values-.*\.yaml$/.test(n)).sort()) {
+  for (const extra of (await siblings(dir)).filter((n) => n !== name)) {
     const more = await read(dir + extra);
-    if (isMap(more)) data = deepMerge(data, tagIocs(more, facility, extra));
+    if (isMap(more)) data = mergeValues(data, tagIocs(more, facility, extra));
   }
   return { ...data, ...root };
 }

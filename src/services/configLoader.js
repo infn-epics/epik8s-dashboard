@@ -1,10 +1,47 @@
-import yaml from 'js-yaml';
 import { parseDevices } from '../models/device.js';
-import { parseGitUrl, fetchFileFromGit } from './gitApi.js';
+import { parseGitUrl, fetchFileFromGit, listGitFolder } from './gitApi.js';
 import { proxyUrl } from './devProxy.js';
+import { isMap, mergeValues, parseValues, readDeployed } from '../config/beamlineFiles.js';
 
-const VALUES_YAML_PATH = 'values.yaml';
-const GIT_VALUES_CANDIDATES = [VALUES_YAML_PATH, `deploy/${VALUES_YAML_PATH}`];
+/** Where the beamline repositories keep their configuration; the first that has one is used. */
+const FOLDERS = ['deploy/', ''];
+
+/** What the user asked for: a folder with a values.yaml, one other file, or null to look for it. */
+function askedFor(valuesPath) {
+  const path = String(valuesPath || '').replace(/^\/+/, '');
+  if (!path || path === 'values.yaml') return null;
+  return path.endsWith('/values.yaml') ? { dir: path.slice(0, -'values.yaml'.length) } : { file: path };
+}
+
+/**
+ * Configuration of a beamline repository, with every value file that is deployed.
+ * @returns {{ config: Object, files: string[] }}
+ */
+async function loadFromRepository(giturl, branch, token, valuesPath) {
+  const repo = parseGitUrl(giturl);
+  if (!repo) throw new Error(`Cannot parse git URL: ${giturl}`);
+  const read = async (path) => ({ text: await fetchFileFromGit(repo, path, branch, token) });
+  const parse = ({ path, text }) => {
+    let data;
+    try { data = parseValues(text); } catch (e) { throw Object.assign(new Error(`${path}: ${e.message}`), { malformed: true }); }
+    if (data != null && !isMap(data)) throw Object.assign(new Error(`${path}: not a YAML mapping`), { malformed: true });
+    return data || {};
+  };
+  const asked = askedFor(valuesPath);
+  if (asked?.file) return { config: parse({ path: asked.file, ...(await read(asked.file)) }), files: [asked.file] };
+
+  const problems = [];
+  for (const dir of asked ? [asked.dir] : FOLDERS) {
+    try {
+      const { files } = await readDeployed({ dir, read, list: (folder) => listGitFolder(repo, folder, branch, token) });
+      return { config: files.map(parse).reduce(mergeValues, {}), files: files.map((f) => f.path) };
+    } catch (e) {
+      if (e.status !== 404 && !e.malformed) throw e;
+      problems.push(e.message);
+    }
+  }
+  throw new Error(`No valid configuration in ${giturl} (${branch}). ${problems.join(' | ')}`);
+}
 
 /**
  * Resolve where to load values.yaml from.
@@ -47,9 +84,9 @@ export function loadStoredGitConfig() {
 }
 
 /**
- * Load an epik8s values.yaml and return normalized configuration.
+ * Load an epik8s configuration and return it normalized. From a repository, all deployed value files are merged.
  *
- * @param {string} [valuesPath='/values.yaml'] - HTTP path fallback
+ * @param {string} [valuesPath='/values.yaml'] - HTTP path; with a repository, a path in it (default: found automatically)
  * @param {Object} [opts]
  * @param {string} [opts.giturl]   - beamline git repo URL (takes priority)
  * @param {string} [opts.gitbranch='main']
@@ -57,49 +94,18 @@ export function loadStoredGitConfig() {
  * @returns {{ devices, cameras, zones, config, pvws, giturl, gitbranch }}
  */
 export async function loadConfig(valuesPath = '/values.yaml', opts = {}) {
-  let text;
   let config;
+  let files = null;
   let resolvedGiturl = opts.giturl || '';
   let resolvedBranch = opts.gitbranch || 'main';
 
   if (resolvedGiturl) {
-    // Load the beamline config from the repository.
-    // Some repos keep it at the root as values.yaml, others at deploy/values.yaml.
-    const repoInfo = parseGitUrl(resolvedGiturl);
-    if (!repoInfo) throw new Error(`Cannot parse git URL: ${resolvedGiturl}`);
-
-    const requestedPath = String(valuesPath || '').replace(/^\/+/, '') || VALUES_YAML_PATH;
-    const candidatePaths = [...new Set([requestedPath, ...GIT_VALUES_CANDIDATES])];
-    const errors = [];
-
-    for (const candidate of candidatePaths) {
-      try {
-        const candidateText = await fetchFileFromGit(repoInfo, candidate, resolvedBranch, opts.token || null);
-        try {
-          const parsed = yaml.load(candidateText);
-          text = candidateText;
-          config = parsed;
-          break;
-        } catch (parseErr) {
-          errors.push(`${candidate}: ${parseErr.message}`);
-        }
-      } catch (err) {
-        const msg = String(err?.message || 'Unknown error');
-        errors.push(`${candidate}: ${msg}`);
-        if (!msg.includes('404')) {
-          throw err;
-        }
-      }
-    }
-
-    if (!config) {
-      throw new Error(`Failed to load a valid YAML configuration from repository ${resolvedGiturl}. ${errors.join(' | ')}`);
-    }
+    ({ config, files } = await loadFromRepository(resolvedGiturl, resolvedBranch, opts.token || null, valuesPath));
   } else {
+    // Beside the dashboard lies what is deployed: the chart has already merged the files.
     const resp = await fetch(proxyUrl(valuesPath));
     if (!resp.ok) throw new Error(`Failed to load ${valuesPath}: ${resp.status}`);
-    text = await resp.text();
-    config = yaml.load(text);
+    config = parseValues(await resp.text());
   }
 
   // Expose giturl/gitbranch from the YAML if not provided as opts
@@ -110,6 +116,7 @@ export async function loadConfig(valuesPath = '/values.yaml', opts = {}) {
   // Attach resolved git info so downstream contexts can use it directly
   config._giturl = resolvedGiturl;
   config._gitbranch = resolvedBranch;
+  config._files = files;
 
   // Extract pvws service config
   const services = config.epicsConfiguration?.services || {};

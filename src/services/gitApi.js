@@ -59,7 +59,7 @@ export async function fetchFileFromGit(repoInfo, filePath, branch = 'main', toke
     if (msg.includes('401') || msg.includes('403')) {
       throw new Error('Authentication required — please log in with a personal access token');
     }
-    throw new Error(`Cannot fetch ${filePath} from repository: ${msg}`);
+    throw Object.assign(new Error(`Cannot fetch ${filePath} from repository: ${msg}`), { status: apiErr.status });
   }
 }
 
@@ -111,13 +111,16 @@ export async function getFile(repoInfo, filePath, branch, token) {
  * for private repositories.
  */
 export async function gitFileExists(repoInfo, filePath, branch = 'main', token = null) {
-  if (!repoInfo) throw new Error('No repository configured');
-
   const slash = filePath.lastIndexOf('/');
-  const dirPath = slash >= 0 ? filePath.slice(0, slash) : '';
-  const fileName = slash >= 0 ? filePath.slice(slash + 1) : filePath;
-  const headers = {};
+  const names = await listGitFolder(repoInfo, slash >= 0 ? filePath.slice(0, slash) : '', branch, token);
+  return names.includes(filePath.slice(slash + 1));
+}
 
+/** Names of the files in a folder of the repository; empty when the folder does not exist. */
+export async function listGitFolder(repoInfo, folder, branch = 'main', token = null) {
+  if (!repoInfo) throw new Error('No repository configured');
+  const dirPath = folder.replace(/\/+$/, '');
+  const headers = {};
   let url;
   if (repoInfo.platform === 'github') {
     url = `https://api.github.com/repos/${repoInfo.projectPath}/contents/${dirPath}?ref=${encodeURIComponent(branch)}`;
@@ -130,14 +133,11 @@ export async function gitFileExists(repoInfo, filePath, branch = 'main', token =
   }
 
   const resp = await gitFetch(url, { headers });
-  if (resp.status === 404) return false;
-  if (!resp.ok) throw new Error(`Git repository listing failed (${resp.status})`);
+  if (resp.status === 404) return [];
+  if (!resp.ok) throw Object.assign(new Error(`Git repository listing failed (${resp.status})`), { status: resp.status });
   const entries = await resp.json();
-  if (!Array.isArray(entries)) return false;
-  return entries.some((entry) => (
-    (entry.name === fileName || entry.path === filePath)
-    && (entry.type === 'file' || entry.type === 'blob')
-  ));
+  if (!Array.isArray(entries)) return [];
+  return entries.filter((e) => e.type === 'file' || e.type === 'blob').map((e) => e.name ?? e.path.slice(e.path.lastIndexOf('/') + 1));
 }
 
 /**
@@ -157,7 +157,8 @@ export async function commitFile(repoInfo, filePath, branch, content, commitMess
 /**
  * Commit multiple files in a single commit (or sequential commits for GitHub).
  * @param {Object} repoInfo - parsed git URL info
- * @param {{ path: string, content: string }[]} files - files to commit
+ * @param {{ path: string, content: string, ref?: string }[]} files - files to commit. With `ref` (the
+ *   last_commit_id on GitLab, the sha on GitHub, from getFile) the host refuses to overwrite a newer version.
  * @param {string} branch
  * @param {string} commitMessage
  * @param {string} token - PAT
@@ -189,11 +190,11 @@ async function getFileGitLab({ host, projectPath }, filePath, branch, token) {
   const resp = await gitFetch(url, { headers });
   if (!resp.ok) {
     const text = await resp.text();
-    throw new Error(`GitLab GET file failed (${resp.status}): ${text}`);
+    throw Object.assign(new Error(`GitLab GET file failed (${resp.status}): ${text}`), { status: resp.status });
   }
   const data = await resp.json();
   const content = decodeBase64(data.content);
-  return { content, blob_id: data.blob_id, encoding: data.encoding };
+  return { content, blob_id: data.blob_id, last_commit_id: data.last_commit_id, encoding: data.encoding };
 }
 
 async function commitFileGitLab({ host, projectPath }, filePath, branch, content, commitMessage, token) {
@@ -236,7 +237,7 @@ async function getFileGitHub({ projectPath }, filePath, branch, token) {
   const resp = await gitFetch(url, { headers });
   if (!resp.ok) {
     const text = await resp.text();
-    throw new Error(`GitHub GET file failed (${resp.status}): ${text}`);
+    throw Object.assign(new Error(`GitHub GET file failed (${resp.status}): ${text}`), { status: resp.status });
   }
   const data = await resp.json();
   const content = decodeBase64(data.content);
@@ -288,6 +289,7 @@ async function commitFilesGitLab({ host, projectPath }, files, branch, commitMes
       action: checkResp.ok ? 'update' : 'create',
       file_path: f.path,
       content: f.content,
+      ...(f.ref && checkResp.ok ? { last_commit_id: f.ref } : {}),
     });
   }
 
@@ -322,7 +324,7 @@ async function commitFilesGitHub(repoInfo, files, branch, commitMessage, token) 
       const existing = await getFileGitHub(repoInfo, f.path, branch, token);
       existingSha = existing.sha;
     } catch { /* file does not exist  */ }
-    lastResult = await commitFileGitHub(repoInfo, f.path, branch, f.content, commitMessage, token, existingSha);
+    lastResult = await commitFileGitHub(repoInfo, f.path, branch, f.content, commitMessage, token, f.ref || existingSha);
   }
   return lastResult;
 }
