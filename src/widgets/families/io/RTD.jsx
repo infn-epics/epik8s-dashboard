@@ -1,5 +1,6 @@
 import { usePv } from '../../../hooks/usePv.js';
 import { formatPvValue } from '../../../components/common/PvControls.jsx';
+import Icon from '../../../components/common/Icon.jsx';
 
 /**
  * RTD widget: temperature readback with a small icon hint.
@@ -25,7 +26,7 @@ export default function RTDWidget({ config, client }) {
 		<div className="phoebus-text-update rtd-text-update" style={style}>
 			{isTempReadback && (
 				<span className="rtd-temp-icon" title={`Temperature PV: ${pvName || 'N/A'}`}>
-					🌡
+					<Icon name="thermometer" />
 				</span>
 			)}
 			<span className="text-update-value">{display}</span>

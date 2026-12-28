@@ -14,8 +14,11 @@
  */
 import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import { useSoftIOC } from '../../context/SoftIOCContext.jsx';
+import { useDialogs } from '../ui/Dialogs.jsx';
+import Icon from '../common/Icon.jsx';
 
 export default function LinkEditor({ taskName, onClose }) {
+  const { prompt } = useDialogs();
   const { taskConfigs, updateLink } = useSoftIOC();
   const config = taskConfigs[taskName];
   const canvasRef = useRef(null);
@@ -89,7 +92,7 @@ export default function LinkEditor({ taskName, onClose }) {
       <div className="sioc-link-editor">
         <div className="sioc-link-header">
           <h3>Link Editor — {taskName}</h3>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+          <button aria-label="Close" className="btn btn-ghost" onClick={onClose}><Icon name="close" /></button>
         </div>
         <p className="sioc-empty">No config loaded for this task. Import the config.yaml first.</p>
       </div>
@@ -99,8 +102,8 @@ export default function LinkEditor({ taskName, onClose }) {
   return (
     <div className="sioc-link-editor">
       <div className="sioc-link-header">
-        <h3>🔗 Link Editor — {taskName}</h3>
-        <button className="btn btn-ghost" onClick={onClose}>✕</button>
+        <h3><Icon name="link" /> Link Editor — {taskName}</h3>
+        <button aria-label="Close" className="btn btn-ghost" onClick={onClose}><Icon name="close" /></button>
       </div>
 
       <div className="sioc-link-container" ref={containerRef}>
@@ -145,7 +148,7 @@ export default function LinkEditor({ taskName, onClose }) {
                   onChange={(e) => handleLinkChange(item.key, item.direction, e.target.value)}
                   placeholder="External PV name"
                 />
-                {item.trigger && <span className="sioc-trigger-badge">⚡</span>}
+                {item.trigger && <span className="sioc-trigger-badge"><Icon name="zap" /></span>}
               </div>
             ))}
           </div>
@@ -179,8 +182,8 @@ export default function LinkEditor({ taskName, onClose }) {
                   <span className="sioc-link-dir input">IN</span>
                   <span>{k}</span>
                   <button className="btn btn-xs btn-ghost"
-                    onClick={() => {
-                      const link = prompt(`External PV to link to ${k}:`);
+                    onClick={async () => {
+                      const link = await prompt({ title: `Link input ${k}`, label: 'External PV', action: 'Link' });
                       if (link) handleLinkChange(k, 'input', link);
                     }}>+ link</button>
                 </div>
@@ -190,8 +193,8 @@ export default function LinkEditor({ taskName, onClose }) {
                   <span className="sioc-link-dir output">OUT</span>
                   <span>{k}</span>
                   <button className="btn btn-xs btn-ghost"
-                    onClick={() => {
-                      const link = prompt(`External PV to link ${k} to:`);
+                    onClick={async () => {
+                      const link = await prompt({ title: `Link output ${k}`, label: 'External PV', action: 'Link' });
                       if (link) handleLinkChange(k, 'output', link);
                     }}>+ link</button>
                 </div>

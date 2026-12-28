@@ -25,6 +25,7 @@ import {
   SOFTIOC_VALUES_PATH,
 } from '../../services/beamlineControllerApi.js';
 import { parseGitUrl, commitFiles, getFile, commitFile } from '../../services/gitApi.js';
+import Icon from './Icon.jsx';
 
 const STEPS = [
   { key: 'basic', label: '1. Basic Info' },
@@ -270,8 +271,8 @@ export default function TaskJobWizard({ prefix, controllerApiUrl, defaultGitUrl,
     <div className="wiz-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
       <div className="wiz-dialog">
         <div className="wiz-header">
-          <h2>✨ New Task / Job</h2>
-          <button className="wiz-close" onClick={onClose}>✕</button>
+          <h2><Icon name="new" /> New Task / Job</h2>
+          <button aria-label="Close" className="wiz-close" onClick={onClose}><Icon name="close" /></button>
         </div>
 
         {/* Step indicator */}
@@ -282,7 +283,7 @@ export default function TaskJobWizard({ prefix, controllerApiUrl, defaultGitUrl,
               className={`wiz-step ${i === step ? 'wiz-step--active' : ''} ${i < step ? 'wiz-step--done' : ''}`}
               onClick={() => i < step && setStep(i)}
             >
-              <span className="wiz-step-num">{i < step ? '✓' : i + 1}</span>
+              <span className="wiz-step-num">{i < step ? <Icon name="check" /> : i + 1}</span>
               <span className="wiz-step-label">{s.label}</span>
             </div>
           ))}
@@ -305,7 +306,7 @@ export default function TaskJobWizard({ prefix, controllerApiUrl, defaultGitUrl,
             </button>
           ) : (
             <button className="toolbar-btn active" onClick={handleCreate}>
-              ✅ Add to Controller
+              <Icon name="success" /> Add to Controller
             </button>
           )}
         </div>
@@ -343,7 +344,7 @@ function StepBasic({ name, setName, mode, setMode, description, setDescription, 
               checked={mode === 'continuous'}
               onChange={() => setMode('continuous')}
             />
-            🔄 Continuous
+            <Icon name="refresh" /> Continuous
             <span className="wiz-radio-desc">Runs in a loop with cycle counter</span>
           </label>
           <label className={`wiz-radio ${mode === 'triggered' ? 'active' : ''}`}>
@@ -354,7 +355,7 @@ function StepBasic({ name, setName, mode, setMode, description, setDescription, 
               checked={mode === 'triggered'}
               onChange={() => setMode('triggered')}
             />
-            ⚡ Triggered
+            <Icon name="zap" /> Triggered
             <span className="wiz-radio-desc">Executes on RUN PV trigger</span>
           </label>
         </div>
@@ -464,8 +465,8 @@ function StepParameters({ parameters, setParameters }) {
               className="wiz-item-value"
             />
           )}
-          <button className="wiz-item-remove" onClick={() => removeParam(i)}>
-            ✕
+          <button aria-label="Close" className="wiz-item-remove" onClick={() => removeParam(i)}>
+            <Icon name="close" />
           </button>
         </div>
       ))}
@@ -539,8 +540,8 @@ function StepPvDefs({ items, setItems, label }) {
               placeholder="default"
               className="wiz-pv-default"
             />
-            <button className="wiz-item-remove" onClick={() => removeItem(i)}>
-              ✕
+            <button aria-label="Close" className="wiz-item-remove" onClick={() => removeItem(i)}>
+              <Icon name="close" />
             </button>
           </div>
           <input
@@ -664,25 +665,25 @@ function StepPreview({ taskDef, prefix, controllerApiUrl, defaultGitUrl, gitUrl,
           className={`wiz-tab ${activeTab === 'python' ? 'active' : ''}`}
           onClick={() => setActiveTab('python')}
         >
-          🐍 Python
+          <Icon name="code" /> Python
         </button>
         <button
           className={`wiz-tab ${activeTab === 'yaml' ? 'active' : ''}`}
           onClick={() => setActiveTab('yaml')}
         >
-          📄 config.yaml
+          <Icon name="file" /> config.yaml
         </button>
         <button
           className={`wiz-tab ${activeTab === 'reqs' ? 'active' : ''}`}
           onClick={() => setActiveTab('reqs')}
         >
-          📦 requirements.txt
+          <Icon name="package" /> requirements.txt
         </button>
         <button
           className={`wiz-tab ${activeTab === 'startsh' ? 'active' : ''}`}
           onClick={() => setActiveTab('startsh')}
         >
-          🚀 start.sh
+          <Icon name="deploy" /> start.sh
         </button>
       </div>
 
@@ -694,24 +695,24 @@ function StepPreview({ taskDef, prefix, controllerApiUrl, defaultGitUrl, gitUrl,
       </pre>
 
       {/* Download section */}
-      <div className="wiz-section-header">📥 Download</div>
+      <div className="wiz-section-header"><Icon name="download" /> Download</div>
       <div className="wiz-download-bar">
         <button className="toolbar-btn" onClick={onDownloadPython}>
-          🐍 {taskDef.module || 'task'}.py
+          <Icon name="code" /> {taskDef.module || 'task'}.py
         </button>
         <button className="toolbar-btn" onClick={onDownloadYaml}>
-          📄 config.yaml
+          <Icon name="file" /> config.yaml
         </button>
         <button className="toolbar-btn" onClick={onDownloadReqs}>
-          📦 requirements.txt
+          <Icon name="package" /> requirements.txt
         </button>
         <button className="toolbar-btn active" onClick={handleDownloadFlatZip}>
-          📦 Download ZIP
+          <Icon name="package" /> Download ZIP
         </button>
       </div>
 
       {/* Save to Beamline Repo & ArgoCD section */}
-      <div className="wiz-section-header">📂 Save to Beamline Repo &amp; Deploy via ArgoCD</div>
+      <div className="wiz-section-header"><Icon name="folder-open" /> Save to Beamline Repo &amp; Deploy via ArgoCD</div>
       <div className="wiz-project-panel">
         <div className="wiz-field">
           <label>Directory in repo</label>
@@ -727,7 +728,7 @@ function StepPreview({ taskDef, prefix, controllerApiUrl, defaultGitUrl, gitUrl,
         </div>
 
         <button className="toolbar-btn active" onClick={handleDownloadProjectZip}>
-          📦 Download Project ZIP
+          <Icon name="package" /> Download Project ZIP
         </button>
 
         <div className="wiz-git-toggle">
@@ -735,7 +736,7 @@ function StepPreview({ taskDef, prefix, controllerApiUrl, defaultGitUrl, gitUrl,
             className={`toolbar-btn ${showGitPanel ? 'active' : ''}`}
             onClick={() => setShowGitPanel((s) => !s)}
           >
-            🔗 Git Repository
+            <Icon name="link" /> Git Repository
           </button>
         </div>
 
@@ -786,7 +787,7 @@ function StepPreview({ taskDef, prefix, controllerApiUrl, defaultGitUrl, gitUrl,
 
             <div className="wiz-download-bar">
               <button className="toolbar-btn active" onClick={handleAddToRepo} disabled={!gitUrl || !gitPat || committing}>
-                {committing ? '⏳ Committing…' : registerArgo ? '🚀 Add to Repo & Register ArgoCD App' : '📂 Add to Beamline Repo'}
+                {committing ? '⏳ Committing…' : registerArgo ? <><Icon name="deploy" /> Add to Repo & Register ArgoCD App</> : <><Icon name="folder-open" /> Add to Beamline Repo</>}
               </button>
             </div>
 
@@ -801,7 +802,7 @@ function StepPreview({ taskDef, prefix, controllerApiUrl, defaultGitUrl, gitUrl,
             {/* Deploy to controller (hot-load into running instance) */}
             {controllerApiUrl && gitUrl && (
               <div className="wiz-deploy-section">
-                <div className="wiz-section-header">🔄 Hot-deploy to Running Controller</div>
+                <div className="wiz-section-header"><Icon name="refresh" /> Hot-deploy to Running Controller</div>
                 <span className="wiz-hint">Load this task into the currently running beamline controller (does not create a standalone pod).</span>
                 <button
                   className="toolbar-btn"
@@ -821,7 +822,7 @@ function StepPreview({ taskDef, prefix, controllerApiUrl, defaultGitUrl, gitUrl,
                     }
                   }}
                 >
-                  🔄 Hot-deploy to Controller
+                  <Icon name="refresh" /> Hot-deploy to Controller
                 </button>
                 {deployStatus && <div className={`bc-status-msg ${deployStatus.startsWith('✅') ? 'bc-status--ok' : deployStatus.startsWith('❌') ? 'bc-status--error' : ''}`}>{deployStatus}</div>}
               </div>
@@ -838,7 +839,7 @@ function StepPreview({ taskDef, prefix, controllerApiUrl, defaultGitUrl, gitUrl,
           <li>The pod clones the task code from git, installs dependencies, and starts the soft IOC</li>
           <li>PVs will be available as <code>{prefix}:{(taskDef.name || 'TASK').toUpperCase()}:*</code></li>
         </ol>
-        <p className="wiz-hint">Use <strong>🔄 Hot-deploy</strong> to load the task into an existing controller without creating a separate pod.</p>
+        <p className="wiz-hint">Use <strong><Icon name="refresh" /> Hot-deploy</strong> to load the task into an existing controller without creating a separate pod.</p>
       </div>
     </div>
   );

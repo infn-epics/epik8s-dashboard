@@ -1,32 +1,37 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { Component } from 'react';
+import { Component, lazy, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { AccountProvider } from './context/AccountContext.jsx';
 import { DashboardProvider } from './context/DashboardContext.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import AppShell from './components/layout/AppShell.jsx';
-import DashboardView from './components/views/DashboardView.jsx';
-import CameraView from './components/views/CameraView.jsx';
-import InstrumentationView from './components/views/InstrumentationView.jsx';
-import BeamlineView from './components/views/BeamlineView.jsx';
-import BeamlineLayoutView from './components/views/BeamlineLayout.jsx';
-import SettingsView from './components/views/SettingsView.jsx';
-import TicketsView from './components/views/TicketsView.jsx';
-import K8sView from './components/views/K8sView.jsx';
-import ChannelBrowserView from './components/views/ChannelBrowserView.jsx';
-import SoftIOCView from './components/views/SoftIOCView.jsx';
-import OpsFilesView from './components/views/OpsFilesView.jsx';
-import OpsArchiverView from './components/views/OpsArchiverView.jsx';
-import ArgusView from './components/views/ArgusView.jsx';
-import MagnetArrayView from './components/views/magnets/MagnetArrayView.jsx';
-import SaveAndRestoreView from './components/views/magnets/SaveAndRestoreView.jsx';
-import MagnetPretuneView from './components/views/magnets/MagnetPretuneView.jsx';
-import MagnetSaveView from './components/views/magnets/MagnetSaveView.jsx';
-import MagnetRestoreView from './components/views/magnets/MagnetRestoreView.jsx';
 import { SoftIOCProvider } from './context/SoftIOCContext.jsx';
 import { VoiceProvider } from './context/VoiceContext.jsx';
 import { VoiceHighlightProvider } from './context/VoiceHighlightContext.jsx';
 import { VoicePhaseProvider } from './context/VoicePhaseContext.jsx';
+
+// Each page is its own chunk, so that opening one does not load the others.
+const DashboardView = lazy(() => import('./components/views/DashboardView.jsx'));
+const CameraView = lazy(() => import('./components/views/CameraView.jsx'));
+const InstrumentationView = lazy(() => import('./components/views/InstrumentationView.jsx'));
+const BeamlineView = lazy(() => import('./components/views/BeamlineView.jsx'));
+const BeamlineLayoutView = lazy(() => import('./components/views/BeamlineLayout.jsx'));
+const OpiView = lazy(() => import('./components/views/OpiView.jsx'));
+const OpiBuilderView = lazy(() => import('./components/views/OpiBuilderView.jsx'));
+const SettingsView = lazy(() => import('./components/views/SettingsView.jsx'));
+const TicketsView = lazy(() => import('./components/views/TicketsView.jsx'));
+const K8sView = lazy(() => import('./components/views/K8sView.jsx'));
+const ChannelBrowserView = lazy(() => import('./components/views/ChannelBrowserView.jsx'));
+const SoftIOCView = lazy(() => import('./components/views/SoftIOCView.jsx'));
+const OpsFilesView = lazy(() => import('./components/views/OpsFilesView.jsx'));
+const OpsArchiverView = lazy(() => import('./components/views/OpsArchiverView.jsx'));
+const ArgusView = lazy(() => import('./components/views/ArgusView.jsx'));
+const MagnetArrayView = lazy(() => import('./components/views/magnets/MagnetArrayView.jsx'));
+const SaveAndRestoreView = lazy(() => import('./components/views/magnets/SaveAndRestoreView.jsx'));
+const MagnetPretuneView = lazy(() => import('./components/views/magnets/MagnetPretuneView.jsx'));
+const MagnetSaveView = lazy(() => import('./components/views/magnets/MagnetSaveView.jsx'));
+const MagnetRestoreView = lazy(() => import('./components/views/magnets/MagnetRestoreView.jsx'));
 
 /** Top-level error boundary: catches crashes and shows a readable message. */
 class AppErrorBoundary extends Component {
@@ -104,18 +109,22 @@ function AppRoutes() {
 
   return (
     <AuthProvider giturl={config?.giturl}>
+      <AccountProvider>
       <DashboardProvider>
         <SoftIOCProvider>
           <VoiceProvider>
             <VoiceHighlightProvider>
               <VoicePhaseProvider>
                 <AppShell theme={theme} onToggleTheme={toggleTheme}>
+                  <Suspense fallback={<div className="app-loading"><div className="spinner" /></div>}>
                   <Routes>
                     <Route path="/dashboard" element={<DashboardView />} />
                     <Route path="/cameras" element={<CameraView />} />
                     <Route path="/instrumentation" element={<InstrumentationView />} />
                     <Route path="/beamline" element={<BeamlineView />} />
                     <Route path="/layout" element={<BeamlineLayoutView />} />
+                    <Route path="/opi" element={<OpiView />} />
+                    <Route path="/opi/new" element={<OpiBuilderView />} />
                     <Route path="/settings" element={<SettingsView />} />
                     <Route path="/tickets" element={<TicketsView />} />
                     <Route path="/k8s" element={<K8sView />} />
@@ -133,12 +142,14 @@ function AppRoutes() {
                     <Route path="/tools/magnets/saveandrestore" element={<SaveAndRestoreView />} />
                     <Route path="*" element={<Navigate to="/dashboard" replace />} />
                   </Routes>
+                  </Suspense>
                 </AppShell>
               </VoicePhaseProvider>
             </VoiceHighlightProvider>
           </VoiceProvider>
         </SoftIOCProvider>
       </DashboardProvider>
+      </AccountProvider>
     </AuthProvider>
   );
 }

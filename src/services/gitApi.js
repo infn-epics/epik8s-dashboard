@@ -172,6 +172,12 @@ export async function commitFiles(repoInfo, files, branch, commitMessage, token)
   return commitFilesGitLab(repoInfo, files, branch, commitMessage, token);
 }
 
+/** Git hosts send file contents as base64 of the raw bytes: decode them as UTF-8, or "–" and "é" break. */
+function decodeBase64(b64) {
+  const bytes = Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
 // ─── GitLab ────────────────────────────────────────────────────────────
 
 async function getFileGitLab({ host, projectPath }, filePath, branch, token) {
@@ -186,7 +192,7 @@ async function getFileGitLab({ host, projectPath }, filePath, branch, token) {
     throw new Error(`GitLab GET file failed (${resp.status}): ${text}`);
   }
   const data = await resp.json();
-  const content = atob(data.content);
+  const content = decodeBase64(data.content);
   return { content, blob_id: data.blob_id, encoding: data.encoding };
 }
 
@@ -233,7 +239,7 @@ async function getFileGitHub({ projectPath }, filePath, branch, token) {
     throw new Error(`GitHub GET file failed (${resp.status}): ${text}`);
   }
   const data = await resp.json();
-  const content = atob(data.content.replace(/\n/g, ''));
+  const content = decodeBase64(data.content);
   return { content, sha: data.sha, encoding: data.encoding };
 }
 
@@ -319,4 +325,48 @@ async function commitFilesGitHub(repoInfo, files, branch, commitMessage, token) 
     lastResult = await commitFileGitHub(repoInfo, f.path, branch, f.content, commitMessage, token, existingSha);
   }
   return lastResult;
+}
+
+// ─── Merge requests ────────────────────────────────────────────────────
+
+async function gitJson(url, token, github, method = 'GET', body = undefined) {
+  const resp = await gitFetch(url, {
+    method,
+    headers: {
+      ...(github ? { Accept: 'application/vnd.github.v3+json', Authorization: `Bearer ${token}` } : { 'PRIVATE-TOKEN': token }),
+      ...(body ? { 'Content-Type': 'application/json' } : {}),
+    },
+    ...(body ? { body: JSON.stringify(body) } : {}),
+  });
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw Object.assign(new Error(`${github ? 'GitHub' : 'GitLab'} answered ${resp.status}: ${text.slice(0, 300)}`), { status: resp.status });
+  }
+  return resp.json();
+}
+
+/**
+ * Put one file on a new branch and open a merge request (pull request on GitHub) for it.
+ * The base branch is never written to, and nothing is merged. `exists` saves a lookup when the caller knows.
+ * @returns {{ url: string, branch: string }}
+ */
+export async function proposeFile(repoInfo, { path, content, base, branch, title, description = '', exists }, token) {
+  if (!repoInfo) throw new Error('No repository configured');
+  if (!token) throw new Error('Authentication required');
+  if (branch === base) throw new Error('The new branch must differ from the base branch');
+  if (repoInfo.platform === 'github') {
+    const api = `https://api.github.com/repos/${repoInfo.projectPath}`;
+    const head = await gitJson(`${api}/git/ref/heads/${base}`, token, true);
+    await gitJson(`${api}/git/refs`, token, true, 'POST', { ref: `refs/heads/${branch}`, sha: head.object.sha });
+    await commitFilesGitHub(repoInfo, [{ path, content }], branch, title, token);
+    const pr = await gitJson(`${api}/pulls`, token, true, 'POST', { title, body: description, head: branch, base });
+    return { url: pr.html_url, branch };
+  }
+  const api = `https://${repoInfo.host}/api/v4/projects/${encodeURIComponent(repoInfo.projectPath)}`;
+  const known = exists ?? await gitFileExists(repoInfo, path, base, token);
+  await gitJson(`${api}/repository/commits`, token, false, 'POST', {
+    branch, start_branch: base, commit_message: title, actions: [{ action: known ? 'update' : 'create', file_path: path, content }],
+  });
+  const mr = await gitJson(`${api}/merge_requests`, token, false, 'POST', { source_branch: branch, target_branch: base, title, description, remove_source_branch: true });
+  return { url: mr.web_url, branch };
 }

@@ -18,7 +18,8 @@ A modular, configuration-driven React web application that provides a **Grafana-
 - **Multi-view application** — Custom Dashboards, Camera Array, Instrumentation, Beamline Overview, Beamline Layout, SoftIOC Manager, Channel Browser
 - **Grafana-like UI** — Collapsible sidebar with dashboard list, toolbar, and grid editor
 - **Drag & drop layout** — react-grid-layout powered grids with resize, collapse, detail modals
-- **JSON persistence** — Dashboards and layouts saved to localStorage with export/import as JSON files
+- **Personal accounts** — After login, dashboards, settings and assistant conversations are saved in the backend and follow you to every browser. Without login they stay in the browser. Export/import as JSON files either way
+- **Chat history** — The chat keeps its messages for people who join later
 - **Dark/Light theme** — Toggle between themes; preference saved
 - **Zone-based beamline view** — Devices grouped by zone with summary cards and expandable grids
 - **Graphical Beamline Layout editor** — React Flow canvas with device glyphs, groups/modules, shapes, connections, schematic view, and real-time PV status coloring
@@ -42,12 +43,33 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | Camera Array | `/cameras` | NxM grid of MJPEG camera streams with per-tile controls |
 | Instrumentation | `/instrumentation` | All devices with search/filter and drag-drop layout |
 | Beamline | `/beamline` | Zone-grouped device overview with summary cards |
+| **Displays** | `/opi` | Phoebus displays (`.bob`) of the beamline, live in the browser |
+| **New display with AI** | `/opi/new` | Describe a screen, see it live, open a merge request |
 | **Beamline Layout** | `/layout` | Graphical beamline editor — device nodes, groups, connections, SVG glyphs |
 | **SoftIOC Manager** | `/softioc` | Create, monitor, wire, and deploy iocmng-based soft IOCs |
 | Channel Browser | `/channels` | Paginated ChannelFinder search with live PV values and metadata |
 | Kubernetes | `/k8s` | ArgoCD applications, pods, deployments, statefulsets, nodes |
 | Tickets | `/tickets` | GitHub / GitLab issue tracker integration |
 | Settings | `/settings` | Data source URLs and Git PAT configuration |
+
+## Displays (`/opi`)
+
+Opens the beamline's Phoebus displays without Phoebus: macros, embedded displays, tabs, rules, actions, plots, `loc://`
+and formula PVs. They are read by the backend from the beamline repository and its submodules.
+
+- **Read-only until asked.** Writing needs **Enable control**, a backend with `PVWS_URL` and the `pv.write` role.
+- **Scripts.** Python scripts do not run in the browser. The common ones of `epik8s-opi` that build device lists have a
+  native replacement (`src/opi/scripts.js`, `src/opi/devices.js`: keep it in step with `epik8sutil.py`). Anything else is
+  listed under "needs Phoebus", with a link to DBWR when the beamline runs it.
+- **Links.** `/opi?file=<path>&m.<MACRO>=<value>` opens a display directly.
+
+### Building a display with AI (`/opi/new`)
+
+The model describes the screen as sections and items; the dashboard checks it and builds the `.bob` (`src/opi/ai/`).
+It can only use devices, PVs and panels that exist, and its mistakes are sent back for correction up to twice. Every
+button that writes asks first. The preview never writes PVs, and nothing is saved until you download the file or open a
+merge request, which puts it in `dashboard/displays/`. A display made this way can be changed again later, unless it was
+edited by hand or saved by Phoebus. Set-up: see [k8s-backend/README.md](k8s-backend/README.md#ai-display-builder).
 
 ## SoftIOC Manager (`/softioc`)
 
@@ -156,6 +178,13 @@ Dashboards can be exported/imported as JSON files via the sidebar or toolbar imp
 | `h` | integer | Height in row units |
 
 See [public/example-dashboard.json](public/example-dashboard.json) for a complete example.
+
+## Beam model import and export
+
+At `/layout`, a layout can be exported as an Argus beam model (`argus.beam-model/2`, `*.beam.json`) and one can be
+imported, with a preview of what will change. The beam model holds components, paths and connections. What only the
+drawing needs (positions, colours, groups, labels) stays in the layout file, linked by component id. Version 1 models and
+older layout files are read too. The code is in `src/beamModel/`.
 
 ## Beamline Layout JSON Format
 
@@ -311,6 +340,8 @@ src/
     configLoader.js                  YAML config parser
     archiver.js                      EPICS Archiver Appliance REST client
     dashboardStorage.js              Dashboard localStorage + JSON export/import
+    accountSync.js                   Keeps dashboards and settings equal to those in the person's account
+    browserSettings.js               Which settings follow a person, and which never leave the browser
     softiocApi.js                    SoftIOC management API client
 
   hooks/

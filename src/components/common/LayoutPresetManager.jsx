@@ -6,6 +6,7 @@ import {
   deletePreset,
   renamePreset,
 } from '../../services/layoutPersistence.js';
+import Icon from './Icon.jsx';
 
 /**
  * LayoutPresetManager - Dropdown UI for saving, loading, renaming, and deleting
@@ -87,7 +88,7 @@ export default function LayoutPresetManager({ viewName, currentLayout, onApply }
         onClick={() => setOpen((o) => !o)}
         title="Layout presets"
       >
-        💾 Layouts
+        <Icon name="save" /> Layouts
       </button>
 
       {open && (
@@ -151,14 +152,14 @@ export default function LayoutPresetManager({ viewName, currentLayout, onApply }
                           onClick={() => handleRenameStart(idx, name)}
                           title="Rename"
                         >
-                          ✏
+                          <Icon name="edit" />
                         </button>
                         <button
                           className="preset-btn preset-btn--icon preset-btn--danger"
                           onClick={() => handleDelete(name)}
                           title="Delete"
                         >
-                          ✕
+                          <Icon name="close" />
                         </button>
                       </div>
                     </>

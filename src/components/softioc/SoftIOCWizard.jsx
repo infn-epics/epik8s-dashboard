@@ -22,6 +22,8 @@ import {
   validateTaskDef,
 } from '../../services/softiocApi.js';
 import { useSoftIOC } from '../../context/SoftIOCContext.jsx';
+import { useDialogs } from '../ui/Dialogs.jsx';
+import Icon from '../common/Icon.jsx';
 
 const STEPS_DECLARATIVE = [
   { key: 'template', label: '1. Template' },
@@ -96,6 +98,7 @@ function FunctionReference({ contextVars }) {
 }
 
 export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
+  const { prompt } = useDialogs();
   const { addSoftioc } = useSoftIOC();
 
   // Template selection
@@ -306,7 +309,7 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
             className={`sioc-template-card ${templateId === tmpl.id ? 'selected' : ''}`}
             onClick={() => selectTemplate(tmpl.id)}
           >
-            <span className="sioc-template-icon">{tmpl.icon}</span>
+            <span className="sioc-template-icon"><Icon name={tmpl.icon} /></span>
             <strong>{tmpl.label}</strong>
             <p>{tmpl.description}</p>
           </button>
@@ -439,9 +442,9 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
                   }} />
               </>
             )}
-            <button className="btn btn-sm btn-danger" onClick={() => {
+            <button aria-label="Close" className="btn btn-sm btn-danger" onClick={() => {
               setItems(items.filter((_, i) => i !== idx));
-            }}>✕</button>
+            }}><Icon name="close" /></button>
           </div>
         ))}
       </div>
@@ -482,7 +485,7 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
                 next[idx] = { ...next[idx], id: e.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, '') };
                 setRules(next);
               }} />
-            <button className="btn btn-sm btn-danger" onClick={() => setRules(rules.filter((_, i) => i !== idx))}>✕</button>
+            <button aria-label="Close" className="btn btn-sm btn-danger" onClick={() => setRules(rules.filter((_, i) => i !== idx))}><Icon name="close" /></button>
           </div>
           <label>
             Condition
@@ -518,10 +521,11 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
                     }} />
                 </div>
               ))}
-              <button className="btn btn-xs btn-ghost" onClick={() => {
-                const key = prompt('Output PV name (must match a defined output):');
+              <button className="btn btn-xs btn-ghost" onClick={async () => {
+                const key = await prompt({ title: 'Add an output', label: 'Output PV name (one of the defined outputs)', action: 'Next' });
                 if (!key) return;
-                const val = prompt('Value when rule fires:', '0');
+                const val = await prompt({ title: `Value for ${key}`, label: 'Written when the rule fires', value: '0', action: 'Add' });
+                if (val === null) return;
                 const next = [...rules];
                 next[idx] = { ...next[idx], outputs: { ...next[idx].outputs, [key]: isNaN(val) ? val : Number(val) } };
                 setRules(next);
@@ -542,10 +546,11 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
                     }} />
                 </div>
               ))}
-              <button className="btn btn-xs btn-ghost" onClick={() => {
-                const key = prompt('Input/output PV name to actuate:');
+              <button className="btn btn-xs btn-ghost" onClick={async () => {
+                const key = await prompt({ title: 'Add an actuator', label: 'Input or output PV name', action: 'Next' });
                 if (!key) return;
-                const val = prompt('Value to write:', '0');
+                const val = await prompt({ title: `Value for ${key}`, label: 'Value to write', value: '0', action: 'Add' });
+                if (val === null) return;
                 const next = [...rules];
                 next[idx] = { ...next[idx], actuators: { ...next[idx].actuators, [key]: isNaN(val) ? val : Number(val) } };
                 setRules(next);
@@ -621,9 +626,9 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
                     setTransforms(next);
                   }} />
               </label>
-              <button className="btn btn-sm btn-danger" onClick={() => {
+              <button aria-label="Close" className="btn btn-sm btn-danger" onClick={() => {
                 setTransforms(transforms.filter((_, i) => i !== idx));
-              }}>✕</button>
+              }}><Icon name="close" /></button>
             </div>
           </div>
         ))}
@@ -643,7 +648,7 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
 
         {!valid && (
           <div className="sioc-validation-errors">
-            {validErrors.map((e, i) => <p key={i}>⚠ {e}</p>)}
+            {validErrors.map((e, i) => <p key={i}><Icon name="warning" /> {e}</p>)}
           </div>
         )}
 
@@ -682,10 +687,10 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
 
         <div className="sioc-preview-actions">
           <button className="btn btn-accent" onClick={handleSave} disabled={!valid}>
-            💾 Save to Dashboard
+            <Icon name="save" /> Save to Dashboard
           </button>
           <button className="btn btn-secondary" onClick={handleDownload}>
-            📦 Download ZIP
+            <Icon name="package" /> Download ZIP
           </button>
         </div>
       </div>
@@ -697,7 +702,7 @@ export default function SoftIOCWizard({ onClose, onCreated, editingTask }) {
       <div className="sioc-wizard">
         <div className="sioc-wizard-header">
           <h2>{editingTask ? 'Edit SoftIOC Task' : 'New SoftIOC Task'}</h2>
-          <button className="btn btn-ghost" onClick={onClose}>✕</button>
+          <button aria-label="Close" className="btn btn-ghost" onClick={onClose}><Icon name="close" /></button>
         </div>
 
         <div className="sioc-wizard-steps">

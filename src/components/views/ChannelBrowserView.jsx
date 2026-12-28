@@ -5,6 +5,7 @@ import { searchChannels, getChannelFinderUrl } from '../../services/channelFinde
 import { normalizeChannelNameFilter } from '../../services/channelFinderApi.js';
 import { formatPvValue } from '../common/PvControls.jsx';
 import { usePv } from '../../hooks/usePv';
+import Icon from '../common/Icon.jsx';
 
 const PAGE_SIZE = 50;
 
@@ -207,7 +208,7 @@ export default function ChannelBrowserView() {
   return (
     <div className="channel-browser-view">
       <div className="view-toolbar">
-        <span className="view-toolbar-title">📡 Channel Browser</span>
+        <span className="view-toolbar-title"><Icon name="signal" /> Channel Browser</span>
         <span className="cb-status">
           {cfUrl ? (
             <span className="cb-status-ok">● Connected</span>
@@ -265,7 +266,7 @@ export default function ChannelBrowserView() {
             className={`toolbar-btn ${showRaw ? 'active' : ''}`}
             onClick={() => setShowRaw(s => !s)}
           >
-            🔧 Raw Query
+            <Icon name="wrench" /> Raw Query
           </button>
           {showRaw && (
             <input
@@ -277,7 +278,7 @@ export default function ChannelBrowserView() {
             />
           )}
           <button type="submit" className="toolbar-btn active" disabled={loading}>
-            {loading ? '⏳ Searching…' : '🔍 Search'}
+            {loading ? '⏳ Searching…' : <><Icon name="search" /> Search</>}
           </button>
           <button
             type="button"
@@ -477,7 +478,7 @@ function QuickViewPanel({ pvName, client, format, precision, onFormatChange, onP
             onChange={e => onPrecisionChange(Math.min(9, Math.max(0, parseInt(e.target.value, 10) || 0)))}
           />
         </div>
-        <button className="toolbar-btn" onClick={onClose}>✕</button>
+        <button aria-label="Close" className="toolbar-btn" onClick={onClose}><Icon name="close" /></button>
       </div>
       <div className="cb-quick-view-body">
         <span className="cb-quick-view-name">{pvName}</span>

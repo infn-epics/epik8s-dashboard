@@ -1,4 +1,5 @@
 import { useState, forwardRef } from 'react';
+import Icon from '../common/Icon.jsx';
 
 /**
  * Widget - Generic base container for dashboard widgets.
@@ -12,7 +13,7 @@ import { useState, forwardRef } from 'react';
  * Props:
  *  - title: widget title
  *  - subtitle: optional subtitle
- *  - icon: optional icon/emoji
+ *  - icon: optional icon name (see common/Icon.jsx)
  *  - status: 'ok' | 'warning' | 'error' | 'disconnected'
  *  - children: widget content
  *  - detailContent: optional expanded detail panel content
@@ -38,7 +39,7 @@ const Widget = forwardRef(function Widget(
       {/* Header with drag handle */}
       <div className="widget-header widget-drag-handle">
         <div className="widget-title-area">
-          {icon && <span className="widget-icon">{icon}</span>}
+          {icon && <span className="widget-icon"><Icon name={icon} /></span>}
           <span className="widget-title">{title}</span>
           {subtitle && <span className="widget-subtitle">{subtitle}</span>}
         </div>
@@ -62,7 +63,7 @@ const Widget = forwardRef(function Widget(
           </button>
           {onHide && (
             <button className="widget-btn" onClick={onHide} title="Hide widget">
-              ✕
+              <Icon name="close" />
             </button>
           )}
         </div>
@@ -77,10 +78,10 @@ const Widget = forwardRef(function Widget(
           <div className="widget-modal" onClick={(e) => e.stopPropagation()}>
             <div className="widget-modal-header">
               <span className="widget-title">
-                {icon} {title}
+                {icon && <Icon name={icon} />} {title}
               </span>
-              <button className="widget-btn" onClick={() => setShowDetail(false)}>
-                ✕
+              <button aria-label="Close" className="widget-btn" onClick={() => setShowDetail(false)}>
+                <Icon name="close" />
               </button>
             </div>
             <div className="widget-modal-body">{detailContent || children}</div>

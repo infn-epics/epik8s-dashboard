@@ -1,0 +1,59 @@
+/** Backend calls behind the displays page. */
+import { getBackendUrl } from './k8sApi.js';
+import { deriveBackendUrl } from './devProxy.js';
+import { getAccessToken } from './oidc.js';
+
+export const opiBackend = () => getBackendUrl() || deriveBackendUrl();
+
+/** One JSON call to the backend. A failure carries `status` and the answer in `body`. */
+export async function call(path, options = {}) {
+  const token = getAccessToken();
+  const res = await fetch(`${opiBackend()}${path}`, {
+    ...options,
+    headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok) throw Object.assign(new Error(body?.error || `The backend answered ${res.status}`), { status: res.status, body });
+  return body;
+}
+
+/** { enabled, reason } — whether this backend accepts PV writes from displays. */
+export const pvWriteStatus = () => call('/api/v1/pv/write');
+export const writePv = (pv, value) => call('/api/v1/pv/write', { method: 'POST', body: JSON.stringify({ pv, value }) });
+
+/** { enabled, reason, models } — whether this backend can draft displays with AI. */
+export const aiStatus = () => call('/api/v1/opi/ai');
+
+/** One question to the model. Resolves with { spec, reply, model }; `onProgress(chars)` while it writes. */
+export async function askAi(body, { signal, onProgress = () => {} } = {}) {
+  const token = getAccessToken();
+  const res = await fetch(`${opiBackend()}/api/v1/opi/ai`, {
+    method: 'POST', signal, body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (!res.ok) throw Object.assign(new Error((await res.json().catch(() => null))?.error || `The backend answered ${res.status}`), { status: res.status });
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    rest += decoder.decode(value, { stream: !done });
+    const lines = rest.split('\n');
+    rest = lines.pop();
+    for (const line of lines.filter(Boolean)) {
+      const m = JSON.parse(line);
+      if (m.type === 'progress') onProgress(m.chars);
+      if (m.type === 'result') return m;
+      if (m.type === 'error') throw new Error(m.error);
+    }
+    if (done) throw new Error('The connection closed before the answer arrived');
+  }
+}
+
+/** Address of the beamline's DBWR (Display Builder Web Runtime), if it runs one. */
+export function dbwrUrl(config) {
+  const svc = config?.epicsConfiguration?.services?.dbwr;
+  if (!svc) return null;
+  if (svc.url) return svc.url;
+  return config.namespace && config.epik8namespace ? `https://${config.namespace}-dbwr.${config.epik8namespace}/dbwr` : null;
+}

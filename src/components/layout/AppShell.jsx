@@ -1,5 +1,10 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
+import {
+  Archive, ArchiveRestore, Atom, Boxes, Camera, ChevronDown, ChevronRight, CircleHelp, Cog, Container, FileDown, FileText, FolderOpen, Gauge,
+  LayoutDashboard, Magnet, Map as MapIcon, MessageSquare, Mic, Monitor, Moon, Puzzle, Radio, Save, Search, Settings, SlidersHorizontal, SquareTerminal,
+  Sun, Table2, TicketCheck, Upload, Waypoints, Wrench,
+} from 'lucide-react';
 import { usePvwsStatus } from '../../hooks/usePv.js';
 import { useApp } from '../../context/AppContext.jsx';
 import UserMenu from '../common/UserMenu.jsx';
@@ -36,8 +41,8 @@ function NavSubmenu({ item }) {
         aria-expanded={open}
         onClick={() => setOpen(true)}
       >
-        <span>{item.icon}</span> {item.label}
-        <span className="nav-submenu-caret">▸</span>
+        <item.icon size={16} aria-hidden="true" /> {item.label}
+        <ChevronRight size={14} className="nav-submenu-caret" aria-hidden="true" />
       </button>
       {open && (
         <div className="nav-dropdown nav-flyout" role="menu">
@@ -62,7 +67,7 @@ function NavItems({ items }) {
         title={item.title}
         className={({ isActive }) => `nav-dropdown-item ${isActive ? 'active' : ''}`}
       >
-        <span>{item.icon}</span> {item.label}
+        <item.icon size={16} aria-hidden="true" /> {item.label}
       </NavLink>
     );
   });
@@ -149,71 +154,72 @@ export default function AppShell({ children, theme, onToggleTheme }) {
   // Check if any route in a group is active
   const groupActive = (paths) => paths.some(p => location.pathname === p);
 
-  const controlsPaths = ['/dashboard', '/beamline', '/layout', '/softioc'];
+  const controlsPaths = ['/dashboard', '/opi', '/beamline', '/layout', '/softioc'];
   const controlsItems = [
-    { to: '/dashboard',   icon: '📊', label: 'Dashboards' },
-    { to: '/beamline',    icon: '🔬', label: 'Beamline' },
-    { to: '/layout',      icon: '🗺', label: 'Layout' },
-    { to: '/softioc',     icon: '🧩', label: 'SoftIOC' },
+    { to: '/dashboard',   icon: LayoutDashboard, label: 'Dashboards' },
+    { to: '/opi',         icon: Monitor, label: 'Displays', title: 'Phoebus displays of this beamline' },
+    { to: '/beamline',    icon: Waypoints, label: 'Beamline' },
+    { to: '/layout',      icon: MapIcon, label: 'Layout' },
+    { to: '/softioc',     icon: Puzzle, label: 'SoftIOC' },
   ];
   if (voiceEnabled) {
     controlsPaths.push('/argus');
-    controlsItems.push({ to: '/argus', icon: '🎙', label: 'Argus' });
+    controlsItems.push({ to: '/argus', icon: Mic, label: 'Argus' });
   }
 
   const NAV_GROUPS = [
     {
       label: 'Controls',
-      icon: '🎛',
+      icon: SlidersHorizontal,
       paths: controlsPaths,
       items: controlsItems,
     },
     {
       label: 'Monitor',
-      icon: '📡',
+      icon: Radio,
       paths: ['/cameras', '/instrumentation', '/channels'],
       items: [
-        { to: '/cameras',         icon: '📷', label: 'Cameras' },
-        { to: '/instrumentation', icon: '🔧', label: 'Instrumentation' },
-        { to: '/channels',        icon: '📡', label: 'Channels' },
+        { to: '/cameras',         icon: Camera, label: 'Cameras' },
+        { to: '/instrumentation', icon: Gauge, label: 'Instrumentation' },
+        { to: '/channels',        icon: Search, label: 'Channels' },
       ],
     },
     {
       label: 'Ops',
-      icon: '⚙',
+      icon: Cog,
       paths: ['/k8s', '/tickets', '/ops/files', '/ops/archiver'],
       items: [
-        { to: '/k8s',       icon: '☸',  label: 'K8s' },
-        { to: '/tickets',   icon: '🎫', label: 'Tickets' },
-        { to: '/ops/archiver', icon: '🗄', label: 'Archiver' },
-        { to: '/ops/files', icon: '📁', label: 'Files' },
+        { to: '/k8s',       icon: Container,  label: 'K8s' },
+        { to: '/tickets',   icon: TicketCheck, label: 'Tickets' },
+        { to: '/ops/archiver', icon: Archive, label: 'Archiver' },
+        { to: '/ops/files', icon: FolderOpen, label: 'Files' },
       ],
     },
     {
       label: 'Tools',
-      icon: '🛠',
+      icon: Wrench,
       paths: MAGNET_PROCEDURE_PATHS,
       items: [
         { heading: 'Procedures' },
         {
-          icon: '🧲',
+          icon: Magnet,
           label: 'Magnets',
           children: [
-            { to: '/tools/magnets/array', icon: '📋', label: 'Magnet Array',
+            { to: '/tools/magnets/array', icon: Table2, label: 'Magnet Array',
               title: 'All magnets as an array: filter, select, set state and current' },
-            { to: '/tools/magnets/pretune', icon: '🎚', label: 'Pretune' },
-            { to: '/tools/magnets/save',    icon: '💾', label: 'Save Snapshot',
+            { to: '/tools/magnets/pretune', icon: SlidersHorizontal, label: 'Pretune' },
+            { to: '/tools/magnets/save',    icon: Save, label: 'Save Snapshot',
               title: 'Set current and state of the selected power supplies' },
-            { to: '/tools/magnets/restore', icon: '♻',  label: 'Restore Snapshot',
+            { to: '/tools/magnets/restore', icon: ArchiveRestore, label: 'Restore Snapshot',
               title: 'Load a snapshot or dataset, compare, edit and restore the checked power supplies' },
-            { to: '/tools/magnets/save-dataset', icon: '📄', label: 'Save Dataset',
+            { to: '/tools/magnets/save-dataset', icon: FileText, label: 'Save Dataset',
               title: 'Simple save: readback current and state of the selected power supplies' },
-            { to: '/tools/magnets/load-dataset', icon: '📥', label: 'Load Dataset',
+            { to: '/tools/magnets/load-dataset', icon: Upload, label: 'Load Dataset',
               title: 'Simple load: apply a whole snapshot or dataset' },
           ],
         },
         { heading: 'Services' },
-        { to: '/tools/magnets/saveandrestore', icon: '🗄', label: 'Save & Restore',
+        { to: '/tools/magnets/saveandrestore', icon: Boxes, label: 'Save & Restore',
           title: 'Browse, create and edit save-and-restore configurations and snapshots' },
       ],
     },
@@ -221,9 +227,10 @@ export default function AppShell({ children, theme, onToggleTheme }) {
 
   return (
     <div className="app-shell">
+      <a className="ui-skip" href="#content">Skip to content</a>
       <header className="app-navbar">
         <div className="navbar-brand">
-          <span className="navbar-logo">⚛</span>
+          <Atom size={20} className="navbar-logo" aria-hidden="true" />
           <span className="navbar-title">{dashboardTitle}</span>
           <span
             className="navbar-version"
@@ -233,16 +240,18 @@ export default function AppShell({ children, theme, onToggleTheme }) {
           </span>
         </div>
 
-        <nav className="navbar-nav" ref={dropdownRef}>
+        <nav className="navbar-nav" ref={dropdownRef} aria-label="Main" onKeyDown={(e) => { if (e.key === 'Escape') setOpenGroup(null); }}>
           {NAV_GROUPS.map(group => (
             <div key={group.label} className="nav-group">
               <button
                 className={`nav-group-btn ${groupActive(group.paths) ? 'active' : ''} ${openGroup === group.label ? 'open' : ''}`}
+                aria-haspopup="true"
+                aria-expanded={openGroup === group.label}
                 onClick={() => toggleGroup(group.label)}
               >
-                <span className="nav-group-icon">{group.icon}</span>
+                <group.icon size={16} aria-hidden="true" />
                 {group.label}
-                <span className="nav-caret">▾</span>
+                <ChevronDown size={14} className="nav-caret" aria-hidden="true" />
               </button>
               {openGroup === group.label && (
                 <div className="nav-dropdown">
@@ -255,7 +264,7 @@ export default function AppShell({ children, theme, onToggleTheme }) {
           <span className="nav-divider" />
 
           <NavLink to="/settings" className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}>
-            ⚙ Settings
+            <Settings size={16} aria-hidden="true" /> Settings
           </NavLink>
         </nav>
 
@@ -264,39 +273,49 @@ export default function AppShell({ children, theme, onToggleTheme }) {
             className={`console-toggle-btn ${chatOpen ? 'active' : ''}`}
             onClick={() => { setChatOpen(o => !o); setChatDetached(false); }}
             title="Chat"
+            aria-label="Chat"
+            aria-pressed={chatOpen}
           >
-            💬
+            <MessageSquare size={16} aria-hidden="true" />
           </button>
           <button
             className={`console-toggle-btn ${systemOpen ? 'active' : ''}`}
             onClick={() => { setSystemOpen(o => !o); setSystemDetached(false); }}
             title="System Console"
+            aria-label="System Console"
+            aria-pressed={systemOpen}
           >
-            🖥
+            <SquareTerminal size={16} aria-hidden="true" />
           </button>
           {voiceEnabled && (
             <button
               className={`console-toggle-btn ${voiceOpen ? 'active' : ''}`}
               onClick={() => { setVoiceOpen(o => !o); setVoiceDetached(false); }}
               title="Voice Assistant"
+              aria-label="Voice Assistant"
+              aria-pressed={voiceOpen}
             >
-              🎙
+              <Mic size={16} aria-hidden="true" />
             </button>
           )}
           <button
             className={`console-toggle-btn ${helpOpen ? 'active' : ''}`}
             onClick={() => setHelpOpen(h => !h)}
             title="Help (F1)"
+            aria-label="Help"
+            aria-pressed={helpOpen}
           >
-            ❓
+            <CircleHelp size={16} aria-hidden="true" />
           </button>
           <span className="nav-divider" />
           <span className="device-count">{devices.length} devices</span>
-          <span className={`conn-badge ${connected ? 'connected' : 'disconnected'}`}>
-            {connected ? '● PVWS' : '○ PVWS'}
+          <span className={`conn-badge ${connected ? 'connected' : 'disconnected'}`} role="status"
+            title={connected ? 'Live values are arriving from the PV web server' : 'No connection to the PV web server: values on screen are not live'}>
+            {connected ? '● PVWS' : '○ PVWS offline'}
           </span>
-          <button className="theme-toggle" onClick={onToggleTheme} title="Toggle theme">
-            {theme === 'dark' ? '☀' : '🌙'}
+          <button className="theme-toggle" onClick={onToggleTheme}
+            title={theme === 'dark' ? 'Light theme' : 'Dark theme'} aria-label={theme === 'dark' ? 'Switch to the light theme' : 'Switch to the dark theme'}>
+            {theme === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
           </button>
           <UserMenu />
         </div>
@@ -311,7 +330,7 @@ export default function AppShell({ children, theme, onToggleTheme }) {
             onToggle={() => setSidebarOpen((o) => !o)}
           />
         )}
-        <main className={`app-content ${isDashboard ? 'with-sidebar' : ''}`}>
+        <main id="content" tabIndex={-1} className={`app-content ${isDashboard ? 'with-sidebar' : ''}`}>
           {children}
         </main>
       </div>

@@ -1,0 +1,13 @@
+# What people save in the dashboard: dashboards, settings, chats.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: epik8s-backend-data
+  labels:
+    app.kubernetes.io/name: epik8s-backend
+    app.kubernetes.io/component: backend
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi

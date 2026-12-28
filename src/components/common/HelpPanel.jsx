@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import Icon from './Icon.jsx';
 
 /* ── Help content keyed by route ── */
 const HELP = {
   '/dashboard': {
     title: 'Dashboards',
-    icon: '📊',
+    icon: 'chart',
     sections: [
       {
         heading: 'Overview',
@@ -17,7 +18,7 @@ const HELP = {
       },
       {
         heading: 'Managing dashboards',
-        body: '• **Rename**: click the dashboard name in the sidebar and type a new name\n• **Import/Export**: use the sidebar footer buttons to save/load dashboard JSON files\n• **Multiple dashboards**: each beamline user can create multiple named dashboards; they are persisted in the browser\'s local storage',
+        body: '• **Rename**: click the dashboard name in the sidebar and type a new name\n• **Import/Export**: use the sidebar footer buttons to save/load dashboard JSON files\n• **Multiple dashboards**: each beamline user can create multiple named dashboards; after login they are saved in your account and follow you to every browser. The line below the list says where they are saved\n• **Changed in two places**: when you change a dashboard in two browsers at once, both versions stay in the list',
       },
       {
         heading: 'Widgets',
@@ -27,7 +28,7 @@ const HELP = {
   },
   '/cameras': {
     title: 'Cameras',
-    icon: '📷',
+    icon: 'camera',
     sections: [
       {
         heading: 'Overview',
@@ -35,7 +36,7 @@ const HELP = {
       },
       {
         heading: 'Configuration',
-        body: '• Click the ⚙ button to open the settings panel\n• Adjust **Rows** and **Columns** to change the grid size\n• Each tile has a dropdown to select which camera to display\n• Camera list is loaded from devices that have `stream_enable: true` in the YAML configuration',
+        body: '• Click the settings button to open the settings panel\n• Adjust **Rows** and **Columns** to change the grid size\n• Each tile has a dropdown to select which camera to display\n• Camera list is loaded from devices that have `stream_enable: true` in the YAML configuration',
       },
       {
         heading: 'Global Capture',
@@ -49,7 +50,7 @@ const HELP = {
   },
   '/instrumentation': {
     title: 'Instrumentation',
-    icon: '🔧',
+    icon: 'wrench',
     sections: [
       {
         heading: 'Overview',
@@ -71,7 +72,7 @@ const HELP = {
   },
   '/beamline': {
     title: 'Beamline',
-    icon: '🔬',
+    icon: 'science',
     sections: [
       {
         heading: 'Overview',
@@ -89,7 +90,7 @@ const HELP = {
   },
   '/layout': {
     title: 'Beamline Layout',
-    icon: '🗺',
+    icon: 'map',
     sections: [
       {
         heading: 'Overview',
@@ -109,9 +110,28 @@ const HELP = {
       },
     ],
   },
+  '/opi': {
+    title: 'Displays',
+    icon: 'monitor',
+    sections: [
+      { heading: 'Overview', body: 'The Phoebus displays of this beamline, live in the browser. Pick one from the list, or start from the launcher. Ctrl+click opens a display in a new tab.' },
+      { heading: 'Writing', body: 'Displays open read-only. **Enable control** lets buttons and fields write, if your account has the role. Every write is logged with your name.' },
+      { heading: 'Needs Phoebus', body: 'Some displays run scripts that only Phoebus can run. The warning in the toolbar lists the parts that do not work here. The rest is live.' },
+      { heading: 'PV names', body: 'Right-click a widget to copy its PV name or run one of its actions.' },
+    ],
+  },
+  '/opi/new': {
+    title: 'New display with AI',
+    icon: 'sparkles',
+    sections: [
+      { heading: 'Asking', body: 'Say what the display should show. Name devices, kinds (quadrupoles, vacuum gauges) or zones, or choose the devices from the list or from a beam path of your layout. Then ask for changes in the same way.' },
+      { heading: 'Checking', body: 'The preview is live and never writes PVs. The checks cover PVs, files, macros and overlaps. **Changes** shows what differs from the version before; the arrows go back to earlier versions.' },
+      { heading: 'Saving', body: '**Open merge request** puts the display on a new branch for review. It appears in the display list after someone merges it. **Download** gives you the `.bob` file for Phoebus.' },
+    ],
+  },
   '/k8s': {
     title: 'Kubernetes Operations',
-    icon: '☸',
+    icon: 'cluster',
     sections: [
       {
         heading: 'Overview',
@@ -133,7 +153,7 @@ const HELP = {
   },
   '/ops/files': {
     title: 'File Browser',
-    icon: '📁',
+    icon: 'folder',
     sections: [
       {
         heading: 'Overview',
@@ -145,11 +165,11 @@ const HELP = {
       },
       {
         heading: 'Navigation',
-        body: '• Click a 📁 folder to enter it\n• Click **↑ Up** or the breadcrumb segments to go back\n• Click 🏠 to jump to the root\n• Type a path in the address bar and press **Enter** or **Go**\n• Click **↻** to refresh the current directory',
+        body: '• Click a folder to enter it\n• Click **↑ Up** or the breadcrumb segments to go back\n• Click the home button to jump to the root\n• Type a path in the address bar and press **Enter** or **Go**\n• Click **↻** to refresh the current directory',
       },
       {
         heading: 'Files & Downloads',
-        body: '• Click a 🖼 TIFF file to preview it in the built-in viewer (decoded in-browser via utif)\n• Click 📄 any other file to download it directly\n• Click the **⬇** button next to a file to download it\n• Click **⬇ tar.gz** next to a folder (or the toolbar button) to download the entire directory as a compressed archive',
+        body: '• Click a TIFF file to preview it in the built-in viewer (decoded in-browser via utif)\n• Click any other file to download it directly\n• Click the **⬇** button next to a file to download it\n• Click **⬇ tar.gz** next to a folder (or the toolbar button) to download the entire directory as a compressed archive',
       },
       {
         heading: 'TIFF Viewer',
@@ -159,7 +179,7 @@ const HELP = {
   },
   '/tickets': {
     title: 'Tickets',
-    icon: '🎫',
+    icon: 'ticket',
     sections: [
       {
         heading: 'Overview',
@@ -177,7 +197,7 @@ const HELP = {
   },
   '/softioc': {
     title: 'SoftIOC Manager',
-    icon: '🧩',
+    icon: 'puzzle',
     sections: [
       {
         heading: 'Overview',
@@ -203,7 +223,7 @@ const HELP = {
   },
   '/channels': {
     title: 'Channel Browser',
-    icon: '📡',
+    icon: 'signal',
     sections: [
       {
         heading: 'Overview',
@@ -221,7 +241,7 @@ const HELP = {
   },
   '/settings': {
     title: 'Settings',
-    icon: '⚙',
+    icon: 'settings',
     sections: [
       {
         heading: 'Data Sources',
@@ -253,7 +273,7 @@ const GENERAL_HELP = {
     },
     {
       heading: 'Chat & System Console',
-      body: '• **💬 Chat**: real-time messaging with all connected users. Supports broadcasts (play a sound alert), screenshots, and file attachments.\n• **🖥 System**: live event log of backend operations (sync, restart, delete, scale). Filter events by text.',
+      body: '• **Chat**: real-time messaging with all connected users. Supports broadcasts (play a sound alert), screenshots, and file attachments. When the backend keeps the chat, messages from before you joined are there too; the note at the top says for how long.\n• **System**: live event log of backend operations (sync, restart, delete, scale). Filter events by text.',
     },
     {
       heading: 'Keyboard shortcuts',
@@ -330,17 +350,17 @@ export default function HelpPanel({ onClose }) {
                 className={`help-tab ${tab === 'context' ? 'active' : ''}`}
                 onClick={() => setTab('context')}
               >
-                {contextHelp.icon} {contextHelp.title}
+                <Icon name={contextHelp.icon} /> {contextHelp.title}
               </button>
             )}
             <button
               className={`help-tab ${tab === 'general' ? 'active' : ''}`}
               onClick={() => setTab('general')}
             >
-              📖 General
+              <Icon name="book" /> General
             </button>
           </div>
-          <button className="help-close" onClick={onClose} title="Close (Esc)">✕</button>
+          <button className="help-close" onClick={onClose} title="Close (Esc)"><Icon name="close" /></button>
         </div>
 
         <div className="help-body">

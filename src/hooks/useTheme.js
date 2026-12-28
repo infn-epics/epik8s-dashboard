@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { SETTINGS_EVENT } from '../services/accountSync.js';
 
 const THEME_KEY = 'epik8s-theme';
 
@@ -11,6 +12,13 @@ export function useTheme() {
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
+
+  // The theme chosen in another browser arrived from the account.
+  useEffect(() => {
+    const take = () => setTheme(localStorage.getItem(THEME_KEY) || 'dark');
+    window.addEventListener(SETTINGS_EVENT, take);
+    return () => window.removeEventListener(SETTINGS_EVENT, take);
+  }, []);
 
   const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 

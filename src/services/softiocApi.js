@@ -42,7 +42,7 @@ export const TASK_TEMPLATES = [
   {
     id: 'declarative',
     label: 'Declarative Task',
-    icon: '📐',
+    icon: 'function',
     description:
       'No Python needed. Define wired inputs/outputs, transforms, rules, and actuators in YAML. ' +
       'The framework handles polling, expression evaluation, and PV updates automatically. ' +
@@ -56,7 +56,7 @@ export const TASK_TEMPLATES = [
   {
     id: 'custom-task',
     label: 'Custom Python Task',
-    icon: '🐍',
+    icon: 'code',
     description:
       'Write a Python class extending TaskBase with initialize(), execute(), and cleanup(). ' +
       'Runs in continuous mode — execute() is called every interval. ' +
@@ -70,7 +70,7 @@ export const TASK_TEMPLATES = [
   {
     id: 'custom-job',
     label: 'Custom Python Job',
-    icon: '⚡',
+    icon: 'zap',
     description:
       'A triggered job: write a Python class with triggered() that runs once when ' +
       'the RUN PV is set. Ideal for one-shot procedures, scans, or calibrations. ' +

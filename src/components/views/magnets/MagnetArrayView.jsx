@@ -7,6 +7,7 @@ import { STATE_COMMANDS, applyBulk, createPvIo } from '../../../services/magnetP
 import {
   ProcedureFrame, StatusBox, StateCell, NumberInput, useMagnets, fmt,
 } from './MagnetParts.jsx';
+import { useDialogs } from '../../ui/Dialogs.jsx';
 
 const unique = (values) => [...new Set(values.filter(Boolean))].sort();
 
@@ -58,6 +59,7 @@ function SetpointCell({ pv, onCommit }) {
  * Same as mag_dynamic.bob (mag_array.bob + mag_channel_dante.bob) in unimag-opi.
  */
 export default function MagnetArrayView() {
+  const { confirm } = useDialogs();
   const { pvwsClient } = useApp();
   const magnets = useMagnets();
 
@@ -107,7 +109,7 @@ export default function MagnetArrayView() {
     return next;
   });
 
-  const bulk = (action, label, confirmIt) => {
+  const bulk = async (action, label, confirmIt) => {
     if (!chosen.length) {
       setMessage({ tone: 'warn', text: 'No magnet selected.' });
       return;
@@ -116,7 +118,7 @@ export default function MagnetArrayView() {
       setMessage({ tone: 'warn', text: 'Enter the quantity (A) to add or subtract.' });
       return;
     }
-    if (confirmIt && !window.confirm(`${label} ${chosen.length} selected magnets?`)) return;
+    if (confirmIt && !await confirm({ title: `${label} ${chosen.length} selected magnets?`, action: label, danger: true })) return;
 
     const { done, errors } = applyBulk(action, chosen.map((m) => m.base), io);
     if (errors.length) {

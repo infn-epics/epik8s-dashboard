@@ -6,6 +6,7 @@
  */
 import { useState, useRef, useCallback } from 'react';
 import { validateImportedTask } from '../../services/beamlineControllerApi.js';
+import Icon from './Icon.jsx';
 
 export default function ImportTaskDialog({ onClose, onImport }) {
   const [configYaml, setConfigYaml] = useState('');
@@ -56,8 +57,8 @@ export default function ImportTaskDialog({ onClose, onImport }) {
     <div className="wiz-overlay" onClick={onClose}>
       <div className="import-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="import-dialog-header">
-          <h3>📂 Import Task</h3>
-          <button className="toolbar-btn" onClick={onClose}>✕</button>
+          <h3><Icon name="folder-open" /> Import Task</h3>
+          <button aria-label="Close" className="toolbar-btn" onClick={onClose}><Icon name="close" /></button>
         </div>
 
         <div className="import-dialog-body">
@@ -67,7 +68,7 @@ export default function ImportTaskDialog({ onClose, onImport }) {
 
           {/* Config YAML picker */}
           <div className="import-file-row">
-            <label>📄 Config YAML</label>
+            <label><Icon name="file" /> Config YAML</label>
             <input
               ref={configRef}
               type="file"
@@ -78,12 +79,12 @@ export default function ImportTaskDialog({ onClose, onImport }) {
             <button className="toolbar-btn" onClick={() => configRef.current?.click()}>
               {configFileName || 'Choose file…'}
             </button>
-            {configFileName && <span className="import-file-name">✓ {configFileName}</span>}
+            {configFileName && <span className="import-file-name"><Icon name="check" /> {configFileName}</span>}
           </div>
 
           {/* Python picker */}
           <div className="import-file-row">
-            <label>🐍 Python Module</label>
+            <label><Icon name="code" /> Python Module</label>
             <input
               ref={pythonRef}
               type="file"
@@ -94,7 +95,7 @@ export default function ImportTaskDialog({ onClose, onImport }) {
             <button className="toolbar-btn" onClick={() => pythonRef.current?.click()}>
               {pythonFileName || 'Choose file…'}
             </button>
-            {pythonFileName && <span className="import-file-name">✓ {pythonFileName}</span>}
+            {pythonFileName && <span className="import-file-name"><Icon name="check" /> {pythonFileName}</span>}
           </div>
 
           {/* Paste fallback */}
@@ -113,7 +114,7 @@ export default function ImportTaskDialog({ onClose, onImport }) {
           {/* Validate button */}
           {hasFiles && (
             <button className="toolbar-btn active" onClick={handleValidate}>
-              🔍 Validate
+              <Icon name="search" /> Validate
             </button>
           )}
 
@@ -122,7 +123,7 @@ export default function ImportTaskDialog({ onClose, onImport }) {
             <div className={`import-result ${validation.valid ? 'import-result--ok' : 'import-result--error'}`}>
               {validation.valid ? (
                 <>
-                  <div className="import-result-title">✅ Valid task definition</div>
+                  <div className="import-result-title"><Icon name="success" /> Valid task definition</div>
                   {validation.taskDef?.displayName && (
                     <div className="import-result-detail">
                       <strong>{validation.taskDef.displayName}</strong>
@@ -141,7 +142,7 @@ export default function ImportTaskDialog({ onClose, onImport }) {
                 </>
               ) : (
                 <>
-                  <div className="import-result-title">❌ Validation errors</div>
+                  <div className="import-result-title"><Icon name="error" /> Validation errors</div>
                   <ul className="import-error-list">
                     {validation.errors.map((err, i) => (
                       <li key={i}>{err}</li>
@@ -160,7 +161,7 @@ export default function ImportTaskDialog({ onClose, onImport }) {
             disabled={!validation?.valid}
             onClick={handleImport}
           >
-            📥 Add to Controller
+            <Icon name="download" /> Add to Controller
           </button>
         </div>
       </div>

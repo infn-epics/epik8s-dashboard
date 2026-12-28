@@ -9,6 +9,8 @@ import WidgetPicker from '../../widgets/WidgetPicker.jsx';
 import { getWidgetComponent, getWidgetType } from '../../widgets/registry.js';
 import { exportDashboard, importDashboard } from '../../services/dashboardStorage.js';
 import { generateId } from '../../models/dashboard.js';
+import { useDialogs } from '../ui/Dialogs.jsx';
+import Icon from '../common/Icon.jsx';
 
 /**
  * DashboardView — main dashboard editor/viewer.
@@ -16,6 +18,7 @@ import { generateId } from '../../models/dashboard.js';
  * add widget picker, configuration panel, and export/import.
  */
 export default function DashboardView() {
+  const { choose, prompt, toast } = useDialogs();
   const {
     activeDashboard,
     editMode, setEditMode,
@@ -110,10 +113,10 @@ export default function DashboardView() {
         openDashboard(dash.id);
         const count = Array.isArray(dash.widgets) ? dash.widgets.length : 0;
         console.info('[DashboardImport] Imported dashboard:', { name: dash.name, id: dash.id, widgets: count });
-        alert(`Imported dashboard "${dash.name}" (${count} widget${count === 1 ? '' : 's'})`);
+        toast(`Imported “${dash.name}” (${count} widget${count === 1 ? '' : 's'})`);
       } catch (err) {
         console.error('[DashboardImport] Import failed:', err);
-        alert(`Import failed: ${err.message}`);
+        toast(`Import failed: ${err.message}`, 'error');
       }
     };
     input.click();
@@ -123,7 +126,7 @@ export default function DashboardView() {
   const handleSyncToGit = async () => {
     if (!canSync || !activeDashboard) return;
     if (!canWrite) {
-      alert('Login with a personal access token in Settings to push dashboards to git.');
+      toast('Log in with a personal access token in Settings to save dashboards to Git.', 'warning');
       return;
     }
     const name = activeDashboard.name || 'untitled';
@@ -132,37 +135,36 @@ export default function DashboardView() {
       // 1. Check for remote changes before pushing
       const check = await gitStorage.checkDashboardConflict(name, gitRef);
       if (check.conflict) {
-        const action = prompt(
-          `Remote dashboard "${name}" has been modified since your last load/push.\n\n` +
-          `Choose an action:\n` +
-          `  1 — Overwrite remote with your local version\n` +
-          `  2 — Load remote version (discard local changes)\n` +
-          `  3 — Cancel\n\n` +
-          `Enter 1, 2, or 3:`
-        );
-        if (action === '2') {
+        const action = await choose({
+          title: `“${name}” has changed in Git`,
+          message: 'Someone saved another version since you last loaded or saved it.',
+          options: [
+            { value: 'load', label: 'Load the Git version', detail: 'It opens as a new dashboard; yours stays in this browser.' },
+            { value: 'overwrite', label: 'Overwrite the Git version', detail: 'Their changes stay only in the Git history.', danger: true },
+          ],
+        });
+        if (action === 'load') {
           const data = check.remoteData;
           data.id = generateId();
           updateDashboard(data);
           refreshList();
           openDashboard(data.id);
           setGitRef(check.remoteRef);
-          alert(`Loaded remote version of "${name}".`);
+          toast(`Loaded “${name}” from Git`);
           return;
         }
-        if (action !== '1') return; // Cancel
-        // action === '1': proceed to overwrite, using remoteRef for the push
+        if (action !== 'overwrite') return; // cancelled
       }
       // 2. Ask for commit message
-      const msg = prompt('Commit message:', `Update dashboard: ${name}`);
+      const msg = await prompt({ title: 'Save to Git', label: 'Commit message', value: `Update dashboard: ${name}`, action: 'Save' });
       if (!msg) return;
       // 3. Push with the correct remote ref
       const result = await gitStorage.saveDashboard(name, activeDashboard, msg, check.remoteRef || gitRef);
       setGitRef(result?.content?.sha || result?.file_path || null);
-      alert(`Dashboard "${name}" pushed to git.`);
+      toast(`Saved “${name}” to Git`);
     } catch (err) {
       console.error('[GitSync] Dashboard push failed:', err);
-      alert(`Git push failed: ${err.message}`);
+      toast(`Not saved to Git: ${err.message}`, 'error');
     } finally {
       setSyncing(false);
     }
@@ -175,23 +177,22 @@ export default function DashboardView() {
     try {
       const list = await gitStorage.listDashboards();
       if (list.length === 0) {
-        alert('No dashboards found in git repository.');
+        toast('There are no dashboards in the Git repository yet.', 'warning');
         return;
       }
-      const names = list.map(l => l.name);
-      const choice = prompt(`Available dashboards:\n${names.map((n, i) => `  ${i + 1}. ${n}`).join('\n')}\n\nEnter name to load:`);
+      const choice = await choose({ title: 'Load a dashboard from Git', options: list.map(({ name }) => ({ value: name, label: name })) });
       if (!choice) return;
-      const { data, ref } = await gitStorage.loadDashboard(choice.trim());
+      const { data, ref } = await gitStorage.loadDashboard(choice);
       data.id = generateId();
       updateDashboard(data);
       refreshList();
       openDashboard(data.id);
       setGitRef(ref);
       const count = Array.isArray(data.widgets) ? data.widgets.length : 0;
-      alert(`Loaded dashboard "${data.name || choice}" from git (${count} widget${count === 1 ? '' : 's'})`);
+      toast(`Loaded “${data.name || choice}” from Git (${count} widget${count === 1 ? '' : 's'})`);
     } catch (err) {
       console.error('[GitSync] Dashboard load failed:', err);
-      alert(`Failed to load from git: ${err.message}`);
+      toast(`Not loaded from Git: ${err.message}`, 'error');
     } finally {
       setSyncing(false);
     }
@@ -212,7 +213,7 @@ export default function DashboardView() {
   if (!activeDashboard) {
     return (
       <div className="view-empty dashboard-empty">
-        <div className="empty-icon">📊</div>
+        <div className="empty-icon"><Icon name="chart" /></div>
         <h2>No Dashboard Selected</h2>
         <p>Select or create a dashboard from the sidebar.</p>
       </div>
@@ -258,7 +259,7 @@ export default function DashboardView() {
             className={`toolbar-btn ${editMode ? 'active' : ''}`}
             onClick={() => setEditMode(!editMode)}
           >
-            {editMode ? '🔒 Lock' : '🔓 Edit'}
+            {editMode ? <><Icon name="lock" /> Lock</> : <><Icon name="unlock" /> Edit</>}
           </button>
           <button className="toolbar-btn" onClick={handleExport} title="Export dashboard JSON">
             ⬇ Export
@@ -269,10 +270,10 @@ export default function DashboardView() {
           {canSync && (
             <>
               <button className="toolbar-btn" onClick={handleSyncToGit} disabled={syncing || !canWrite} title={canWrite ? 'Push dashboard to git' : 'Login with a PAT in Settings to push to git'}>
-                {syncing ? '⏳' : '☁️'} Sync
+                {syncing ? '⏳' : <Icon name="cloud" />} Sync
               </button>
               <button className="toolbar-btn" onClick={handleLoadFromGit} disabled={syncing} title="Load dashboard from git">
-                ☁️ Load
+                <Icon name="cloud" /> Load
               </button>
             </>
           )}

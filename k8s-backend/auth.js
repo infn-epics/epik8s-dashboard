@@ -23,6 +23,7 @@ import { createRemoteJWKSet, jwtVerify } from 'jose';
 
 export const CAPABILITY = {
   READ: 'pv.read',
+  WRITE: 'pv.write',
   CONFIG: 'config.edit',
   CONTROL: 'ioc.control',
   TICKET: 'logbook.write',
@@ -55,6 +56,13 @@ export function requiredCapability(method, path, query = {}) {
   }
   if (path === '/api/v1/saveandrestore-proxy') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.CONFIG;
   if (path.startsWith('/api/v1/files/')) return CAPABILITY.READ;
+  // Asking whether writing is available is a read; writing needs the PV write role.
+  if (path === '/api/v1/pv/write') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.WRITE;
+  // Drafting a display spends the AI budget and leads to a change of the configuration.
+  if (path === '/api/v1/opi/ai') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.CONFIG;
+  // Everybody manages what they saved themselves; whose data it is comes from the token (user-data.js).
+  if (path === '/api/v1/me' || path.startsWith('/api/v1/me/')) return CAPABILITY.READ;
+  if (path.startsWith('/api/v1/opi/')) return m === 'GET' ? CAPABILITY.READ : null;
   if (path.startsWith('/api/v1/')) {
     // K8s / ArgoCD: reads are monitoring, anything that changes state is IOC control.
     return m === 'GET' ? CAPABILITY.READ : CAPABILITY.CONTROL;
@@ -101,13 +109,14 @@ export function createAuth({ issuer, audience = 'epik8s-services', jwksUri, beam
     }).catch(() => res.status(401).json({ error: 'Invalid or expired token' }));
   }
 
-  /** WebSocket upgrade check; browsers cannot set headers, so accept ?access_token=. */
+  /** WebSocket upgrade check, which also sets req.user; browsers cannot set headers, so accept ?access_token=. */
   async function authorizeUpgrade(req, pathname) {
     const url = new URL(req.url, 'http://x');
     const token = bearer(req) || url.searchParams.get('access_token');
     if (!token) return false;
     try {
       const claims = await verify(token);
+      req.user = claims;
       return authorize(claims, requiredWsCapability(pathname), beamline).ok;
     } catch {
       return false;

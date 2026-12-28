@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import Icon from '../common/Icon.jsx';
 
 function metricNumber(value, fallback = 0) {
   if (value === null || value === undefined || value === '') return fallback;
@@ -132,7 +133,7 @@ export default function OpsArchiverView() {
   return (
     <div className="ops-arch-view">
       <div className="view-toolbar">
-        <span className="view-toolbar-title">🗄 EPICS Archiver</span>
+        <span className="view-toolbar-title"><Icon name="archive" /> EPICS Archiver</span>
         <div className="toolbar-controls">
           <button className="toolbar-btn" onClick={refresh} disabled={loading}>
             {loading ? 'Refreshing…' : '↻ Refresh'}

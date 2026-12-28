@@ -1,56 +1,8 @@
 import { usePv } from '../../hooks/usePv';
+import { getPvText } from './pvText.js';
+import AlarmMark from './AlarmMark.jsx';
 
-function decodeB64ByteString(b64) {
-  if (!b64 || typeof b64 !== 'string') return '';
-  try {
-    const bin = atob(b64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
-    const text = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
-    return text.replace(/\0+$/g, '');
-  } catch {
-    return '';
-  }
-}
-
-export function getPvText(pv) {
-  const raw = pv?.text ?? (pv?.b64byt ? decodeB64ByteString(pv.b64byt) : pv?.value);
-  return pvValueToText(raw);
-}
-
-function pvValueToText(value) {
-  if (value === null || value === undefined) return '';
-
-  if (typeof value === 'string') {
-    return value.replace(/\0+$/g, '');
-  }
-
-  if (typeof value === 'number' || typeof value === 'boolean') {
-    return String(value);
-  }
-
-  // Many EPICS waveform string PVs arrive as byte arrays (char waveform).
-  if (Array.isArray(value)) {
-    if (value.length && value.every((v) => typeof v === 'number')) {
-      const chars = value.filter((v) => v > 0).map((v) => String.fromCharCode(v));
-      return chars.join('').replace(/\0+$/g, '');
-    }
-    return String(value);
-  }
-
-  if (ArrayBuffer.isView(value)) {
-    const arr = Array.from(value);
-    const chars = arr.filter((v) => typeof v === 'number' && v > 0).map((v) => String.fromCharCode(v));
-    return chars.join('').replace(/\0+$/g, '');
-  }
-
-  if (typeof value === 'object') {
-    if ('string' in value) return pvValueToText(value.string);
-    if ('text' in value) return pvValueToText(value.text);
-  }
-
-  return String(value);
-}
+export { getPvText };
 
 async function copyPvToClipboard(pvName) {
   if (!pvName || !navigator?.clipboard?.writeText) return;
@@ -134,6 +86,7 @@ export function PvDisplay({
   return (
     <span className={`pv-display ${sevClass} ${className || ''}`} {...withPvHint(pvName)}>
       {label && <span className="pv-label">{label}</span>}
+      <AlarmMark severity={severity} />
       <span className="pv-value">{display}</span>
       {showUnit && unit && <span className="pv-unit">{unit}</span>}
     </span>
@@ -177,6 +130,7 @@ export function PvInput({ client, pvName, label, min, max, step }) {
         name="pvInput"
         type="number"
         className="pv-input"
+        aria-label={label || pvName}
         defaultValue={currentVal}
         key={currentVal} // reset when PV changes externally
         min={min}
@@ -217,6 +171,7 @@ export function PvTextInput({ client, pvName, label, placeholder = '' }) {
         name="pvTextInput"
         type="text"
         className="pv-input"
+        aria-label={label || pvName}
         defaultValue={currentVal}
         key={currentVal}
         placeholder={placeholder}
@@ -246,6 +201,7 @@ export function PvSlider({ client, pvName, label, min = 0, max = 100, step = 1 }
       <input
         type="range"
         className="pv-slider"
+        aria-label={label || pvName}
         min={min}
         max={max}
         step={step}
@@ -267,7 +223,7 @@ export function StatusIndicator({ client, pvName, label }) {
 
   return (
     <span className={`status-indicator status-indicator--${severity}`} {...withPvHint(pvName)}>
-      <span className="status-dot" />
+      {severity === 'none' ? <span className="status-dot" /> : <AlarmMark severity={severity} />}
       {label && <span className="status-label">{label}</span>}
       {val !== null && val !== undefined && <span className="status-value">{String(val)}</span>}
     </span>

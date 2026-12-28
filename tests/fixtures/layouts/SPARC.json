@@ -1,0 +1,1905 @@
+{
+  "beamline": "sparc",
+  "layout": "SPARC",
+  "elements": [
+    {
+      "id": "grp-gun",
+      "type": "group",
+      "devices": [],
+      "label": "GUN",
+      "glyphType": "generic",
+      "x": 10,
+      "y": 10,
+      "width": 220,
+      "height": 240,
+      "rotation": 0,
+      "borderColor": "#ff6600",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "grp-s1",
+      "type": "group",
+      "devices": [],
+      "label": "S1",
+      "glyphType": "generic",
+      "x": 400,
+      "y": 10,
+      "width": 250,
+      "height": 240,
+      "rotation": 0,
+      "borderColor": "#ff8800",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "grp-s2",
+      "type": "group",
+      "devices": [],
+      "label": "S2",
+      "glyphType": "generic",
+      "x": 780,
+      "y": 10,
+      "width": 250,
+      "height": 240,
+      "rotation": 0,
+      "borderColor": "#ff8800",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "grp-c3",
+      "type": "group",
+      "devices": [],
+      "label": "C3",
+      "glyphType": "generic",
+      "x": 1160,
+      "y": 10,
+      "width": 140,
+      "height": 240,
+      "rotation": 0,
+      "borderColor": "#ff8800",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "grp-comb",
+      "type": "group",
+      "devices": [],
+      "label": "COMB",
+      "glyphType": "generic",
+      "x": 1400,
+      "y": 10,
+      "width": 240,
+      "height": 240,
+      "rotation": 0,
+      "borderColor": "#00cccc",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "grp-ptl",
+      "type": "group",
+      "devices": [],
+      "label": "PTLQUA",
+      "glyphType": "generic",
+      "x": 1700,
+      "y": 10,
+      "width": 380,
+      "height": 240,
+      "rotation": 0,
+      "borderColor": "#22c55e",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "grp-utl",
+      "type": "group",
+      "devices": [],
+      "label": "UTLQUA",
+      "glyphType": "generic",
+      "x": 2150,
+      "y": 10,
+      "width": 280,
+      "height": 240,
+      "rotation": 0,
+      "borderColor": "#22c55e",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "beam-line",
+      "type": "shape-line",
+      "devices": [],
+      "label": "Beam",
+      "glyphType": "generic",
+      "x": 30,
+      "y": 130,
+      "width": 2450,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "sparc-logo",
+      "type": "annotation",
+      "devices": [],
+      "label": "SPARC LAB",
+      "glyphType": "generic",
+      "x": 2460,
+      "y": 10,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "fontSize": 18,
+      "bold": true,
+      "color": "#cc0000"
+    },
+    {
+      "id": "gun-block",
+      "type": "device",
+      "parentId": "grp-gun",
+      "devices": [],
+      "label": "GUN",
+      "glyphType": "electron-gun",
+      "x": 15,
+      "y": 95,
+      "width": 60,
+      "height": 70,
+      "rotation": 0,
+      "glyphSize": 40
+    },
+    {
+      "id": "gun-sol",
+      "type": "device",
+      "parentId": "grp-gun",
+      "devices": [
+        {
+          "id": "gunsol01:gunsol01",
+          "name": "gunsol01",
+          "pvPrefix": "SPARC:MAG:HZ:GUNSOL01",
+          "family": "mag",
+          "iocName": "gunsol01"
+        }
+      ],
+      "label": "GUNSOL",
+      "glyphType": "solenoid",
+      "x": 80,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:GUNSOL01"
+    },
+    {
+      "id": "gun-hv-cr01",
+      "type": "device",
+      "parentId": "grp-gun",
+      "devices": [
+        {
+          "id": "gunhcr01:gunhcr01",
+          "name": "gunhcr01",
+          "pvPrefix": "SPARC:MAG:EASY:GUNHCR01",
+          "family": "mag",
+          "iocName": "gunhcr01"
+        }
+      ],
+      "label": "GUN H/V CR01",
+      "glyphType": "corrector",
+      "x": 140,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:GUNHCR01"
+    },
+    {
+      "id": "gun-cam01",
+      "type": "device",
+      "parentId": "grp-gun",
+      "devices": [],
+      "label": "GUNCAM01",
+      "glyphType": "camera",
+      "x": 20,
+      "y": 170,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "gun-vax",
+      "type": "device",
+      "parentId": "grp-gun",
+      "devices": [
+        {
+          "id": "gunvga01:gunvga01",
+          "name": "gunvga01",
+          "pvPrefix": "SPARC:VAC:GUNVGC:GUNVGA01",
+          "family": "vac",
+          "iocName": "gunvga01"
+        }
+      ],
+      "label": "GUNVAX",
+      "glyphType": "vacuum-gauge",
+      "x": 15,
+      "y": 30,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:VAC:GUNVGC:GUNVGA01"
+    },
+    {
+      "id": "fst-vax",
+      "type": "device",
+      "parentId": "grp-gun",
+      "devices": [],
+      "label": "FSTVAX",
+      "glyphType": "vacuum-gauge",
+      "x": 165,
+      "y": 30,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "ac1-flg01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac1flg01:ac1flg01",
+          "name": "ac1flg01",
+          "pvPrefix": "SPARC:MOT:TML:AC1FLG01",
+          "family": "mot",
+          "iocName": "ac1flg01"
+        }
+      ],
+      "label": "AC1 FLG01",
+      "glyphType": "flag",
+      "x": 250,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:AC1FLG01"
+    },
+    {
+      "id": "ac1-fbcm01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac1bcm01:ac1bcm01",
+          "name": "ac1bcm01",
+          "pvPrefix": "SPARC:DIAG:TEK-BCM:AC1BCM01",
+          "family": "generic",
+          "iocName": "ac1bcm01"
+        }
+      ],
+      "label": "AC1(F) BCM01",
+      "glyphType": "bcm",
+      "x": 250,
+      "y": 155,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:DIAG:TEK-BCM:AC1BCM01"
+    },
+    {
+      "id": "ac1-cam01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac101:ac101",
+          "name": "ac101",
+          "pvPrefix": "SPARC:CAM:AC101",
+          "family": "cam",
+          "iocName": "ac101"
+        }
+      ],
+      "label": "AC1CAM01",
+      "glyphType": "camera",
+      "x": 250,
+      "y": 205,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:AC101"
+    },
+    {
+      "id": "ac1-hv-cr1a",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac1hcr1a:ac1hcr1a",
+          "name": "ac1hcr1a",
+          "pvPrefix": "SPARC:MAG:HISTAR:AC1HCR1A",
+          "family": "mag",
+          "iocName": "ac1hcr1a"
+        }
+      ],
+      "label": "AC1 H/V CR1A",
+      "glyphType": "corrector",
+      "x": 300,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HISTAR:AC1HCR1A"
+    },
+    {
+      "id": "ac1-v-cr02",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac1vcr02:ac1vcr02",
+          "name": "ac1vcr02",
+          "pvPrefix": "SPARC:MAG:EASY:AC1VCR02",
+          "family": "mag",
+          "iocName": "ac1vcr02"
+        }
+      ],
+      "label": "AC1V CR02",
+      "glyphType": "corrector",
+      "x": 340,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:AC1VCR02"
+    },
+    {
+      "id": "ac1-h-cr02",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac1hcr02:ac1hcr02",
+          "name": "ac1hcr02",
+          "pvPrefix": "SPARC:MAG:EASY:AC1HCR02",
+          "family": "mag",
+          "iocName": "ac1hcr02"
+        }
+      ],
+      "label": "AC1H CR02",
+      "glyphType": "corrector",
+      "x": 380,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:AC1HCR02"
+    },
+    {
+      "id": "ac1-bpm",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac1bpm01:ac1bpm01",
+          "name": "ac1bpm01",
+          "pvPrefix": "AC1BPM01",
+          "family": "bpm",
+          "iocName": "ac1bpm01"
+        }
+      ],
+      "label": "AC1 BPM",
+      "glyphType": "bpm",
+      "x": 360,
+      "y": 120,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "AC1BPM01"
+    },
+    {
+      "id": "ac1-hv-cr01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac1hcr01:ac1hcr01",
+          "name": "ac1hcr01",
+          "pvPrefix": "SPARC:MAG:EASY:AC1HCR01",
+          "family": "mag",
+          "iocName": "ac1hcr01"
+        }
+      ],
+      "label": "AC1 H/V CR01",
+      "glyphType": "corrector",
+      "x": 360,
+      "y": 175,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:AC1HCR01"
+    },
+    {
+      "id": "ac1-sol01",
+      "type": "device",
+      "parentId": "grp-s1",
+      "devices": [
+        {
+          "id": "ac1sol01:ac1sol01",
+          "name": "ac1sol01",
+          "pvPrefix": "SPARC:MAG:HZ:AC1SOL01",
+          "family": "mag",
+          "iocName": "ac1sol01"
+        }
+      ],
+      "label": "AC1SOL 01",
+      "glyphType": "solenoid",
+      "x": 20,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:AC1SOL01"
+    },
+    {
+      "id": "ac1-sol02",
+      "type": "device",
+      "parentId": "grp-s1",
+      "devices": [
+        {
+          "id": "ac1sol02:ac1sol02",
+          "name": "ac1sol02",
+          "pvPrefix": "SPARC:MAG:HZ:AC1SOL02",
+          "family": "mag",
+          "iocName": "ac1sol02"
+        }
+      ],
+      "label": "AC1SOL 02",
+      "glyphType": "solenoid",
+      "x": 70,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:AC1SOL02"
+    },
+    {
+      "id": "ac1-sol03",
+      "type": "device",
+      "parentId": "grp-s1",
+      "devices": [
+        {
+          "id": "ac1sol03:ac1sol03",
+          "name": "ac1sol03",
+          "pvPrefix": "SPARC:MAG:HZ:AC1SOL03",
+          "family": "mag",
+          "iocName": "ac1sol03"
+        }
+      ],
+      "label": "AC1SOL 03",
+      "glyphType": "solenoid",
+      "x": 120,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:AC1SOL03"
+    },
+    {
+      "id": "ac1-sol04",
+      "type": "device",
+      "parentId": "grp-s1",
+      "devices": [
+        {
+          "id": "ac1sol04:ac1sol04",
+          "name": "ac1sol04",
+          "pvPrefix": "SPARC:MAG:HZ:AC1SOL04",
+          "family": "mag",
+          "iocName": "ac1sol04"
+        }
+      ],
+      "label": "AC1SOL 04",
+      "glyphType": "solenoid",
+      "x": 170,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:AC1SOL04"
+    },
+    {
+      "id": "ac2-cam01",
+      "type": "device",
+      "parentId": "grp-s1",
+      "devices": [
+        {
+          "id": "ac201:ac201",
+          "name": "ac201",
+          "pvPrefix": "SPARC:CAM:AC201",
+          "family": "cam",
+          "iocName": "ac201"
+        }
+      ],
+      "label": "AC2CAM01",
+      "glyphType": "camera",
+      "x": 200,
+      "y": 170,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:AC201"
+    },
+    {
+      "id": "ac2-hv-cr02",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac2hcr02:ac2hcr02",
+          "name": "ac2hcr02",
+          "pvPrefix": "SPARC:MAG:EASY:AC2HCR02",
+          "family": "mag",
+          "iocName": "ac2hcr02"
+        }
+      ],
+      "label": "AC2 H/V CR02",
+      "glyphType": "corrector",
+      "x": 670,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:AC2HCR02"
+    },
+    {
+      "id": "ac2-h-cr01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac2hcr01:ac2hcr01",
+          "name": "ac2hcr01",
+          "pvPrefix": "SPARC:MAG:EASY:AC2HCR01",
+          "family": "mag",
+          "iocName": "ac2hcr01"
+        }
+      ],
+      "label": "AC2H CR01",
+      "glyphType": "corrector",
+      "x": 710,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:AC2HCR01"
+    },
+    {
+      "id": "ac2-v-cr02",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac2vcr02:ac2vcr02",
+          "name": "ac2vcr02",
+          "pvPrefix": "SPARC:MAG:EASY:AC2VCR02",
+          "family": "mag",
+          "iocName": "ac2vcr02"
+        }
+      ],
+      "label": "AC2V CR02",
+      "glyphType": "corrector",
+      "x": 750,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:AC2VCR02"
+    },
+    {
+      "id": "ac2-flg01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac2flg01:ac2flg01",
+          "name": "ac2flg01",
+          "pvPrefix": "SPARC:MOT:TML:AC2FLG01",
+          "family": "mot",
+          "iocName": "ac2flg01"
+        }
+      ],
+      "label": "AC2 FLG01",
+      "glyphType": "flag",
+      "x": 680,
+      "y": 120,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:AC2FLG01"
+    },
+    {
+      "id": "ac2-bpm",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac2bpm01:ac2bpm01",
+          "name": "ac2bpm01",
+          "pvPrefix": "AC2BPM01",
+          "family": "bpm",
+          "iocName": "ac2bpm01"
+        }
+      ],
+      "label": "AC2 BPM",
+      "glyphType": "bpm",
+      "x": 680,
+      "y": 175,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "AC2BPM01"
+    },
+    {
+      "id": "ac2-bcm",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac2bcm01:ac2bcm01",
+          "name": "ac2bcm01",
+          "pvPrefix": "SPARC:DIAG:TEK-BCM:AC2BCM01",
+          "family": "generic",
+          "iocName": "ac2bcm01"
+        }
+      ],
+      "label": "AC2 BCM",
+      "glyphType": "bcm",
+      "x": 740,
+      "y": 120,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:DIAG:TEK-BCM:AC2BCM01"
+    },
+    {
+      "id": "ac2-sol01",
+      "type": "device",
+      "parentId": "grp-s2",
+      "devices": [
+        {
+          "id": "ac2sol01:ac2sol01",
+          "name": "ac2sol01",
+          "pvPrefix": "SPARC:MAG:HZ:AC2SOL01",
+          "family": "mag",
+          "iocName": "ac2sol01"
+        }
+      ],
+      "label": "AC2SOL 01",
+      "glyphType": "solenoid",
+      "x": 20,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:AC2SOL01"
+    },
+    {
+      "id": "ac2-sol02",
+      "type": "device",
+      "parentId": "grp-s2",
+      "devices": [
+        {
+          "id": "ac2sol02:ac2sol02",
+          "name": "ac2sol02",
+          "pvPrefix": "SPARC:MAG:HZ:AC2SOL02",
+          "family": "mag",
+          "iocName": "ac2sol02"
+        }
+      ],
+      "label": "AC2SOL 02",
+      "glyphType": "solenoid",
+      "x": 70,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:AC2SOL02"
+    },
+    {
+      "id": "ac2-sol03",
+      "type": "device",
+      "parentId": "grp-s2",
+      "devices": [
+        {
+          "id": "ac2sol03:ac2sol03",
+          "name": "ac2sol03",
+          "pvPrefix": "SPARC:MAG:HZ:AC2SOL03",
+          "family": "mag",
+          "iocName": "ac2sol03"
+        }
+      ],
+      "label": "AC2SOL 03",
+      "glyphType": "solenoid",
+      "x": 120,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:AC2SOL03"
+    },
+    {
+      "id": "ac2-sol04",
+      "type": "device",
+      "parentId": "grp-s2",
+      "devices": [
+        {
+          "id": "ac2sol04:ac2sol04",
+          "name": "ac2sol04",
+          "pvPrefix": "SPARC:MAG:HZ:AC2SOL04",
+          "family": "mag",
+          "iocName": "ac2sol04"
+        }
+      ],
+      "label": "AC2SOL 04",
+      "glyphType": "solenoid",
+      "x": 170,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HZ:AC2SOL04"
+    },
+    {
+      "id": "ac3-hv-cr02",
+      "type": "device",
+      "devices": [],
+      "label": "AC3 H/V CR02",
+      "glyphType": "corrector",
+      "x": 1050,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "ac3-h-cr01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac3hcr01:ac3hcr01",
+          "name": "ac3hcr01",
+          "pvPrefix": "SPARC:MAG:EASY:AC3HCR01",
+          "family": "mag",
+          "iocName": "ac3hcr01"
+        }
+      ],
+      "label": "AC3H CR01",
+      "glyphType": "corrector",
+      "x": 1090,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:AC3HCR01"
+    },
+    {
+      "id": "ac3-v-cr02",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac3vcr01:ac3vcr01",
+          "name": "ac3vcr01",
+          "pvPrefix": "SPARC:MAG:EASY:AC3VCR01",
+          "family": "mag",
+          "iocName": "ac3vcr01"
+        }
+      ],
+      "label": "AC3V CR02",
+      "glyphType": "corrector",
+      "x": 1130,
+      "y": 55,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:EASY:AC3VCR01"
+    },
+    {
+      "id": "ac3-flg01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac3flg01:ac3flg01",
+          "name": "ac3flg01",
+          "pvPrefix": "SPARC:MOT:TML:AC3FLG01",
+          "family": "mot",
+          "iocName": "ac3flg01"
+        }
+      ],
+      "label": "AC3 FLG01",
+      "glyphType": "flag",
+      "x": 1060,
+      "y": 120,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:AC3FLG01"
+    },
+    {
+      "id": "ac3-bpm",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac3bpm01:ac3bpm01",
+          "name": "ac3bpm01",
+          "pvPrefix": "AC3BPM01",
+          "family": "bpm",
+          "iocName": "ac3bpm01"
+        }
+      ],
+      "label": "AC3 BPM",
+      "glyphType": "bpm",
+      "x": 1060,
+      "y": 175,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "AC3BPM01"
+    },
+    {
+      "id": "ac3-bcm",
+      "type": "device",
+      "devices": [],
+      "label": "AC3 BCM",
+      "glyphType": "bcm",
+      "x": 1120,
+      "y": 120,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "ac3-cam01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "ac301:ac301",
+          "name": "ac301",
+          "pvPrefix": "SPARC:CAM:AC301",
+          "family": "cam",
+          "iocName": "ac301"
+        }
+      ],
+      "label": "AC3CAM01",
+      "glyphType": "camera",
+      "x": 1060,
+      "y": 215,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:AC301"
+    },
+    {
+      "id": "c3-rf01",
+      "type": "device",
+      "parentId": "grp-c3",
+      "devices": [
+        {
+          "id": "llrf3:llrf3",
+          "name": "llrf3",
+          "pvPrefix": "SPARC:LLRF3",
+          "family": "rf",
+          "iocName": "llrf3"
+        }
+      ],
+      "label": "C3 RF",
+      "glyphType": "rf-cavity",
+      "x": 20,
+      "y": 80,
+      "width": 100,
+      "height": 50,
+      "rotation": 0,
+      "pvPrefix": "SPARC:LLRF3"
+    },
+    {
+      "id": "c3-sol",
+      "type": "device",
+      "parentId": "grp-c3",
+      "devices": [
+        {
+          "id": "dplsol01:dplsol01",
+          "name": "dplsol01",
+          "pvPrefix": "SPARC:MAG:HISTAR:DPLSOL01",
+          "family": "mag",
+          "iocName": "dplsol01"
+        }
+      ],
+      "label": "C3 SOL",
+      "glyphType": "solenoid",
+      "x": 50,
+      "y": 145,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HISTAR:DPLSOL01"
+    },
+    {
+      "id": "turbo-pump",
+      "type": "device",
+      "devices": [
+        {
+          "id": "turbobcm:turbobcm",
+          "name": "turbobcm",
+          "pvPrefix": "SPARC:DIAG:TURBOBCM",
+          "family": "generic",
+          "iocName": "turbobcm"
+        }
+      ],
+      "label": "Turbo Pump",
+      "glyphType": "turbo-pump",
+      "x": 1340,
+      "y": 100,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:DIAG:TURBOBCM"
+    },
+    {
+      "id": "cmb-vax01",
+      "type": "device",
+      "devices": [
+        {
+          "id": "cmbvga01:cmbvga01",
+          "name": "cmbvga01",
+          "pvPrefix": "SPARC:VAC:CMBVGC:CMBVGA01",
+          "family": "vac",
+          "iocName": "cmbvga01"
+        }
+      ],
+      "label": "CMBVAX 01",
+      "glyphType": "vacuum-valve",
+      "x": 1340,
+      "y": 35,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:VAC:CMBVGC:CMBVGA01"
+    },
+    {
+      "id": "cmb-vax02",
+      "type": "device",
+      "devices": [],
+      "label": "CMBVAX 02",
+      "glyphType": "vacuum-valve",
+      "x": 1340,
+      "y": 67,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "plv-cam01-top",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "plv01:plv01",
+          "name": "plv01",
+          "pvPrefix": "SPARC:CAM:PLV01",
+          "family": "cam",
+          "iocName": "plv01"
+        }
+      ],
+      "label": "PLV CAM01",
+      "glyphType": "camera",
+      "x": 5,
+      "y": 32,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:PLV01"
+    },
+    {
+      "id": "thv-cam02-top",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "thv01:thv01",
+          "name": "thv01",
+          "pvPrefix": "SPARC:CAM:THV01",
+          "family": "cam",
+          "iocName": "thv01"
+        }
+      ],
+      "label": "THV CAM02",
+      "glyphType": "camera",
+      "x": 190,
+      "y": 32,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:THV01"
+    },
+    {
+      "id": "cmb-eos",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "cmbeos01:cmbeos01",
+          "name": "cmbeos01",
+          "pvPrefix": "SPARC:MOT:TML:CMBEOS01",
+          "family": "io",
+          "iocName": "cmbeos01"
+        }
+      ],
+      "label": "CMB EOS",
+      "glyphType": "io",
+      "x": 10,
+      "y": 85,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:CMBEOS01"
+    },
+    {
+      "id": "cmb-plv",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "cmbplv01:cmbplv01",
+          "name": "cmbplv01",
+          "pvPrefix": "SPARC:MOT:TML:CMBPLV01",
+          "family": "io",
+          "iocName": "cmbplv01"
+        }
+      ],
+      "label": "CMB PLV",
+      "glyphType": "io",
+      "x": 60,
+      "y": 85,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:CMBPLV01"
+    },
+    {
+      "id": "cmb-thv",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "cmbthv01:cmbthv01",
+          "name": "cmbthv01",
+          "pvPrefix": "SPARC:MOT:TML:CMBTHV01",
+          "family": "io",
+          "iocName": "cmbthv01"
+        }
+      ],
+      "label": "CMB THV",
+      "glyphType": "io",
+      "x": 110,
+      "y": 85,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:CMBTHV01"
+    },
+    {
+      "id": "cmb-pqv01",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "cmbpqv01:cmbpqv01",
+          "name": "cmbpqv01",
+          "pvPrefix": "SPARC:MOT:TML:CMBPQV01",
+          "family": "mag",
+          "iocName": "cmbpqv01"
+        }
+      ],
+      "label": "CMB PQV01",
+      "glyphType": "quadrupole",
+      "x": 10,
+      "y": 140,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:CMBPQV01"
+    },
+    {
+      "id": "cmb-pqv02",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "cmbpqv02:cmbpqv02",
+          "name": "cmbpqv02",
+          "pvPrefix": "SPARC:MOT:TML:CMBPQV02",
+          "family": "mag",
+          "iocName": "cmbpqv02"
+        }
+      ],
+      "label": "CMB PQV02",
+      "glyphType": "quadrupole",
+      "x": 60,
+      "y": 140,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:CMBPQV02"
+    },
+    {
+      "id": "ptl-bcm",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "ptlbcm01:ptlbcm01",
+          "name": "ptlbcm01",
+          "pvPrefix": "SPARC:DIAG:TEK-BCM:PTLBCM01",
+          "family": "generic",
+          "iocName": "ptlbcm01"
+        }
+      ],
+      "label": "PTL BCM",
+      "glyphType": "bcm",
+      "x": 180,
+      "y": 140,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:DIAG:TEK-BCM:PTLBCM01"
+    },
+    {
+      "id": "eos-cam01",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "eos01:eos01",
+          "name": "eos01",
+          "pvPrefix": "SPARC:CAM:EOS01",
+          "family": "cam",
+          "iocName": "eos01"
+        }
+      ],
+      "label": "EOS CAM01",
+      "glyphType": "camera",
+      "x": 5,
+      "y": 190,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:EOS01"
+    },
+    {
+      "id": "eos-cam02",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "eos02:eos02",
+          "name": "eos02",
+          "pvPrefix": "SPARC:CAM:EOS02",
+          "family": "cam",
+          "iocName": "eos02"
+        }
+      ],
+      "label": "EOS CAM02",
+      "glyphType": "camera",
+      "x": 50,
+      "y": 190,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:EOS02"
+    },
+    {
+      "id": "plv-cam01",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "plv01:plv01",
+          "name": "plv01",
+          "pvPrefix": "SPARC:CAM:PLV01",
+          "family": "cam",
+          "iocName": "plv01"
+        }
+      ],
+      "label": "PLV CAM01",
+      "glyphType": "camera",
+      "x": 95,
+      "y": 190,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:PLV01"
+    },
+    {
+      "id": "thv-cam01",
+      "type": "device",
+      "parentId": "grp-comb",
+      "devices": [
+        {
+          "id": "thv01:thv01",
+          "name": "thv01",
+          "pvPrefix": "SPARC:CAM:THV01",
+          "family": "cam",
+          "iocName": "thv01"
+        }
+      ],
+      "label": "THV CAM01",
+      "glyphType": "camera",
+      "x": 140,
+      "y": 190,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:THV01"
+    },
+    {
+      "id": "sbn-cam00",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "sbn00:sbn00",
+          "name": "sbn00",
+          "pvPrefix": "SPARC:CAM:SBN00",
+          "family": "cam",
+          "iocName": "sbn00"
+        }
+      ],
+      "label": "SBNCAM00",
+      "glyphType": "camera",
+      "x": 5,
+      "y": 35,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:SBN00"
+    },
+    {
+      "id": "sbn-flg00",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "sbnflg00:sbnflg00",
+          "name": "sbnflg00",
+          "pvPrefix": "SPARC:MOT:TML:SBNFLG00",
+          "family": "mot",
+          "iocName": "sbnflg00"
+        }
+      ],
+      "label": "SBNFLG00",
+      "glyphType": "flag",
+      "x": 70,
+      "y": 35,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:SBNFLG00"
+    },
+    {
+      "id": "sbn-flg01",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "sbnflg01:sbnflg01",
+          "name": "sbnflg01",
+          "pvPrefix": "SPARC:MOT:TML:SBNFLG01",
+          "family": "mot",
+          "iocName": "sbnflg01"
+        }
+      ],
+      "label": "SBNFLG01",
+      "glyphType": "flag",
+      "x": 130,
+      "y": 35,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:SBNFLG01"
+    },
+    {
+      "id": "ptl-vax01",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "ptlvga01:ptlvga01",
+          "name": "ptlvga01",
+          "pvPrefix": "SPARC:VAC:PTLVGC:PTLVGA01",
+          "family": "vac",
+          "iocName": "ptlvga01"
+        }
+      ],
+      "label": "PTLVAX 01",
+      "glyphType": "vacuum-gauge",
+      "x": 210,
+      "y": 35,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:VAC:PTLVGC:PTLVGA01"
+    },
+    {
+      "id": "sbn-cam01",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "sbn01:sbn01",
+          "name": "sbn01",
+          "pvPrefix": "SPARC:CAM:SBN01",
+          "family": "cam",
+          "iocName": "sbn01"
+        }
+      ],
+      "label": "SBNCAM01",
+      "glyphType": "camera",
+      "x": 280,
+      "y": 35,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:SBN01"
+    },
+    {
+      "id": "ptl-quad01",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "ptlqua01:ptlqua01",
+          "name": "ptlqua01",
+          "pvPrefix": "SPARC:MAG:FAST:PTLQUA01",
+          "family": "mag",
+          "iocName": "ptlqua01"
+        }
+      ],
+      "label": "PTL Q01",
+      "glyphType": "quadrupole",
+      "x": 10,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:FAST:PTLQUA01"
+    },
+    {
+      "id": "ptl-quad02",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "ptlqua02:ptlqua02",
+          "name": "ptlqua02",
+          "pvPrefix": "SPARC:MAG:FAST:PTLQUA02",
+          "family": "mag",
+          "iocName": "ptlqua02"
+        }
+      ],
+      "label": "PTL Q02",
+      "glyphType": "quadrupole",
+      "x": 60,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:FAST:PTLQUA02"
+    },
+    {
+      "id": "ptl-quad03",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "ptlqua03:ptlqua03",
+          "name": "ptlqua03",
+          "pvPrefix": "SPARC:MAG:FAST:PTLQUA03",
+          "family": "mag",
+          "iocName": "ptlqua03"
+        }
+      ],
+      "label": "PTL Q03",
+      "glyphType": "quadrupole",
+      "x": 110,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:FAST:PTLQUA03"
+    },
+    {
+      "id": "ptl-bpm",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "ptlbpm01:ptlbpm01",
+          "name": "ptlbpm01",
+          "pvPrefix": "PTLBPM01",
+          "family": "bpm",
+          "iocName": "ptlbpm01"
+        }
+      ],
+      "label": "PTL BPM",
+      "glyphType": "bpm",
+      "x": 160,
+      "y": 105,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "PTLBPM01"
+    },
+    {
+      "id": "ptl-hv-cr01",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "ptlhcr02:ptlhcr02",
+          "name": "ptlhcr02",
+          "pvPrefix": "SPARC:MAG:HISTAR:PTLHCR02",
+          "family": "mag",
+          "iocName": "ptlhcr02"
+        }
+      ],
+      "label": "PTL H/V CR01",
+      "glyphType": "corrector",
+      "x": 200,
+      "y": 130,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HISTAR:PTLHCR02"
+    },
+    {
+      "id": "rfd",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "rfd:rfd",
+          "name": "rfd",
+          "pvPrefix": "SPARC:RFD",
+          "family": "rf",
+          "iocName": "rfd"
+        }
+      ],
+      "label": "RFD",
+      "glyphType": "rf-cavity",
+      "x": 240,
+      "y": 90,
+      "width": 60,
+      "height": 50,
+      "rotation": 0,
+      "pvPrefix": "SPARC:RFD"
+    },
+    {
+      "id": "ptl-dpl01",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [
+        {
+          "id": "ptldpl01:ptldpl01",
+          "name": "ptldpl01",
+          "pvPrefix": "SPARC:MAG:OCEM:PTLDPL01",
+          "family": "mag",
+          "iocName": "ptldpl01"
+        }
+      ],
+      "label": "PTLDPL01",
+      "glyphType": "dipole",
+      "x": 175,
+      "y": 170,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:OCEM:PTLDPL01"
+    },
+    {
+      "id": "ptl-dpl02",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [],
+      "label": "PTLDPL02",
+      "glyphType": "dipole",
+      "x": 300,
+      "y": 65,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "ptl-dpl03",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [],
+      "label": "PTLDPL03",
+      "glyphType": "dipole",
+      "x": 335,
+      "y": 65,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "ptl-dpl04",
+      "type": "device",
+      "parentId": "grp-ptl",
+      "devices": [],
+      "label": "PTLDPL04",
+      "glyphType": "dipole",
+      "x": 370,
+      "y": 65,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "utl-quad04",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [
+        {
+          "id": "ptlqua04:ptlqua04",
+          "name": "ptlqua04",
+          "pvPrefix": "SPARC:MAG:HISTAR:PTLQUA04",
+          "family": "mag",
+          "iocName": "ptlqua04"
+        }
+      ],
+      "label": "UTL Q04",
+      "glyphType": "quadrupole",
+      "x": 10,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HISTAR:PTLQUA04"
+    },
+    {
+      "id": "utl-quad05",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [
+        {
+          "id": "ptlqua05:ptlqua05",
+          "name": "ptlqua05",
+          "pvPrefix": "SPARC:MAG:HISTAR:PTLQUA05",
+          "family": "mag",
+          "iocName": "ptlqua05"
+        }
+      ],
+      "label": "UTL Q05",
+      "glyphType": "quadrupole",
+      "x": 60,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HISTAR:PTLQUA05"
+    },
+    {
+      "id": "utl-quad06",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [
+        {
+          "id": "ptlqua06:ptlqua06",
+          "name": "ptlqua06",
+          "pvPrefix": "SPARC:MAG:HISTAR:PTLQUA06",
+          "family": "mag",
+          "iocName": "ptlqua06"
+        }
+      ],
+      "label": "UTL Q06",
+      "glyphType": "quadrupole",
+      "x": 110,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MAG:HISTAR:PTLQUA06"
+    },
+    {
+      "id": "utl-hv-cr01",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [],
+      "label": "UTL H/V CR01",
+      "glyphType": "corrector",
+      "x": 160,
+      "y": 95,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "see-flg01",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [],
+      "label": "SEE FLG01",
+      "glyphType": "flag",
+      "x": 10,
+      "y": 150,
+      "width": 90,
+      "height": 60,
+      "rotation": 0
+    },
+    {
+      "id": "utl-flg01",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [
+        {
+          "id": "utlflg01:utlflg01",
+          "name": "utlflg01",
+          "pvPrefix": "SPARC:MOT:TML:UTLFLG01",
+          "family": "mot",
+          "iocName": "utlflg01"
+        }
+      ],
+      "label": "UTL FLG01",
+      "glyphType": "flag",
+      "x": 60,
+      "y": 150,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:UTLFLG01"
+    },
+    {
+      "id": "utl-flg02",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [
+        {
+          "id": "utlflg02:utlflg02",
+          "name": "utlflg02",
+          "pvPrefix": "SPARC:MOT:TML:UTLFLG02",
+          "family": "mot",
+          "iocName": "utlflg02"
+        }
+      ],
+      "label": "UTL FLG02",
+      "glyphType": "flag",
+      "x": 110,
+      "y": 150,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:MOT:TML:UTLFLG02"
+    },
+    {
+      "id": "utl-cam01",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [
+        {
+          "id": "utl01:utl01",
+          "name": "utl01",
+          "pvPrefix": "SPARC:CAM:UTL01",
+          "family": "cam",
+          "iocName": "utl01"
+        }
+      ],
+      "label": "UTLCAM01",
+      "glyphType": "camera",
+      "x": 10,
+      "y": 195,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:UTL01"
+    },
+    {
+      "id": "utl-cam02",
+      "type": "device",
+      "parentId": "grp-utl",
+      "devices": [
+        {
+          "id": "utl02:utl02",
+          "name": "utl02",
+          "pvPrefix": "SPARC:CAM:UTL02",
+          "family": "cam",
+          "iocName": "utl02"
+        }
+      ],
+      "label": "UTLCAM02",
+      "glyphType": "camera",
+      "x": 180,
+      "y": 195,
+      "width": 90,
+      "height": 60,
+      "rotation": 0,
+      "pvPrefix": "SPARC:CAM:UTL02"
+    }
+  ],
+  "connections": [
+    {
+      "from": "gun-block",
+      "to": "gun-sol"
+    },
+    {
+      "from": "gun-sol",
+      "to": "gun-hv-cr01"
+    },
+    {
+      "from": "gun-hv-cr01",
+      "to": "ac1-flg01"
+    },
+    {
+      "from": "ac1-flg01",
+      "to": "ac1-fbcm01"
+    },
+    {
+      "from": "ac1-fbcm01",
+      "to": "ac1-hv-cr1a"
+    },
+    {
+      "from": "ac1-hv-cr1a",
+      "to": "ac1-v-cr02"
+    },
+    {
+      "from": "ac1-v-cr02",
+      "to": "ac1-h-cr02"
+    },
+    {
+      "from": "ac1-h-cr02",
+      "to": "ac1-bpm"
+    },
+    {
+      "from": "ac1-bpm",
+      "to": "ac1-hv-cr01"
+    },
+    {
+      "from": "ac1-hv-cr01",
+      "to": "ac1-sol01"
+    },
+    {
+      "from": "ac1-sol01",
+      "to": "ac1-sol02"
+    },
+    {
+      "from": "ac1-sol02",
+      "to": "ac1-sol03"
+    },
+    {
+      "from": "ac1-sol03",
+      "to": "ac1-sol04"
+    },
+    {
+      "from": "ac1-sol04",
+      "to": "ac2-hv-cr02"
+    },
+    {
+      "from": "ac2-hv-cr02",
+      "to": "ac2-h-cr01"
+    },
+    {
+      "from": "ac2-h-cr01",
+      "to": "ac2-v-cr02"
+    },
+    {
+      "from": "ac2-v-cr02",
+      "to": "ac2-flg01"
+    },
+    {
+      "from": "ac2-flg01",
+      "to": "ac2-bpm"
+    },
+    {
+      "from": "ac2-bpm",
+      "to": "ac2-sol01"
+    },
+    {
+      "from": "ac2-sol01",
+      "to": "ac2-sol02"
+    },
+    {
+      "from": "ac2-sol02",
+      "to": "ac2-sol03"
+    },
+    {
+      "from": "ac2-sol03",
+      "to": "ac2-sol04"
+    },
+    {
+      "from": "ac2-sol04",
+      "to": "ac3-hv-cr02"
+    },
+    {
+      "from": "ac3-hv-cr02",
+      "to": "ac3-h-cr01"
+    },
+    {
+      "from": "ac3-h-cr01",
+      "to": "ac3-v-cr02"
+    },
+    {
+      "from": "ac3-v-cr02",
+      "to": "ac3-flg01"
+    },
+    {
+      "from": "ac3-flg01",
+      "to": "ac3-bpm"
+    },
+    {
+      "from": "ac3-bpm",
+      "to": "c3-rf01"
+    },
+    {
+      "from": "c3-rf01",
+      "to": "c3-sol"
+    },
+    {
+      "from": "c3-sol",
+      "to": "cmb-eos"
+    },
+    {
+      "from": "cmb-eos",
+      "to": "cmb-plv"
+    },
+    {
+      "from": "cmb-plv",
+      "to": "cmb-thv"
+    },
+    {
+      "from": "cmb-thv",
+      "to": "cmb-pqv01"
+    },
+    {
+      "from": "cmb-pqv01",
+      "to": "cmb-pqv02"
+    },
+    {
+      "from": "cmb-pqv02",
+      "to": "ptl-bcm"
+    },
+    {
+      "from": "ptl-bcm",
+      "to": "ptl-quad01"
+    },
+    {
+      "from": "ptl-quad01",
+      "to": "ptl-quad02"
+    },
+    {
+      "from": "ptl-quad02",
+      "to": "ptl-quad03"
+    },
+    {
+      "from": "ptl-quad03",
+      "to": "ptl-bpm"
+    },
+    {
+      "from": "ptl-bpm",
+      "to": "ptl-hv-cr01"
+    },
+    {
+      "from": "ptl-hv-cr01",
+      "to": "rfd"
+    },
+    {
+      "from": "rfd",
+      "to": "ptl-dpl01"
+    },
+    {
+      "from": "ptl-dpl02",
+      "to": "ptl-dpl03"
+    },
+    {
+      "from": "ptl-dpl03",
+      "to": "ptl-dpl04"
+    },
+    {
+      "from": "ptl-dpl04",
+      "to": "utl-quad04"
+    },
+    {
+      "from": "utl-quad04",
+      "to": "utl-quad05"
+    },
+    {
+      "from": "utl-quad05",
+      "to": "utl-quad06"
+    },
+    {
+      "from": "utl-quad06",
+      "to": "utl-hv-cr01"
+    }
+  ]
+}

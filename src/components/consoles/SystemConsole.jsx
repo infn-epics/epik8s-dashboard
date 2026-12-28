@@ -1,33 +1,22 @@
 import { useState, useEffect, useRef } from 'react';
 import { createBackendWs } from '../../services/backendWs.js';
 import { useDraggable } from '../../hooks/useDraggable.js';
+import Icon from '../common/Icon.jsx';
 
 const MAX_EVENTS = 1000;
 
-const SEVERITY_ICON = {
-  delete: '🗑',
-  restart: '🔄',
-  scale: '📏',
-  sync: '🔁',
-  error: '❌',
-  info: 'ℹ️',
+/** Icon by what happened, else by the kind of resource. */
+const EVENT_ICON = {
+  delete: 'delete', restart: 'restart', scale: 'scale', sync: 'refresh', error: 'error',
+  application: 'package', deployment: 'deploy', statefulset: 'archive', pod: 'cluster', service: 'web',
 };
-
-const RESOURCE_ICON = {
-  application: '📦',
-  deployment: '🚀',
-  statefulset: '🗄',
-  pod: '🫛',
-  service: '🌐',
-};
+const iconOf = (ev) => EVENT_ICON[ev.action] || EVENT_ICON[ev.resource] || 'zap';
 
 function formatEvent(ev) {
-  const rIcon = RESOURCE_ICON[ev.resource] || '📋';
-  const aIcon = SEVERITY_ICON[ev.action] || '⚡';
   let detail = '';
   if (ev.replicas !== undefined) detail = ` → ${ev.replicas} replicas`;
   if (ev.deployments?.length) detail = ` (${ev.deployments.join(', ')})`;
-  return `${aIcon} ${rIcon} ${ev.action.toUpperCase()} ${ev.resource} "${ev.name}"${detail}`;
+  return `${ev.action.toUpperCase()} ${ev.resource} "${ev.name}"${detail}`;
 }
 
 export default function SystemConsole({ detached, onDetach, onClose }) {
@@ -71,7 +60,7 @@ export default function SystemConsole({ detached, onDetach, onClose }) {
     <div ref={panelRef} className={`console-panel system-console ${detached ? 'console-detached' : ''}`}>
       <div className="console-header" onMouseDown={onHeaderMouseDown}>
         <span className="console-title">
-          🖥 System
+          <Icon name="monitor" /> System
           <span className={`console-conn ${connected ? 'on' : 'off'}`} />
         </span>
         <div className="console-actions">
@@ -86,12 +75,12 @@ export default function SystemConsole({ detached, onDetach, onClose }) {
             onClick={() => setEvents([])}
             title="Clear"
           >
-            🗑
+            <Icon name="delete" />
           </button>
           {!detached && (
             <button className="console-btn" onClick={onDetach} title="Pop out">⧉</button>
           )}
-          <button className="console-btn" onClick={onClose} title="Close">✕</button>
+          <button className="console-btn" onClick={onClose} title="Close"><Icon name="close" /></button>
         </div>
       </div>
       <div className="console-body console-mono" ref={listRef}>
@@ -102,7 +91,7 @@ export default function SystemConsole({ detached, onDetach, onClose }) {
           <div key={i} className={`sys-event sys-${ev.action}`}>
             <span className="sys-time">{new Date(ev.ts).toLocaleTimeString()}</span>
             <span className="sys-ns">[{ev.namespace}]</span>
-            <span className="sys-text">{formatEvent(ev)}</span>
+            <span className="sys-text"><Icon name={iconOf(ev)} /> {formatEvent(ev)}</span>
           </div>
         ))}
       </div>

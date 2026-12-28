@@ -1,0 +1,799 @@
+{
+  "beamline": "EUAPS",
+  "layout": "EUAPS Layout",
+  "elements": [
+    {
+      "id": "title-euaps",
+      "type": "annotation",
+      "label": "EUAPS – FLAME layout",
+      "x": 20,
+      "y": 18,
+      "fontSize": 22,
+      "bold": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "subtitle-euaps",
+      "type": "annotation",
+      "label": "Chamber placement aligned with the OPI beamline views",
+      "x": 20,
+      "y": 46,
+      "fontSize": 10,
+      "color": "#777777"
+    },
+    {
+      "id": "ann-fp",
+      "type": "annotation",
+      "label": "FLAME PARADISO",
+      "x": 360,
+      "y": 78,
+      "fontSize": 14,
+      "bold": true,
+      "color": "#ef4444"
+    },
+    {
+      "id": "ann-fi",
+      "type": "annotation",
+      "label": "FLAME INFERNO",
+      "x": 1500,
+      "y": 78,
+      "fontSize": 14,
+      "bold": true,
+      "color": "#2563eb"
+    },
+
+    {
+      "id": "beam-fp-in",
+      "type": "shape-line",
+      "label": "FP in",
+      "x": 145,
+      "y": 85,
+      "width": 4,
+      "height": 85,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fp-12",
+      "type": "shape-line",
+      "label": "FP 1-2",
+      "x": 215,
+      "y": 170,
+      "width": 195,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fp-23",
+      "type": "shape-line",
+      "label": "FP 2-3",
+      "x": 545,
+      "y": 170,
+      "width": 175,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fp-2down",
+      "type": "shape-line",
+      "label": "FP down",
+      "x": 475,
+      "y": 230,
+      "width": 4,
+      "height": 110,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fp-34",
+      "type": "shape-line",
+      "label": "FP 3-4",
+      "x": 785,
+      "y": 230,
+      "width": 4,
+      "height": 80,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fp-45",
+      "type": "shape-line",
+      "label": "FP 4-5",
+      "x": 785,
+      "y": 430,
+      "width": 4,
+      "height": 80,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fp-76",
+      "type": "shape-line",
+      "label": "FP 7-6",
+      "x": 335,
+      "y": 370,
+      "width": 140,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fp-65",
+      "type": "shape-line",
+      "label": "FP 6-5",
+      "x": 495,
+      "y": 570,
+      "width": 225,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-bridge",
+      "type": "shape-line",
+      "label": "FP to FI",
+      "x": 1015,
+      "y": 170,
+      "width": 165,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fi-12",
+      "type": "shape-line",
+      "label": "FI 1-2",
+      "x": 1315,
+      "y": 180,
+      "width": 175,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fi-23",
+      "type": "shape-line",
+      "label": "FI 2-3",
+      "x": 1625,
+      "y": 180,
+      "width": 65,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fi-34",
+      "type": "shape-line",
+      "label": "FI 3-4",
+      "x": 1825,
+      "y": 180,
+      "width": 175,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fi-2down",
+      "type": "shape-line",
+      "label": "FI 2-7",
+      "x": 1555,
+      "y": 240,
+      "width": 4,
+      "height": 215,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fi-3down",
+      "type": "shape-line",
+      "label": "FI 3-6",
+      "x": 1755,
+      "y": 240,
+      "width": 4,
+      "height": 215,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fi-4down",
+      "type": "shape-line",
+      "label": "FI 4-5",
+      "x": 2065,
+      "y": 240,
+      "width": 4,
+      "height": 215,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fi-76",
+      "type": "shape-line",
+      "label": "FI 7-6",
+      "x": 1625,
+      "y": 515,
+      "width": 65,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-fi-65",
+      "type": "shape-line",
+      "label": "FI 6-5",
+      "x": 1825,
+      "y": 515,
+      "width": 175,
+      "height": 4,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+
+    {
+      "id": "grp-fp1",
+      "type": "group",
+      "label": "FP1 / Chamber 1",
+      "x": 80,
+      "y": 110,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#ef4444",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fp1-mot",
+      "type": "device",
+      "label": "FP1 H/V",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fp1",
+      "devices": [
+        { "id": "FP1-HMN-01", "name": "FP1-HMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" },
+        { "id": "FP1-VMN-01", "name": "FP1-VMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" }
+      ]
+    },
+    {
+      "id": "fp1-cam",
+      "type": "device",
+      "label": "FP1-CAM-01",
+      "glyphType": "camera",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fp1",
+      "pvPrefix": "EUAPS:CAM:FP1-CAM-01",
+      "devices": [
+        { "id": "FP1-CAM-01", "name": "FP1-CAM-01", "pvPrefix": "EUAPS:CAM:FP1-CAM-01", "family": "cam" }
+      ]
+    },
+
+    {
+      "id": "grp-fp2",
+      "type": "group",
+      "label": "FP2 / Chamber 2",
+      "x": 410,
+      "y": 110,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#ef4444",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fp2-mot",
+      "type": "device",
+      "label": "FP2 H/V",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fp2",
+      "devices": [
+        { "id": "FP2-HMN-01", "name": "FP2-HMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" },
+        { "id": "FP2-VMN-01", "name": "FP2-VMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" }
+      ]
+    },
+    {
+      "id": "fp2-stage",
+      "type": "device",
+      "label": "FP2-MMR-001",
+      "glyphType": "motor",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fp2",
+      "devices": [
+        { "id": "FP2-MMR-001", "name": "FP2-MMR-001", "family": "mot" }
+      ]
+    },
+
+    {
+      "id": "grp-fp3",
+      "type": "group",
+      "label": "FP3 / Chamber 3",
+      "x": 720,
+      "y": 110,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#ef4444",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fp3-mot",
+      "type": "device",
+      "label": "FP3 H/V",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fp3",
+      "devices": [
+        { "id": "FP3-HMN-01", "name": "FP3-HMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" },
+        { "id": "FP3-VMN-01", "name": "FP3-VMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" }
+      ]
+    },
+    {
+      "id": "fp3-vac",
+      "type": "device",
+      "label": "FP31VUG01",
+      "glyphType": "vacuum-gauge",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fp3",
+      "devices": [
+        { "id": "FP31VUG01", "name": "FP31VUG01", "family": "vac" }
+      ]
+    },
+
+    {
+      "id": "grp-fp4",
+      "type": "group",
+      "label": "FP4 / Chamber 4",
+      "x": 720,
+      "y": 310,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#ef4444",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fp4-mot",
+      "type": "device",
+      "label": "FP4 H/V",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fp4",
+      "devices": [
+        { "id": "FP4-HMN-01", "name": "FP4-HMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" },
+        { "id": "FP4-VMN-01", "name": "FP4-VMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" }
+      ]
+    },
+    {
+      "id": "fp4-slt",
+      "type": "device",
+      "label": "FP4-SLT-001",
+      "glyphType": "shutter",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fp4",
+      "devices": [
+        { "id": "FP4-SLT-001", "name": "FP4-SLT-001", "family": "mot" }
+      ]
+    },
+
+    {
+      "id": "grp-fp5",
+      "type": "group",
+      "label": "FP5 / Chamber 5",
+      "x": 720,
+      "y": 510,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#ef4444",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fp5-mot",
+      "type": "device",
+      "label": "FP5 H/V",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fp5",
+      "devices": [
+        { "id": "FP5-HMN-01", "name": "FP5-HMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" },
+        { "id": "FP5-VMN-01", "name": "FP5-VMN-01", "family": "mot", "pvPrefix": "EUAPS:FPRCK1:W:CTR" }
+      ]
+    },
+    {
+      "id": "fp5-cam",
+      "type": "device",
+      "label": "FP5-CAM-02",
+      "glyphType": "camera",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fp5",
+      "pvPrefix": "EUAPS:CAM:FP5-CAM-02",
+      "devices": [
+        { "id": "FP5-CAM-02", "name": "FP5-CAM-02", "pvPrefix": "EUAPS:CAM:FP5-CAM-02", "family": "cam" }
+      ]
+    },
+
+    {
+      "id": "grp-fp6",
+      "type": "group",
+      "label": "FP6 / Compressor",
+      "x": 360,
+      "y": 510,
+      "width": 165,
+      "height": 120,
+      "borderColor": "#9ca3af",
+      "dashed": true,
+      "shape": "rect"
+    },
+
+    {
+      "id": "grp-fp7",
+      "type": "group",
+      "label": "FP7 / Chamber 7",
+      "x": 200,
+      "y": 310,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#ef4444",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fp7-mot",
+      "type": "device",
+      "label": "FP7 HPB/VPB",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fp7",
+      "devices": [
+        { "id": "FP7-HPB-01", "name": "FP7-HPB-01", "family": "mot", "pvPrefix": "EUAPS:FP7:W:CTR" },
+        { "id": "FP7-VPB-01", "name": "FP7-VPB-01", "family": "mot", "pvPrefix": "EUAPS:FP7:W:CTR" }
+      ]
+    },
+    {
+      "id": "fp7-cam",
+      "type": "device",
+      "label": "FP7-CAM-01",
+      "glyphType": "camera",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fp7",
+      "pvPrefix": "EUAPS:CAM:FP7-CAM-01",
+      "devices": [
+        { "id": "FP7-CAM-01", "name": "FP7-CAM-01", "pvPrefix": "EUAPS:CAM:FP7-CAM-01", "family": "cam" }
+      ]
+    },
+
+    {
+      "id": "grp-fi1",
+      "type": "group",
+      "label": "FI1 / Chamber 1",
+      "x": 1180,
+      "y": 120,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#2563eb",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fi1-mot",
+      "type": "device",
+      "label": "FI1 HPB/VPB",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fi1",
+      "devices": [
+        { "id": "FI1-HPB-01", "name": "FI1-HPB-01", "family": "mot", "pvPrefix": "EUAPS:FI1:W:CTR" },
+        { "id": "FI1-VPB-01", "name": "FI1-VPB-01", "family": "mot", "pvPrefix": "EUAPS:FI1:W:CTR" }
+      ]
+    },
+    {
+      "id": "fi1-cam",
+      "type": "device",
+      "label": "FI1-CAM-01",
+      "glyphType": "camera",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fi1",
+      "pvPrefix": "EUAPS:CAM:FI1-CAM-01",
+      "devices": [
+        { "id": "FI1-CAM-01", "name": "FI1-CAM-01", "pvPrefix": "EUAPS:CAM:FI1-CAM-01", "family": "cam" }
+      ]
+    },
+
+    {
+      "id": "grp-fi2",
+      "type": "group",
+      "label": "FI2 / Chamber 2",
+      "x": 1490,
+      "y": 120,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#2563eb",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fi2-piezo",
+      "type": "device",
+      "label": "FI2-MPB",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fi2",
+      "devices": [
+        { "id": "FI2-MPB-001", "name": "FI2-MPB-001", "family": "mot", "pvPrefix": "EUAPS:FI2:W:CTR" },
+        { "id": "FI2-MPB-002", "name": "FI2-MPB-002", "family": "mot", "pvPrefix": "EUAPS:FI2:W:CTR" }
+      ]
+    },
+    {
+      "id": "fi2-probe",
+      "type": "device",
+      "label": "FI2 HPB/VPB",
+      "glyphType": "motor",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fi2",
+      "devices": [
+        { "id": "FI2-HPB-01", "name": "FI2-HPB-01", "family": "mot" },
+        { "id": "FI2-VPB-01", "name": "FI2-VPB-01", "family": "mot" }
+      ]
+    },
+
+    {
+      "id": "grp-fi3",
+      "type": "group",
+      "label": "FI3 / Chamber 3",
+      "x": 1690,
+      "y": 120,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#2563eb",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fi3-mot",
+      "type": "device",
+      "label": "FI3 H/V",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fi3",
+      "devices": [
+        { "id": "FI3-HMN-01", "name": "FI3-HMN-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" },
+        { "id": "FI3-VMN-01", "name": "FI3-VMN-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" }
+      ]
+    },
+    {
+      "id": "fi3-vac",
+      "type": "device",
+      "label": "FI33VUG01",
+      "glyphType": "vacuum-gauge",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fi3",
+      "devices": [
+        { "id": "FI33VUG01", "name": "FI33VUG01", "family": "vac" }
+      ]
+    },
+
+    {
+      "id": "grp-fi4",
+      "type": "group",
+      "label": "FI4 / Chamber 4",
+      "x": 2000,
+      "y": 120,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#2563eb",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fi4-mot",
+      "type": "device",
+      "label": "FI4 HPB/VPB",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fi4",
+      "devices": [
+        { "id": "FI4-HPB-01", "name": "FI4-HPB-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" },
+        { "id": "FI4-VPB-01", "name": "FI4-VPB-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" }
+      ]
+    },
+    {
+      "id": "fi4-cam",
+      "type": "device",
+      "label": "FI4-CAM-01/02",
+      "glyphType": "camera",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fi4",
+      "devices": [
+        { "id": "FI4-CAM-01", "name": "FI4-CAM-01", "pvPrefix": "EUAPS:CAM:FI4-CAM-01", "family": "cam" },
+        { "id": "FI4-CAM-02", "name": "FI4-CAM-02", "pvPrefix": "EUAPS:CAM:FI4-CAM-02", "family": "cam" }
+      ]
+    },
+
+    {
+      "id": "grp-fi7",
+      "type": "group",
+      "label": "FI7 / Chamber 7",
+      "x": 1490,
+      "y": 455,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#2563eb",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fi7-mot",
+      "type": "device",
+      "label": "FI7 HPB/VPB",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fi7",
+      "devices": [
+        { "id": "FI7-HPB-01", "name": "FI7-HPB-01", "family": "mot", "pvPrefix": "EUAPS:FI7:W:CTR" },
+        { "id": "FI7-VPB-01", "name": "FI7-VPB-01", "family": "mot", "pvPrefix": "EUAPS:FI7:W:CTR" }
+      ]
+    },
+    {
+      "id": "fi7-cam",
+      "type": "device",
+      "label": "FI7-CAM-01",
+      "glyphType": "camera",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fi7",
+      "pvPrefix": "EUAPS:CAM:FI7-CAM-01",
+      "devices": [
+        { "id": "FI7-CAM-01", "name": "FI7-CAM-01", "pvPrefix": "EUAPS:CAM:FI7-CAM-01", "family": "cam" }
+      ]
+    },
+
+    {
+      "id": "grp-fi6",
+      "type": "group",
+      "label": "FI6 / Chamber 6",
+      "x": 1690,
+      "y": 455,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#2563eb",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fi6-mot",
+      "type": "device",
+      "label": "FI6 H/V",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fi6",
+      "devices": [
+        { "id": "FI6-HMN-01", "name": "FI6-HMN-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" },
+        { "id": "FI6-VMN-01", "name": "FI6-VMN-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" }
+      ]
+    },
+
+    {
+      "id": "grp-fi5",
+      "type": "group",
+      "label": "FI5 / Chamber 5",
+      "x": 2000,
+      "y": 455,
+      "width": 135,
+      "height": 120,
+      "borderColor": "#2563eb",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fi5-main",
+      "type": "device",
+      "label": "FI5 main",
+      "glyphType": "camera",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fi5",
+      "devices": [
+        { "id": "FI7-HPB-01", "name": "FI7-HPB-01", "family": "mot", "pvPrefix": "EUAPS:FI7:W:CTR" },
+        { "id": "FI7-VPB-01", "name": "FI7-VPB-01", "family": "mot", "pvPrefix": "EUAPS:FI7:W:CTR" }
+      ]
+    },
+    {
+      "id": "fi5-probe",
+      "type": "device",
+      "label": "FI5 probe",
+      "glyphType": "camera",
+      "x": 78,
+      "y": 24,
+      "parentId": "grp-fi5",
+      "devices": [
+        { "id": "FI5-CAM-02", "name": "FI5-CAM-02", "pvPrefix": "EUAPS:CAM:FI5-CAM-02", "family": "cam" }
+      ]
+    },
+
+    {
+      "id": "grp-fi8",
+      "type": "group",
+      "label": "FI8 / Final section",
+      "x": 2180,
+      "y": 455,
+      "width": 150,
+      "height": 120,
+      "borderColor": "#2563eb",
+      "dashed": true,
+      "shape": "rect"
+    },
+    {
+      "id": "fi8-stage",
+      "type": "device",
+      "label": "FI8 stages",
+      "glyphType": "motor",
+      "x": 12,
+      "y": 24,
+      "parentId": "grp-fi8",
+      "devices": [
+        { "id": "FI8-HMN-01", "name": "FI8-HMN-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" },
+        { "id": "FI8-VMN-01", "name": "FI8-VMN-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" },
+        { "id": "FI8-PRH-01", "name": "FI8-PRH-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" },
+        { "id": "FI8-PRV-01", "name": "FI8-PRV-01", "family": "mot", "pvPrefix": "EUAPS:FIRCK2:W:CTR" }
+      ]
+    },
+    {
+      "id": "fi8-cams",
+      "type": "device",
+      "label": "FI8-CAM-01..04",
+      "glyphType": "camera",
+      "x": 88,
+      "y": 24,
+      "parentId": "grp-fi8",
+      "devices": [
+        { "id": "FI8-CAM-01", "name": "FI8-CAM-01", "pvPrefix": "EUAPS:CAM:FI8-CAM-01", "family": "cam" },
+        { "id": "FI8-CAM-02", "name": "FI8-CAM-02", "pvPrefix": "EUAPS:CAM:FI8-CAM-02", "family": "cam" },
+        { "id": "FI8-CAM-03", "name": "FI8-CAM-03", "pvPrefix": "EUAPS:CAM:FI8-CAM-03", "family": "cam" },
+        { "id": "FI8-CAM-04", "name": "FI8-CAM-04", "pvPrefix": "EUAPS:CAM:FI8-CAM-04", "family": "cam" }
+      ]
+    }
+  ],
+  "connections": [
+    { "from": "grp-fp1", "to": "grp-fp2" },
+    { "from": "grp-fp2", "to": "grp-fp3" },
+    { "from": "grp-fp3", "to": "grp-fp4" },
+    { "from": "grp-fp4", "to": "grp-fp5" },
+    { "from": "grp-fp2", "to": "grp-fp7" },
+    { "from": "grp-fp7", "to": "grp-fp6" },
+    { "from": "grp-fp6", "to": "grp-fp5" },
+
+    { "from": "grp-fp5", "to": "grp-fi1" },
+
+    { "from": "grp-fi1", "to": "grp-fi2" },
+    { "from": "grp-fi2", "to": "grp-fi3" },
+    { "from": "grp-fi3", "to": "grp-fi4" },
+    { "from": "grp-fi2", "to": "grp-fi7" },
+    { "from": "grp-fi3", "to": "grp-fi6" },
+    { "from": "grp-fi4", "to": "grp-fi5" },
+    { "from": "grp-fi7", "to": "grp-fi6" },
+    { "from": "grp-fi6", "to": "grp-fi5" },
+    { "from": "grp-fi5", "to": "grp-fi8" }
+  ]
+}

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import Widget from '../layout/Widget.jsx';
 import { usePv } from '../../hooks/usePv.js';
 import { PvSlider, PvDisplay } from '../common/PvControls.jsx';
+import Icon from '../common/Icon.jsx';
 
 /**
  * Check if a PVWS update message represents a "truthy" / enabled state.
@@ -103,7 +104,7 @@ export default function CameraWidget({ device, client, onHide }) {
     <Widget
       title={device.name}
       subtitle={device.iocName}
-      icon="📷"
+      icon="camera"
       status={status}
       onHide={onHide}
       detailContent={detailContent}
@@ -114,7 +115,7 @@ export default function CameraWidget({ device, client, onHide }) {
           {showStream ? (
             hasError ? (
               <div className="stream-error">
-                <span>⚠ Unavailable</span>
+                <span><Icon name="warning" /> Unavailable</span>
                 <button onClick={() => setHasError(false)}>Retry</button>
               </div>
             ) : (
@@ -139,7 +140,7 @@ export default function CameraWidget({ device, client, onHide }) {
         {/* Quick controls */}
         <div className="camera-quick-controls">
           <button className={`widget-action-btn ${streamEnabled ? 'on' : streamState === null ? 'unknown' : 'off'}`} onClick={toggleStream}>
-            {streamEnabled ? '🟢 Stream' : streamState === null ? '⚪ Stream' : '🔴 Stream'}
+            {streamEnabled ? <><Icon name="on" /> Stream</> : streamState === null ? <><Icon name="idle" /> Stream</> : <><Icon name="off" /> Stream</>}
           </button>
           <button className={`widget-action-btn ${isAcquiring ? 'on' : acquireState === null ? 'unknown' : 'off'}`} onClick={toggleAcquire}>
             {isAcquiring ? '⏹ Stop' : '▶ Acquire'}

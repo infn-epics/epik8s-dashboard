@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { listFiles, fileContentUrl, fileArchiveUrl } from '../../services/k8sApi.js';
+import Icon from '../common/Icon.jsx';
 
 // ─── Helpers ────────────────────────────────────────────────────────────
 
@@ -102,7 +103,7 @@ function TiffViewer({ filePath, fileName, token, onClose }) {
                 ⬇ Download
               </a>
             )}
-            <button className="toolbar-btn toolbar-btn--small" onClick={onClose}>✕ Close</button>
+            <button className="toolbar-btn toolbar-btn--small" onClick={onClose}><Icon name="close" /> Close</button>
           </div>
         </div>
         <div className="fb-tiff-body">
@@ -213,8 +214,8 @@ export default function FileBrowserPanel({ initialPath, token, onClose }) {
         <div className="fb-panel" onClick={e => e.stopPropagation()}>
           {/* Header */}
           <div className="fb-header">
-            <span className="fb-title">📁 File Browser</span>
-            <button className="toolbar-btn toolbar-btn--small" onClick={onClose}>✕</button>
+            <span className="fb-title"><Icon name="folder" /> File Browser</span>
+            <button aria-label="Close" className="toolbar-btn toolbar-btn--small" onClick={onClose}><Icon name="close" /></button>
           </div>
 
           {/* Navigation bar */}
@@ -264,7 +265,7 @@ export default function FileBrowserPanel({ initialPath, token, onClose }) {
                           onClick={() => handleEntryClick(entry)}
                           title={entry.name}
                         >
-                          {entry.isDir ? '📁 ' : isTiff(entry.name) ? '🖼 ' : '📄 '}
+                          {entry.isDir ? <Icon name="folder" /> : isTiff(entry.name) ? <Icon name="image" /> : <Icon name="file" />}
                           {entry.name}
                         </span>
                       </td>
@@ -279,7 +280,7 @@ export default function FileBrowserPanel({ initialPath, token, onClose }) {
                                 title="Preview"
                                 onClick={() => setTiffPreview({ path: entry.path, name: entry.name })}
                               >
-                                👁
+                                <Icon name="show" />
                               </button>
                             )}
                             <button

@@ -2,6 +2,9 @@ import { useState, useRef } from 'react';
 import { useDashboard } from '../../context/DashboardContext.jsx';
 import { importDashboard, exportAllDashboards } from '../../services/dashboardStorage.js';
 import { generateId } from '../../models/dashboard.js';
+import { useDialogs } from '../ui/Dialogs.jsx';
+import Icon from '../common/Icon.jsx';
+import AccountStatus, { AccountOffer } from '../common/AccountStatus.jsx';
 
 /**
  * Sidebar — Grafana-like sidebar with dashboard list and navigation.
@@ -11,6 +14,7 @@ import { generateId } from '../../models/dashboard.js';
  *  - onToggle: () => void
  */
 export default function Sidebar({ collapsed, onToggle }) {
+  const { toast } = useDialogs();
   const {
     dashboards,
     activeDashboard,
@@ -77,10 +81,10 @@ export default function Sidebar({ collapsed, onToggle }) {
       openDashboard(dash.id);
       const count = Array.isArray(dash.widgets) ? dash.widgets.length : 0;
       console.info('[DashboardImport] Imported dashboard:', { name: dash.name, id: dash.id, widgets: count });
-      alert(`Imported dashboard "${dash.name}" (${count} widget${count === 1 ? '' : 's'})`);
+      toast(`Imported “${dash.name}” (${count} widget${count === 1 ? '' : 's'})`);
     } catch (err) {
       console.error('[DashboardImport] Import failed:', err);
-      alert(`Import failed: ${err.message}`);
+      toast(`Import failed: ${err.message}`, 'error');
     }
     e.target.value = '';
   };
@@ -88,7 +92,7 @@ export default function Sidebar({ collapsed, onToggle }) {
   if (collapsed) {
     return (
       <aside className="sidebar sidebar--collapsed">
-        <button className="sidebar-toggle" onClick={onToggle} title="Expand sidebar">
+        <button className="sidebar-toggle" onClick={onToggle} title="Expand sidebar" aria-label="Expand sidebar">
           ▶
         </button>
         <div className="sidebar-icons">
@@ -102,7 +106,7 @@ export default function Sidebar({ collapsed, onToggle }) {
     <aside className="sidebar">
       <div className="sidebar-header">
         <span className="sidebar-title">Dashboards</span>
-        <button className="sidebar-toggle" onClick={onToggle} title="Collapse sidebar">
+        <button className="sidebar-toggle" onClick={onToggle} title="Collapse sidebar" aria-label="Collapse sidebar">
           ◀
         </button>
       </div>
@@ -122,10 +126,12 @@ export default function Sidebar({ collapsed, onToggle }) {
         <input ref={fileRef} type="file" accept=".json" style={{ display: 'none' }} onChange={handleImport} />
       </div>
 
+      <AccountOffer />
+
       <div className="sidebar-list">
         {dashboards.length === 0 ? (
           <div className="sidebar-empty">
-            No dashboards yet.<br />Click <strong>+ New</strong> to create one.
+            No dashboards yet.<br />Click <strong>+ New Dashboard</strong> to create one.
           </div>
         ) : (
           dashboards.map((dash) => (
@@ -135,7 +141,7 @@ export default function Sidebar({ collapsed, onToggle }) {
               onClick={() => openDashboard(dash.id)}
               onContextMenu={(e) => handleContextMenu(e, dash.id)}
             >
-              <span className="sidebar-item-icon">📊</span>
+              <span className="sidebar-item-icon"><Icon name="chart" /></span>
               {renaming === dash.id ? (
                 <input
                   className="sidebar-rename-input"
@@ -164,13 +170,13 @@ export default function Sidebar({ collapsed, onToggle }) {
           <div className="context-menu-backdrop" onClick={closeMenu} />
           <div className="context-menu" style={{ top: contextMenu.y, left: contextMenu.x }}>
             <button onClick={() => handleStartRename(contextMenu.id, dashboards.find((d) => d.id === contextMenu.id)?.name || '')}>
-              ✏ Rename
+              <Icon name="edit" /> Rename
             </button>
             <button onClick={() => handleDuplicate(contextMenu.id)}>
-              📋 Duplicate
+              <Icon name="list" /> Duplicate
             </button>
             <button className="context-menu-danger" onClick={() => handleDelete(contextMenu.id)}>
-              🗑 Delete
+              <Icon name="delete" /> Delete
             </button>
           </div>
         </>
@@ -180,6 +186,7 @@ export default function Sidebar({ collapsed, onToggle }) {
         <span className="sidebar-footer-text">
           {dashboards.length} dashboard{dashboards.length !== 1 ? 's' : ''}
         </span>
+        <AccountStatus />
       </div>
     </aside>
   );

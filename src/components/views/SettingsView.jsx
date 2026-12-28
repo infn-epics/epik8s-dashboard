@@ -2,11 +2,14 @@ import { useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ROLES } from '../../services/auth.js';
+import Icon from '../common/Icon.jsx';
+import AccountSettings from '../common/AccountSettings.jsx';
 
 /**
  * SettingsView — Application settings page.
  *
  * Sections:
+ *  - Your account: what the backend saves for the logged-in person
  *  - Beamline Repository: git URL as primary entry point
  *  - DataSources: PVWS and Archiver URL management
  *  - Authentication: PAT configuration for GitHub/GitLab
@@ -65,11 +68,13 @@ export default function SettingsView() {
 
   return (
     <div className="settings-view">
-      <h2 className="settings-heading">⚙ Settings</h2>
+      <h2 className="settings-heading"><Icon name="settings" /> Settings</h2>
+
+      <AccountSettings />
 
       {/* Beamline Repository */}
       <section className="settings-section">
-        <h3 className="settings-section-title">🦊 Beamline Repository</h3>
+        <h3 className="settings-section-title"><Icon name="git" /> Beamline Repository</h3>
         <p className="settings-section-desc">
           Set the beamline git repository URL as the primary configuration source.
           The dashboard loads the beamline YAML from a repo-relative path. By default it tries <code>values.yaml</code>, then <code>deploy/values.yaml</code>.
@@ -187,19 +192,19 @@ export default function SettingsView() {
           >
             Reset to Defaults
           </button>
-          {saved && <span className="settings-saved">✓ Saved</span>}
+          {saved && <span className="settings-saved"><Icon name="check" /> Saved</span>}
         </div>
       </section>
 
       {/* Authentication Section */}
       <section className="settings-section">
-        <h3 className="settings-section-title">🔑 Authentication</h3>
+        <h3 className="settings-section-title"><Icon name="key" /> Authentication</h3>
         <p className="settings-section-desc">
           {oidc
             ? 'Sign in with your EPIK8s account (Keycloak). Your roles and beamlines decide what you can do; Git access is handled by the backend.'
             : 'Provide a Personal Access Token (PAT) for your git platform to enable configuration editing, ticket creation, and role-based access.'}
           {!oidc && repoInfo && (
-            <> Repository: <strong>{repoInfo.platform === 'github' ? '🐙 GitHub' : '🦊 GitLab'}</strong> — <code>{repoInfo.projectPath}</code> on <code>{repoInfo.host}</code></>
+            <> Repository: <strong>{repoInfo.platform === 'github' ? <><Icon name="git" /> GitHub</> : <><Icon name="git" /> GitLab</>}</strong> — <code>{repoInfo.projectPath}</code> on <code>{repoInfo.host}</code></>
           )}
         </p>
 
@@ -211,7 +216,7 @@ export default function SettingsView() {
               <div className="settings-auth-info">
                 <span className="settings-auth-name">{user.name}</span>
                 <span className="settings-auth-login">
-                  {provider === 'keycloak' ? '🔐' : provider === 'github' ? '🐙' : '🦊'} @{user.login}
+                  {provider === 'keycloak' ? <Icon name="lock" /> : provider === 'github' ? <Icon name="git" /> : <Icon name="git" />} @{user.login}
                   {user.beamlines?.length > 0 && <> — beamlines: {user.beamlines.join(', ')}</>}
                 </span>
                 <span className="settings-auth-role" style={{ color: ROLES[role]?.color }}>
@@ -219,7 +224,7 @@ export default function SettingsView() {
                 </span>
               </div>
             </div>
-            <button className="settings-btn" onClick={logout}>🚪 Logout</button>
+            <button className="settings-btn" onClick={logout}><Icon name="logout" /> Logout</button>
           </div>
         ) : (
           <div className="settings-auth-status">
@@ -231,7 +236,7 @@ export default function SettingsView() {
         {!isAuthenticated && oidc && (
           <div className="settings-field" style={{ marginTop: 12 }}>
             <button className="settings-btn settings-btn--primary" onClick={() => login()} disabled={authLoading}>
-              {authLoading ? '⟳ Signing in…' : '🔐 Sign in with Keycloak'}
+              {authLoading ? '⟳ Signing in…' : <><Icon name="lock" /> Sign in with Keycloak</>}
             </button>
           </div>
         )}
@@ -253,14 +258,14 @@ export default function SettingsView() {
                 onKeyDown={e => { if (e.key === 'Enter' && patInput.trim()) login(patInput.trim()); }}
               />
               <button className="settings-btn" onClick={() => setShowPat(s => !s)} title="Toggle visibility">
-                {showPat ? '🙈' : '👁'}
+                {showPat ? <Icon name="hide" /> : <Icon name="show" />}
               </button>
               <button
                 className="settings-btn settings-btn--primary"
                 onClick={() => login(patInput.trim())}
                 disabled={!patInput.trim() || authLoading}
               >
-                {authLoading ? '⟳ Validating…' : '🔑 Login'}
+                {authLoading ? '⟳ Validating…' : <><Icon name="key" /> Login</>}
               </button>
             </div>
             <span className="settings-hint">

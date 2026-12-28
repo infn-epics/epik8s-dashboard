@@ -107,7 +107,7 @@ const WIDGET_TYPES = {
   'label': {
     type: 'label',
     name: 'Label',
-    icon: '🏷',
+    icon: 'tag',
     category: 'Basic',
     description: 'Static text label',
     dataSource: null,
@@ -122,7 +122,7 @@ const WIDGET_TYPES = {
   'text-update': {
     type: 'text-update',
     name: 'Text Update',
-    icon: '📊',
+    icon: 'chart',
     category: 'Basic',
     description: 'Displays a PV value (read-only)',
     dataSource: 'pvws',
@@ -134,7 +134,7 @@ const WIDGET_TYPES = {
   'text-entry': {
     type: 'text-entry',
     name: 'Text Entry',
-    icon: '✏️',
+    icon: 'edit',
     category: 'Basic',
     description: 'Write a value to a PV',
     dataSource: 'pvws',
@@ -149,7 +149,7 @@ const WIDGET_TYPES = {
   'boolean-button': {
     type: 'boolean-button',
     name: 'Boolean Button',
-    icon: '🔘',
+    icon: 'input',
     category: 'Basic',
     description: 'Toggle a boolean PV ON/OFF',
     dataSource: 'pvws',
@@ -185,7 +185,7 @@ const WIDGET_TYPES = {
   'combo-box': {
     type: 'combo-box',
     name: 'Combo Box',
-    icon: '📋',
+    icon: 'list',
     category: 'Basic',
     description: 'Select a value from a list and write to PV',
     dataSource: 'pvws',
@@ -199,7 +199,7 @@ const WIDGET_TYPES = {
   'led': {
     type: 'led',
     name: 'LED',
-    icon: '🔴',
+    icon: 'led',
     category: 'Basic',
     description: 'Status indicator LED bound to a PV',
     dataSource: 'pvws',
@@ -219,7 +219,7 @@ const WIDGET_TYPES = {
   'slider': {
     type: 'slider',
     name: 'Slider',
-    icon: '🎚',
+    icon: 'slider',
     category: 'Numeric',
     description: 'Slider control to write a numeric PV',
     dataSource: 'pvws',
@@ -238,7 +238,7 @@ const WIDGET_TYPES = {
   'gauge': {
     type: 'gauge',
     name: 'Gauge',
-    icon: '🌡',
+    icon: 'thermometer',
     category: 'Numeric',
     description: 'Gauge display for a numeric PV',
     dataSource: 'pvws',
@@ -259,7 +259,7 @@ const WIDGET_TYPES = {
   'data-browser': {
     type: 'data-browser',
     name: 'Data Browser',
-    icon: '📈',
+    icon: 'trend',
     category: 'Plot',
     description: 'Time-series plot from EPICS Archiver (multi-PV)',
     dataSource: 'archiver',
@@ -281,7 +281,7 @@ const WIDGET_TYPES = {
   camera: {
     type: 'camera',
     name: 'Camera (AreaDetector)',
-    icon: '📷',
+    icon: 'camera',
     category: 'Devices',
     family: 'cam',
     connectionSuffix: ':Acquire',
@@ -298,7 +298,7 @@ const WIDGET_TYPES = {
   motor: {
     type: 'motor',
     name: 'Motor',
-    icon: '⚙',
+    icon: 'settings',
     category: 'Devices',
     family: 'mot',
     connectionSuffix: '.RBV',
@@ -317,7 +317,7 @@ const WIDGET_TYPES = {
   bpm: {
     type: 'bpm',
     name: 'Beam Position Monitor',
-    icon: '📡',
+    icon: 'signal',
     category: 'Devices',
     family: 'bpm',
     connectionSuffix: ':X',
@@ -337,7 +337,7 @@ const WIDGET_TYPES = {
   vacuum: {
     type: 'vacuum',
     name: 'Vacuum',
-    icon: '💨',
+    icon: 'vacuum',
     category: 'Devices',
     family: 'vac',
     connectionSuffix: ':PRES_RB',
@@ -357,7 +357,7 @@ const WIDGET_TYPES = {
   cooling: {
     type: 'cooling',
     name: 'Cooling Channel',
-    icon: '❄️',
+    icon: 'cooling',
     category: 'Devices',
     family: 'cool',
     connectionSuffix: ':TEMP_RB',
@@ -376,7 +376,7 @@ const WIDGET_TYPES = {
   'power-supply': {
     type: 'power-supply',
     name: 'Power Supply',
-    icon: '⚡',
+    icon: 'zap',
     category: 'Devices',
     family: 'mag',
     connectionSuffix: ':Current',
@@ -402,7 +402,7 @@ const WIDGET_TYPES = {
   'charge-monitor': {
     type: 'charge-monitor',
     name: 'Charge Monitor',
-    icon: '🔋',
+    icon: 'battery',
     category: 'Devices',
     family: 'generic',
     connectionSuffix: ':Charge',
@@ -423,7 +423,7 @@ const WIDGET_TYPES = {
   'generic-pv': {
     type: 'generic-pv',
     name: 'Generic Device',
-    icon: '🔧',
+    icon: 'wrench',
     category: 'Devices',
     family: 'generic',
     connectionSuffix: '',
@@ -437,7 +437,7 @@ const WIDGET_TYPES = {
   'llrf': {
     type: 'llrf',
     name: 'LLRF (Low-Level RF)',
-    icon: '📡',
+    icon: 'signal',
     category: 'Devices',
     family: 'rf',
     connectionSuffix: ':app:rf_ctrl',

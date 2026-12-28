@@ -1,5 +1,6 @@
 import { usePv } from '../../hooks/usePv.js';
 import { PvDisplay, StatusIndicator } from '../../components/common/PvControls.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 /**
  * VacuumWidget — pressure display and valve control.
@@ -46,7 +47,7 @@ export default function VacuumWidget({ config, client }) {
             className={`widget-action-btn ${valveStatusPv?.value === 1 ? 'on' : 'off'}`}
             onClick={toggleValve}
           >
-            {valveStatusPv?.value === 1 ? '🟢 Open' : '🔴 Closed'}
+            {valveStatusPv?.value === 1 ? <><Icon name="on" /> Open</> : <><Icon name="off" /> Closed</>}
           </button>
         </div>
       )}

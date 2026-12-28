@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { usePv } from '../../../hooks/usePv.js';
 import { PvDisplay, PvInput } from '../../../components/common/PvControls.jsx';
+import Icon from '../../../components/common/Icon.jsx';
 
 /**
  * LLRFWidget — Libera Low-Level RF control panel.
@@ -50,10 +51,10 @@ function LLRFEssential({ pvPrefix, client, config, numberFormat, showUnits }) {
       {/* Status bar */}
       <div className="llrf-status-bar">
         <button className={`widget-action-btn ${rfOn ? 'on' : 'off'}`} onClick={toggleRF}>
-          {rfOn ? '🟢 RF ON' : '🔴 RF OFF'}
+          {rfOn ? <><Icon name="on" /> RF ON</> : <><Icon name="off" /> RF OFF</>}
         </button>
         <span className={`llrf-intlk-badge ${intlkOk ? 'ok' : 'trip'}`}>
-          {intlkOk ? '✓ Interlock OK' : '⚠ INTERLOCK'}
+          {intlkOk ? <><Icon name="check" /> Interlock OK</> : <><Icon name="warning" /> INTERLOCK</>}
         </span>
       </div>
 
@@ -115,10 +116,10 @@ function LLRFDetail({ pvPrefix, client, config, numberFormat, showUnits }) {
       {/* Status bar */}
       <div className="llrf-status-bar">
         <button className={`widget-action-btn ${rfOn ? 'on' : 'off'}`} onClick={toggleRF}>
-          {rfOn ? '🟢 RF ON' : '🔴 RF OFF'}
+          {rfOn ? <><Icon name="on" /> RF ON</> : <><Icon name="off" /> RF OFF</>}
         </button>
         <span className={`llrf-intlk-badge ${intlkOk ? 'ok' : 'trip'}`}>
-          {intlkOk ? '✓ Interlock OK' : '⚠ INTERLOCK'}
+          {intlkOk ? <><Icon name="check" /> Interlock OK</> : <><Icon name="warning" /> INTERLOCK</>}
         </span>
       </div>
 

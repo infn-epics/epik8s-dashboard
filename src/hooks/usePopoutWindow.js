@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
+import { useDialogs } from '../components/ui/Dialogs.jsx';
 
 const THEME_LS_KEY = 'epik8s-theme'; // mirrors useTheme.js's own key
 
@@ -51,6 +52,7 @@ export function buildPopupFeatures(width = 420, height = 520) {
  * @returns {{ popout: {win: Window, container: HTMLElement} | null, isOpen: boolean, open: () => void, close: () => void }}
  */
 export function usePopoutWindow(title) {
+  const { toast } = useDialogs();
   const [popout, setPopout] = useState(null);
   const popoutRef = useRef(null);
   useEffect(() => { popoutRef.current = popout; }, [popout]);
@@ -63,7 +65,7 @@ export function usePopoutWindow(title) {
 
     const win = window.open('', '_blank', buildPopupFeatures());
     if (!win) {
-      alert('Popup bloccato dal browser - abilita i popup per questo sito per usare questa funzione.');
+      toast('The browser blocked the new window. Allow pop-ups for this site and try again.', 'warning');
       return;
     }
 
@@ -77,7 +79,7 @@ export function usePopoutWindow(title) {
     win.document.body.appendChild(container);
 
     setPopout({ win, container });
-  }, [popout, title]);
+  }, [popout, title, toast]);
 
   const close = useCallback(() => {
     if (popout && !popout.win.closed) popout.win.close();

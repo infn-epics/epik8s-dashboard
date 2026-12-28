@@ -8,3 +8,14 @@ metadata:
 data:
   argocd-url: "https://argocd-server.argocd.svc"
   allowed-origins: "*"
+  # Displays, read from the beamline repository
+  git-repo-url: ""
+  git-revision: "main"
+  # PV writes from displays: empty means off. Needs Keycloak login
+  pvws-url: ""
+  # AI display builder: empty means off. Needs Keycloak login
+  ai-base-url: ""
+  ai-model: ""
+  ai-models: ""
+  # Days the chat is kept; 0 keeps nothing
+  chat-keep-days: "30"

@@ -4,6 +4,7 @@
  */
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LogIn, LogOut, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ROLES } from '../../services/auth.js';
 
@@ -31,7 +32,7 @@ export default function UserMenu() {
     return (
       <div className="user-menu-login" ref={ref}>
         <button className="user-menu-login-btn" onClick={() => navigate('/settings')}>
-          🔑 Login
+          <LogIn size={15} aria-hidden="true" /> Login
         </button>
       </div>
     );
@@ -41,7 +42,7 @@ export default function UserMenu() {
 
   return (
     <div className="user-menu" ref={ref}>
-      <button className="user-menu-avatar-btn" onClick={() => setOpen(o => !o)} title={`${user.name} (${role})`}>
+      <button className="user-menu-avatar-btn" onClick={() => setOpen(o => !o)} title={`${user.name} (${role})`} aria-label={`Account: ${user.name}`} aria-expanded={open}>
         {user.avatarUrl ? (
           <img src={user.avatarUrl} alt={user.login} className="user-menu-avatar" />
         ) : (
@@ -53,7 +54,7 @@ export default function UserMenu() {
           <div className="user-menu-header">
             <div className="user-menu-name">{user.name}</div>
             <div className="user-menu-login-id">
-              {provider === 'keycloak' ? '🔐' : provider === 'github' ? '🐙' : '🦊'} @{user.login}
+              @{user.login}{provider ? ` · ${{ keycloak: 'Keycloak', github: 'GitHub', gitlab: 'GitLab' }[provider] || provider}` : ''}
             </div>
             <div className="user-menu-role" style={{ color: roleInfo.color }}>
               {roleInfo.label}
@@ -63,11 +64,11 @@ export default function UserMenu() {
           {user.profileUrl && (
             <a className="user-menu-dropdown-item"
               href={user.profileUrl} target="_blank" rel="noopener noreferrer">
-              <span className="user-menu-icon">👤</span> Profile
+              <User size={15} aria-hidden="true" /> Profile
             </a>
           )}
           <button className="user-menu-dropdown-item" onClick={() => { logout(); setOpen(false); }}>
-            <span className="user-menu-icon">🚪</span> Logout
+            <LogOut size={15} aria-hidden="true" /> Logout
           </button>
         </div>
       )}

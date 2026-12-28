@@ -1,5 +1,6 @@
 import { usePv } from '../../hooks/usePv.js';
 import { PvDisplay, PvInput } from '../../components/common/PvControls.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 /**
  * PowerSupplyWidget — current/voltage set/read, on/off control.
@@ -25,7 +26,7 @@ export default function PowerSupplyWidget({ config, client }) {
           className={`widget-action-btn ${isOn ? 'on' : 'off'}`}
           onClick={toggle}
         >
-          {isOn ? '🟢 ON' : '🔴 OFF'}
+          {isOn ? <><Icon name="on" /> ON</> : <><Icon name="off" /> OFF</>}
         </button>
       </div>
 

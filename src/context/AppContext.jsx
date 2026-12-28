@@ -5,6 +5,7 @@ import ArchiverClient from '../services/archiver.js';
 import { buildChannelFinderUrl, setChannelFinderUrl } from '../services/channelFinderApi.js';
 import { buildSaveAndRestoreUrl, setSaveAndRestoreUrl } from '../services/saveAndRestoreApi.js';
 import { proxyUrl } from '../services/devProxy.js';
+import { buildBackendUrl, setBackendUrl } from '../services/k8sApi.js';
 
 const AppContext = createContext(null);
 
@@ -156,6 +157,10 @@ export function AppProvider({ children }) {
         setDevices(result.devices);
         setCameras(result.cameras);
         setZones(result.zones);
+
+        // The chat and the account need the backend on every page.
+        const backend = buildBackendUrl(result.config);
+        if (backend) setBackendUrl(backend);
 
         // Build default URLs from YAML config
         const defaultPvws = buildPvwsUrl(pvwsParam, result.pvws);

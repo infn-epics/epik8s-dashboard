@@ -6,6 +6,7 @@ import {
   deleteDashboard as deleteDashStorage,
   getActiveDashboardId,
   setActiveDashboardId,
+  subscribeDashboards,
 } from '../services/dashboardStorage.js';
 import { createDashboard, cloneDashboard, createWidget, generateId } from '../models/dashboard.js';
 
@@ -35,6 +36,17 @@ export function DashboardProvider({ children }) {
       if (dash) setActiveDashboard(dash);
     }
   }, [refreshList]);
+
+  // The account brought other dashboards, or another version of the open one.
+  useEffect(() => subscribeDashboards((origin) => {
+    if (origin !== 'account') return;
+    refreshList();
+    setActiveDashboard((open) => {
+      const id = open?.id && getDashboard(open.id) ? open.id : getActiveDashboardId();
+      const next = id ? getDashboard(id) : null;
+      return next && open?.id === next.id && open.updatedAt === next.updatedAt ? open : next;
+    });
+  }), [refreshList]);
 
   const openDashboard = useCallback((id) => {
     const dash = getDashboard(id);
