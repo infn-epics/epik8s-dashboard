@@ -2,254 +2,211 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import yaml from 'js-yaml';
 import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { parseGitUrl, getFile, commitFile } from '../../services/gitApi.js';
+import { parseGitUrl, getFile, commitFiles, listGitFolder } from '../../services/gitApi.js';
 import { IOC_TEMPLATES, getTemplateKeys, resolveTemplate } from '../../models/iocTemplates.js';
-import { iocsToList, iocsToMap, replaceIoc, insertIocAfter, uniqueCopyName } from '../../models/iocs.js';
-import { useDialogs } from '../ui/Dialogs.jsx';
+import { applyForm, iocToForm, newIoc } from '../../models/iocForm.js';
+import { uniqueCopyName } from '../../models/iocs.js';
+import { mergeValues, readDeployed } from '../../config/beamlineFiles.js';
+import { addEntry, removeEntry, setEntry } from '../../config/editValues.js';
+import { entriesOf, iocToWrite, isChanged, keyAfter, openFile, reviewFiles, withText } from '../../config/entries.js';
+import { lineDiff } from '../../config/lineDiff.js';
+import { Modal, useDialogs } from '../ui/Dialogs.jsx';
 import Icon from '../common/Icon.jsx';
 
+const FOLDERS = ['deploy/', ''];
+const shortName = (path) => path.slice(path.lastIndexOf('/') + 1).replace(/\.ya?ml$/, '');
+
+/** Every deployed value file of the repository, ready to edit. */
+async function openRepository(repo, branch, token) {
+  const read = async (path) => {
+    const f = await getFile(repo, path, branch, token);
+    return { text: f.content, ref: f.sha || f.last_commit_id || null };
+  };
+  const list = (folder) => listGitFolder(repo, folder, branch, token);
+  for (const dir of FOLDERS) {
+    try {
+      const found = await readDeployed({ dir, read, list });
+      const deployed = new Set([...found.files.map((f) => f.path), ...found.missing]);
+      const unused = (await list(dir)).filter((n) => /^values(-.*)?\.ya?ml$/.test(n) && !deployed.has(dir + n)).map((n) => dir + n);
+      return { files: found.files.map(openFile), template: found.template, missing: found.missing, unused };
+    } catch (e) {
+      if (e.status !== 404) throw e;
+    }
+  }
+  throw new Error('No values.yaml in this repository, neither in deploy/ nor at the top');
+}
+
 /**
- * BeamlineEditor — edit IOCs and services from the values.yaml,
- * validate, and commit/push to the beamline git repository.
+ * BeamlineEditor — edit the IOCs and services of the beamline repository.
  *
- * Uses the PAT token from AuthContext for all git operations.
+ * The configuration may be split over several value files; which ones, and in which order they
+ * count, comes from the repository itself. Every entry is written back to the file it is in,
+ * and only its own lines change. All changed files go into one commit.
  */
 export default function BeamlineEditor() {
-  const { toast } = useDialogs();
+  const { toast, confirm } = useDialogs();
   const { config } = useApp();
   const { token, isAuthenticated, user, hasRole, provider } = useAuth();
 
-  // Git repo info derived from config
-  const repoInfo = useMemo(() => parseGitUrl(config?.giturl), [config?.giturl]);
-  const branch = config?.gitrev || 'main';
-  const valuesPath = 'deploy/values.yaml';
+  const giturl = config?._giturl || config?.giturl;
+  const repoInfo = useMemo(() => parseGitUrl(giturl), [giturl]);
+  const branch = config?._gitbranch || config?.gitrev || 'main';
 
-  // Editor state
-  const [rawYaml, setRawYaml] = useState('');
-  const [parsedConfig, setParsedConfig] = useState(null);
-  const [fileRef, setFileRef] = useState(null); // sha (GitHub) or blob_id (GitLab)
+  const [repo, setRepo] = useState(null); // { template, missing, unused }
+  const [files, setFiles] = useState([]);
   const [fetchError, setFetchError] = useState(null);
   const [fetching, setFetching] = useState(false);
-  const [validationErrors, setValidationErrors] = useState([]);
-  const [dirty, setDirty] = useState(false);
+  const [loads, setLoads] = useState(0);
 
-  // View mode: 'visual' | 'yaml'
-  const [viewMode, setViewMode] = useState('visual');
-
-  // Commit dialog
+  const [viewMode, setViewMode] = useState('visual'); // 'visual' | 'yaml'
+  const [shown, setShown] = useState(null); // path of one file, or null for all
   const [showCommit, setShowCommit] = useState(false);
-  const [commitMsg, setCommitMsg] = useState('');
   const [committing, setCommitting] = useState(false);
-  const [commitResult, setCommitResult] = useState(null);
+  const [commitError, setCommitError] = useState(null);
 
-  // IOC/Service editing
-  const [editingItem, setEditingItem] = useState(null); // { section, index, data }
+  const [editing, setEditing] = useState(null); // { section: 'ioc' | 'service', id }
   const [addingSection, setAddingSection] = useState(null); // 'ioc' | 'service' | null
-  const [sidebarOpen, setSidebarOpen] = useState(true); // template sidebar
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
-  // ─── Fetch values.yaml from repo ─────────────────────────────
-  const fetchYaml = useCallback(async () => {
-    if (!repoInfo || !token) return;
+  const tokenRef = useRef(token); // renewed every few minutes with Keycloak: not a reason to load again
+  tokenRef.current = token;
+
+  const load = useCallback(async () => {
+    if (!repoInfo || !tokenRef.current) return;
     setFetching(true);
     setFetchError(null);
     try {
-      const result = await getFile(repoInfo, valuesPath, branch, token);
-      setRawYaml(result.content);
-      setFileRef(result.sha || result.blob_id || null);
-      tryParse(result.content);
-      setDirty(false);
+      const { files: opened, ...rest } = await openRepository(repoInfo, branch, tokenRef.current);
+      setFiles(opened);
+      setRepo(rest);
+      setLoads((n) => n + 1);
+      setShown((p) => (opened.some((f) => f.path === p) ? p : null));
+      setEditing(null);
+      setAddingSection(null);
     } catch (err) {
       setFetchError(err.message);
     } finally {
       setFetching(false);
     }
-  }, [repoInfo, branch, token, valuesPath]);
+  }, [repoInfo, branch]);
 
-  // Auto-fetch when token becomes available
+  useEffect(() => { if (isAuthenticated) load(); }, [isAuthenticated, load]);
+
+  // ─── What the files say ───────────────────────────────────────
+  const changed = files.filter(isChanged);
+  const several = files.length > 1;
+  const review = useMemo(() => reviewFiles(files), [files]);
+  const iocs = useMemo(() => entriesOf(files, 'iocs'), [files]);
+  const services = useMemo(() => entriesOf(files, 'services'), [files]);
+  const merged = useMemo(() => files.reduce((all, f) => mergeValues(all, f.data), {}), [files]);
+  const inView = (rows) => (shown ? rows.filter((r) => r.file === shown) : rows);
+  const [iocsShown, servicesShown] = [inView(iocs), inView(services)];
+  const edited = editing && (editing.section === 'ioc' ? iocs : services).find((r) => r.id === editing.id);
+  const yamlFile = files.find((f) => f.path === shown) || files[0];
+  const target = shown || files[0]?.path;
+  const prefix = merged.namespace?.toUpperCase() || 'BEAMLINE';
+
   useEffect(() => {
-    if (isAuthenticated && repoInfo && !rawYaml) {
-      fetchYaml();
-    }
-  }, [isAuthenticated, repoInfo]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (!changed.length) return undefined;
+    const warn = (e) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [changed.length]);
 
-  // ─── YAML parsing & validation ────────────────────────────────
-  const tryParse = useCallback((text) => {
-    const errors = [];
+  // ─── Changing them ────────────────────────────────────────────
+  /** Run `edit` on the text of one file. False, with a message, when it cannot be done. */
+  const change = (path, edit) => {
+    const file = files.find((f) => f.path === path);
     try {
-      const parsed = yaml.load(text);
-      setParsedConfig(parsed);
-
-      // Structural validation
-      if (!parsed || typeof parsed !== 'object') {
-        errors.push('Root must be a YAML mapping');
-      } else {
-        if (!parsed.beamline) errors.push('Missing required field: beamline');
-        if (!parsed.namespace) errors.push('Missing required field: namespace');
-        if (!parsed.epicsConfiguration) errors.push('Missing epicsConfiguration section');
-        const iocs = parsed.epicsConfiguration?.iocs;
-        if (iocs != null && typeof iocs !== 'object') {
-          errors.push('epicsConfiguration.iocs must be a mapping keyed by IOC name');
-        } else if (Array.isArray(iocs)) {
-          // Legacy list form: still readable, converted to a map on first edit
-          const seen = new Set();
-          iocs.forEach((ioc, i) => {
-            if (!ioc?.name) errors.push(`IOC #${i + 1}: missing name`);
-            else if (seen.has(ioc.name)) errors.push(`IOC "${ioc.name}": duplicate name`);
-            else seen.add(ioc.name);
-          });
-        } else if (iocs) {
-          Object.entries(iocs).forEach(([key, ioc]) => {
-            if (!ioc || typeof ioc !== 'object') errors.push(`IOC "${key}": must be a mapping`);
-            else if (ioc.name && ioc.name !== key) errors.push(`IOC "${key}": name "${ioc.name}" differs from its key`);
-          });
-        }
-        const services = parsed.epicsConfiguration?.services;
-        if (services && typeof services !== 'object') errors.push('epicsConfiguration.services must be a mapping');
-      }
-    } catch (e) {
-      errors.push(`YAML syntax error: ${e.message}`);
-      setParsedConfig(null);
-    }
-    setValidationErrors(errors);
-    return errors;
-  }, []);
-
-  // ─── Rebuild YAML from parsed config ──────────────────────────
-  const rebuildYaml = useCallback((cfg) => {
-    const text = yaml.dump(cfg, { lineWidth: 120, noRefs: true, quotingType: '"', forceQuotes: false });
-    setRawYaml(text);
-    tryParse(text);
-    setDirty(true);
-  }, [tryParse]);
-
-  // ─── IOC Operations ───────────────────────────────────────────
-  // `iocs` is a list view (index-based UI) over the name-keyed map in the config
-  const rawIocs = parsedConfig?.epicsConfiguration?.iocs;
-  const iocs = useMemo(() => iocsToList(rawIocs), [rawIocs]);
-  const services = parsedConfig?.epicsConfiguration?.services || {};
-
-  // Clone the config with `iocs` as a map (converts the legacy list form)
-  const cloneWithIocMap = () => {
-    const cfg = structuredClone(parsedConfig);
-    if (!cfg.epicsConfiguration) cfg.epicsConfiguration = {};
-    cfg.epicsConfiguration.iocs = iocsToMap(cfg.epicsConfiguration.iocs);
-    return cfg;
-  };
-
-  const updateIoc = (index, newData) => {
-    const key = iocs[index].name;
-    const newKey = newData.name;
-    const cfg = cloneWithIocMap();
-    const map = cfg.epicsConfiguration.iocs;
-    if (!newKey) { toast('An IOC needs a name', 'warning'); return; }
-    if (newKey !== key && Object.hasOwn(map, newKey)) {
-      toast(`There is already an IOC “${newKey}”`, 'warning');
-      return;
-    }
-    cfg.epicsConfiguration.iocs = replaceIoc(map, key, newKey, newData);
-    rebuildYaml(cfg);
-    setEditingItem(null);
-  };
-
-  const removeIoc = (index) => {
-    const cfg = cloneWithIocMap();
-    delete cfg.epicsConfiguration.iocs[iocs[index].name];
-    rebuildYaml(cfg);
-  };
-
-  const addIoc = (newIoc) => {
-    const cfg = cloneWithIocMap();
-    if (!newIoc.name) { toast('An IOC needs a name', 'warning'); return; }
-    if (Object.hasOwn(cfg.epicsConfiguration.iocs, newIoc.name)) {
-      toast(`There is already an IOC “${newIoc.name}”`, 'warning');
-      return;
-    }
-    cfg.epicsConfiguration.iocs[newIoc.name] = newIoc;
-    rebuildYaml(cfg);
-    setAddingSection(null);
-  };
-
-  const cloneIoc = (index) => {
-    const source = iocs[index];
-    const cfg = cloneWithIocMap();
-    const clone = structuredClone(source);
-    clone.name = uniqueCopyName(cfg.epicsConfiguration.iocs, source.name);
-    cfg.epicsConfiguration.iocs = insertIocAfter(cfg.epicsConfiguration.iocs, source.name, clone.name, clone);
-    rebuildYaml(cfg);
-    // Open the clone for editing
-    setEditingItem({ section: 'ioc', index: index + 1, data: structuredClone(clone) });
-  };
-
-  // ─── Service Operations ───────────────────────────────────────
-  const updateService = (key, newData) => {
-    const cfg = structuredClone(parsedConfig);
-    cfg.epicsConfiguration.services[key] = newData;
-    rebuildYaml(cfg);
-    setEditingItem(null);
-  };
-
-  const removeService = (key) => {
-    const cfg = structuredClone(parsedConfig);
-    delete cfg.epicsConfiguration.services[key];
-    rebuildYaml(cfg);
-  };
-
-  const addService = (key, newData) => {
-    const cfg = structuredClone(parsedConfig);
-    if (!cfg.epicsConfiguration) cfg.epicsConfiguration = {};
-    if (!cfg.epicsConfiguration.services) cfg.epicsConfiguration.services = {};
-    cfg.epicsConfiguration.services[key] = newData;
-    rebuildYaml(cfg);
-    setAddingSection(null);
-  };
-
-  // ─── Raw YAML edits ──────────────────────────────────────────
-  const handleRawChange = (text) => {
-    setRawYaml(text);
-    tryParse(text);
-    setDirty(true);
-  };
-
-  // ─── Commit & Push ───────────────────────────────────────────
-  const handleCommit = async () => {
-    if (!repoInfo || !token || validationErrors.length > 0) return;
-    if (!hasRole('operator')) return;
-    setCommitting(true);
-    setCommitResult(null);
-    try {
-      const defaultMsg = `Update values.yaml via EPIK8s Dashboard (${user?.login || 'unknown'})`;
-      const result = await commitFile(
-        repoInfo, valuesPath, branch, rawYaml,
-        commitMsg || defaultMsg,
-        token, fileRef,
-      );
-      setCommitResult({ success: true, message: 'Committed successfully!' });
-      setDirty(false);
-      setShowCommit(false);
-      setCommitMsg('');
-      // Re-fetch to get new sha/blob_id
-      fetchYaml();
+      const next = withText(file, edit(file.text));
+      setFiles((all) => all.map((f) => (f.path === path ? next : f)));
+      return true;
     } catch (err) {
-      setCommitResult({ success: false, message: err.message });
+      toast(err.message, 'error');
+      return false;
+    }
+  };
+  /** Files are merged by name: the same name in two files would become one IOC. */
+  const isFree = (name, rows, kind) => {
+    if (!name) { toast(`${kind === 'IOC' ? 'An IOC' : 'A service'} needs a name`, 'warning'); return false; }
+    const other = rows.find((r) => r.key === name);
+    if (other) toast(`There is already ${kind === 'IOC' ? 'an IOC' : 'a service'} “${name}” in ${shortName(other.file)}`, 'warning');
+    return !other;
+  };
+
+  const updateIoc = (entry, data) => {
+    const name = String(data.name ?? '').trim();
+    const key = keyAfter(entry, name);
+    if (key !== entry.key && !isFree(key, iocs, 'IOC')) return;
+    if (change(entry.file, (t) => setEntry(t, 'iocs', entry.key, iocToWrite(entry, { ...data, name }), key))) setEditing(null);
+  };
+  const addIoc = (data, path) => {
+    const name = String(data.name ?? '').trim();
+    if (!isFree(name, iocs, 'IOC')) return false;
+    if (!change(path, (t) => addEntry(t, 'iocs', name, { ...data, name }))) return false;
+    setAddingSection(null);
+    return true;
+  };
+  const cloneIoc = (entry) => {
+    const name = uniqueCopyName(Object.fromEntries(iocs.map((r) => [r.key, true])), entry.key);
+    const copy = iocToWrite(entry, { ...structuredClone(entry.data), name });
+    if (change(entry.file, (t) => addEntry(t, 'iocs', name, copy, entry.key))) setEditing({ section: 'ioc', id: `${entry.file}#${name}` });
+  };
+  const updateService = (entry, data) => {
+    if (change(entry.file, (t) => setEntry(t, 'services', entry.key, data))) setEditing(null);
+  };
+  const addService = (key, data, path = target) => {
+    if (!isFree(key, services, 'service')) return false;
+    if (!change(path, (t) => addEntry(t, 'services', key, data))) return false;
+    setAddingSection(null);
+    return true;
+  };
+  const remove = (section) => (entry) => {
+    if (change(entry.file, (t) => removeEntry(t, section, entry.key))) setEditing(null);
+  };
+
+  const reload = async () => {
+    if (changed.length && !await confirm({
+      title: 'Discard your changes?', message: `${changed.map((f) => f.name).join(', ')} will be read again from the repository.`, action: 'Discard', danger: true,
+    })) return;
+    load();
+  };
+
+  // ─── Commit ───────────────────────────────────────────────────
+  const mayCommit = hasRole(provider === 'keycloak' ? 'expert' : 'operator');
+  const blocked = !changed.length ? 'Nothing has changed'
+    : review.errors.length ? 'Correct the errors first'
+      : !mayCommit ? 'Your account may not change the configuration' : '';
+
+  const commit = async (message) => {
+    setCommitting(true);
+    setCommitError(null);
+    try {
+      for (const f of changed) {
+        const now = await getFile(repoInfo, f.path, branch, token);
+        if (now.content !== f.original) throw new Error(`${f.name} was changed in the repository since you opened it. Nothing was committed: note your changes, then reload.`);
+      }
+      await commitFiles(repoInfo, changed.map((f) => ({ path: f.path, content: f.text, ref: f.ref })), branch, message, token);
+      setShowCommit(false);
+      toast(`Committed ${changed.map((f) => f.name).join(', ')}`, 'success');
+      await load();
+    } catch (err) {
+      const refused = provider === 'keycloak' && /commit failed \((401|403|404)\)/.test(err.message);
+      setCommitError(refused ? 'The repository refused the commit: this backend has no Git token that may write (gitTokenSecret in the chart).' : err.message);
     } finally {
       setCommitting(false);
     }
   };
 
   // ─── Render ──────────────────────────────────────────────────
+  const fileOf = several ? (entry) => shortName(entry.file) : () => null;
   return (
     <div className="bl-editor">
-      {/* Header */}
       <div className="bl-editor-header">
         <h3 className="bl-editor-title"><Icon name="note" /> Beamline Configuration Editor</h3>
-        {repoInfo && (
-          <span className="bl-editor-repo">
-            {repoInfo.platform === 'gitlab' ? <Icon name="git" /> : <Icon name="git" />} {repoInfo.projectPath} ({branch})
-          </span>
-        )}
+        {repoInfo && <span className="bl-editor-repo"><Icon name="git" /> {repoInfo.projectPath} ({branch})</span>}
       </div>
 
-      {/* Auth status */}
       {!repoInfo ? (
         <div className="bl-editor-notice">
           No git repository URL found in configuration (<code>giturl</code>).
@@ -257,88 +214,78 @@ export default function BeamlineEditor() {
       ) : isAuthenticated ? (
         <div className="bl-editor-pat-bar">
           <span className="bl-editor-auth-status">
-            <Icon name="check" /> Authenticated as <strong>{user?.name}</strong> ({provider === 'github' ? <Icon name="git" /> : <Icon name="git" />} @{user?.login})
+            <Icon name="check" /> Authenticated as <strong>{user?.name}</strong> (@{user?.login})
           </span>
-          {!parsedConfig && (
-            <button className="bl-btn bl-btn--primary bl-btn--sm" onClick={fetchYaml} disabled={fetching}>
+          {!files.length && (
+            <button className="bl-btn bl-btn--primary bl-btn--sm" onClick={load} disabled={fetching}>
               {fetching ? '⟳ Loading…' : <><Icon name="refresh" /> Fetch</>}
             </button>
           )}
-          {fetchError && <span className="bl-editor-error">{fetchError}</span>}
+          {fetchError && <span className="bl-editor-error" role="alert">{fetchError}</span>}
         </div>
       ) : (
         <div className="bl-editor-pat-bar">
           <span className="bl-editor-hint">
-            <Icon name="key" /> Please login with a PAT in <a href="#/settings">Settings → Authentication</a> to edit
+            <Icon name="key" /> Please log in under <a href="#/settings">Settings → Authentication</a> to edit
           </span>
         </div>
       )}
 
-      {/* Only show editor when we have data */}
-      {parsedConfig && (
+      {files.length > 0 && (
         <>
-          {/* Validation bar */}
-          <ValidationBar errors={validationErrors} dirty={dirty} />
+          <ValidationBar review={review} changed={changed} repo={repo} several={several} />
 
-          {/* Mode toggle + commit button */}
           <div className="bl-editor-toolbar">
             <div className="toolbar-toggle-group">
-              <button className={`toolbar-btn ${viewMode === 'visual' ? 'active' : ''}`} onClick={() => setViewMode('visual')}>
+              <button className={`toolbar-btn ${viewMode === 'visual' ? 'active' : ''}`} aria-pressed={viewMode === 'visual'} onClick={() => setViewMode('visual')}>
                 <Icon name="list" /> Visual
               </button>
-              <button className={`toolbar-btn ${viewMode === 'yaml' ? 'active' : ''}`} onClick={() => setViewMode('yaml')}>
+              <button className={`toolbar-btn ${viewMode === 'yaml' ? 'active' : ''}`} aria-pressed={viewMode === 'yaml'} onClick={() => { setViewMode('yaml'); setEditing(null); }}>
                 <Icon name="file" /> YAML
               </button>
             </div>
             <div className="bl-editor-toolbar-actions">
-              <button className="bl-btn" onClick={fetchYaml} disabled={fetching}>↻ Reload</button>
-              <button
-                className="bl-btn bl-btn--primary"
-                onClick={() => { setCommitMsg(''); setCommitResult(null); setShowCommit(true); }}
-                disabled={!dirty || validationErrors.length > 0}
-              >
-                <Icon name="save" /> Commit &amp; Push
+              <button className="bl-btn" onClick={reload} disabled={fetching}>↻ Reload</button>
+              <button className="bl-btn bl-btn--primary" onClick={() => { setCommitError(null); setShowCommit(true); }} disabled={!!blocked} title={blocked}>
+                <Icon name="save" /> Review &amp; commit{changed.length > 1 ? ` (${changed.length} files)` : ''}
               </button>
             </div>
           </div>
 
-          {/* Commit result flash */}
-          {commitResult && (
-            <div className={`bl-editor-flash ${commitResult.success ? 'bl-editor-flash--ok' : 'bl-editor-flash--err'}`}>
-              {commitResult.message}
-              <button aria-label="Close" className="bl-btn bl-btn--sm" onClick={() => setCommitResult(null)}><Icon name="close" /></button>
+          {several && (
+            <div className="bl-files" role="group" aria-label="Files">
+              {viewMode === 'visual' && (
+                <button className="bl-file" aria-pressed={!shown} onClick={() => { setShown(null); setEditing(null); }}>All files <span className="bl-file-count">{iocs.length}</span></button>
+              )}
+              {files.map((f) => (
+                <button key={f.path} className="bl-file" title={f.path} aria-pressed={viewMode === 'yaml' ? f === yamlFile : f.path === shown} onClick={() => { setShown(f.path); setEditing(null); }}>
+                  {isChanged(f) && <span className="bl-file-dot" role="img" aria-label="changed" />}
+                  {shortName(f.path)}
+                  {f.error ? <Icon name="warning" /> : <span className="bl-file-count">{iocs.filter((r) => r.file === f.path).length}</span>}
+                </button>
+              ))}
             </div>
           )}
 
-          {/* Visual editor */}
           {viewMode === 'visual' ? (
             <div className="bl-editor-visual-layout">
-              {/* Main content area */}
               <div className="bl-editor-main">
-                {/* Services — compact inline chips */}
                 <section className="bl-section">
                   <div className="bl-section-header">
-                    <h4 className="bl-section-title"><Icon name="plug" /> Services ({Object.keys(services).length})</h4>
+                    <h4 className="bl-section-title"><Icon name="plug" /> Services ({servicesShown.length})</h4>
                   </div>
-                  {editingItem?.section === 'service' ? (
-                    <ServiceRow
-                      name={editingItem.index}
-                      data={services[editingItem.index]}
-                      isEditing
-                      onSave={(newData) => updateService(editingItem.index, newData)}
-                      onCancel={() => setEditingItem(null)}
-                      onRemove={() => removeService(editingItem.index)}
+                  {edited && editing.section === 'service' ? (
+                    <ItemYamlEditor
+                      key={edited.id}
+                      initialData={edited.data}
+                      onSave={(data) => updateService(edited, data)}
+                      onCancel={() => setEditing(null)}
+                      label={`Service: ${edited.key}${several ? ` · ${edited.file}` : ''}`}
                     />
                   ) : (
                     <div className="bl-chip-grid">
-                      {Object.entries(services).map(([key, svc]) => (
-                        <ServiceChip
-                          key={key}
-                          name={key}
-                          data={svc}
-                          onEdit={() => setEditingItem({ section: 'service', index: key, data: structuredClone(svc) })}
-                          onRemove={() => removeService(key)}
-                        />
+                      {servicesShown.map((r) => (
+                        <ServiceChip key={r.id} name={r.key} data={r.data} file={fileOf(r)} onEdit={() => setEditing({ section: 'service', id: r.id })} onRemove={() => remove('services')(r)} />
                       ))}
                     </div>
                   )}
@@ -347,285 +294,244 @@ export default function BeamlineEditor() {
                   )}
                 </section>
 
-                {/* IOCs — hierarchical tree grouped by template → devtype → zone */}
                 <section className="bl-section">
                   <div className="bl-section-header">
-                    <h4 className="bl-section-title"><Icon name="settings" /> IOCs ({iocs.length})</h4>
+                    <h4 className="bl-section-title"><Icon name="settings" /> IOCs ({iocsShown.length})</h4>
                   </div>
-                  {editingItem?.section === 'ioc' ? (
-                    <IocRow
-                      data={iocs[editingItem.index]}
-                      index={editingItem.index}
-                      defaults={parsedConfig.iocDefaults || {}}
-                      isEditing
-                      onSave={(newData) => updateIoc(editingItem.index, newData)}
-                      onCancel={() => setEditingItem(null)}
-                      onRemove={() => removeIoc(editingItem.index)}
+                  {edited && editing.section === 'ioc' ? (
+                    <IocForm
+                      key={edited.id}
+                      entry={edited}
+                      several={several}
+                      onSave={(data) => updateIoc(edited, data)}
+                      onCancel={() => setEditing(null)}
                     />
                   ) : (
-                    <IocTree
-                      iocs={iocs}
-                      onEdit={(idx) => setEditingItem({ section: 'ioc', index: idx, data: structuredClone(iocs[idx]) })}
-                      onClone={cloneIoc}
-                      onRemove={removeIoc}
-                    />
+                    <IocTree entries={iocsShown} fileOf={fileOf} onEdit={(r) => setEditing({ section: 'ioc', id: r.id })} onClone={cloneIoc} onRemove={remove('iocs')} />
                   )}
                   {addingSection === 'ioc' && (
-                    <AddIocForm
-                      defaults={parsedConfig.iocDefaults || {}}
-                      beamlinePrefix={parsedConfig.namespace?.toUpperCase() || 'BEAMLINE'}
-                      onSave={addIoc}
-                      onCancel={() => setAddingSection(null)}
-                    />
+                    <AddIocForm beamlinePrefix={prefix} files={files} target={target} onSave={addIoc} onCancel={() => setAddingSection(null)} />
                   )}
                 </section>
               </div>
 
-              {/* Template sidebar */}
               <TemplateSidebar
                 open={sidebarOpen}
                 onToggle={() => setSidebarOpen((s) => !s)}
-                onAddIoc={(tplKey) => { setAddingSection('ioc'); setEditingItem(null); }}
-                onAddService={() => { setAddingSection('service'); setEditingItem(null); }}
                 addingSection={addingSection}
                 setAddingSection={setAddingSection}
-                defaults={parsedConfig.iocDefaults || {}}
-                beamlinePrefix={parsedConfig.namespace?.toUpperCase() || 'BEAMLINE'}
+                beamlinePrefix={prefix}
+                files={files}
+                target={target}
                 onSaveIoc={addIoc}
                 onSaveService={addService}
               />
             </div>
           ) : (
-            /* YAML editor with line numbers, auto-indent, and live validation */
-            <SmartYamlEditor value={rawYaml} onChange={handleRawChange} errors={validationErrors} />
+            <FileYamlEditor key={`${yamlFile.path}#${loads}`} file={yamlFile} onChange={(text) => change(yamlFile.path, () => text)} />
           )}
         </>
       )}
 
-      {/* Commit dialog */}
       {showCommit && (
-        <div className="widget-modal-overlay" onClick={() => setShowCommit(false)}>
-          <div className="widget-modal bl-commit-dialog" onClick={(e) => e.stopPropagation()}>
-            <div className="widget-modal-header">
-              <span className="widget-title"><Icon name="save" /> Commit &amp; Push</span>
-              <button aria-label="Close" className="widget-btn" onClick={() => setShowCommit(false)}><Icon name="close" /></button>
-            </div>
-            <div className="widget-modal-body">
-              <div className="bl-commit-info">
-                <span>{repoInfo.platform === 'gitlab' ? <Icon name="git" /> : <Icon name="git" />} {repoInfo.projectPath}</span>
-                <span>Branch: <strong>{branch}</strong></span>
-                <span>File: <code>{valuesPath}</code></span>
-              </div>
-              <label className="settings-label">Commit message:</label>
-              <textarea
-                className="bl-commit-msg"
-                value={commitMsg}
-                onChange={(e) => setCommitMsg(e.target.value)}
-                placeholder="Update values.yaml via EPIK8s Beamline Editor"
-                rows={3}
-              />
-              {commitResult && !commitResult.success && (
-                <div className="bl-editor-flash bl-editor-flash--err">{commitResult.message}</div>
-              )}
-              <div className="bl-commit-actions">
-                <button className="bl-btn" onClick={() => setShowCommit(false)}>Cancel</button>
-                <button
-                  className="bl-btn bl-btn--primary"
-                  onClick={handleCommit}
-                  disabled={committing}
-                >
-                  {committing ? '⟳ Pushing…' : <><Icon name="deploy" /> Commit & Push</>}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <CommitDialog
+          changed={changed}
+          where={`${repoInfo.projectPath}, branch ${branch}`}
+          committing={committing}
+          error={commitError}
+          onCommit={commit}
+          onClose={() => { if (!committing) setShowCommit(false); }}
+          user={user}
+        />
       )}
     </div>
+  );
+}
+
+// ─── Commit dialog ──────────────────────────────────────────────────────
+
+function CommitDialog({ changed, where, committing, error, onCommit, onClose, user }) {
+  const suggestion = `Update ${changed.map((f) => f.name).join(', ')} via EPIK8s Dashboard (${user?.login || 'unknown'})`;
+  const [message, setMessage] = useState('');
+  const diffs = useMemo(() => changed.map((f) => ({ file: f, ...lineDiff(f.original, f.text) })), [changed.map((f) => f.text).join('\0')]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Modal
+      title="Review and commit"
+      onClose={onClose}
+      wide
+      footer={(
+        <>
+          <button className="bl-btn" onClick={onClose} disabled={committing}>Cancel</button>
+          <button className="bl-btn bl-btn--primary" onClick={() => onCommit(message.trim() || suggestion)} disabled={committing}>
+            {committing ? '⟳ Committing…' : <><Icon name="deploy" /> Commit</>}
+          </button>
+        </>
+      )}
+    >
+      <p className="bl-commit-where"><Icon name="git" /> {where}. Argo CD deploys what is committed there.</p>
+      {diffs.map(({ file, added, removed, hunks }) => (
+        <details key={file.path} className="bl-diff" open={added + removed <= 200}>
+          <summary><code>{file.path}</code> <span className="bl-diff-add">+{added}</span> <span className="bl-diff-del">−{removed}</span></summary>
+          <div className="bl-diff-body" tabIndex={0}>
+            {hunks.map((h) => (
+              <div key={h.line} className="bl-diff-hunk">
+                <div className="bl-diff-line">line {h.line}</div>
+                {h.rows.map((r, i) => <div key={i} className={r.kind === '+' ? 'bl-diff-add' : r.kind === '-' ? 'bl-diff-del' : ''}>{r.kind} {r.text}</div>)}
+              </div>
+            ))}
+          </div>
+        </details>
+      ))}
+      <label className="settings-label" htmlFor="bl-commit-message">Commit message</label>
+      <textarea id="bl-commit-message" className="bl-commit-msg" value={message} onChange={(e) => setMessage(e.target.value)} placeholder={suggestion} rows={2} />
+      {error && <div className="bl-editor-flash bl-editor-flash--err" role="alert">{error}</div>}
+    </Modal>
   );
 }
 
 // ─── Validation Bar ─────────────────────────────────────────────────────
 
-function ValidationBar({ errors, dirty }) {
-  if (errors.length === 0) {
-    return (
-      <div className="bl-validation bl-validation--ok">
-        <Icon name="success" /> YAML is valid{dirty ? ' (unsaved changes)' : ''}
-      </div>
-    );
-  }
+function ValidationBar({ review, changed, repo, several }) {
+  const { errors } = review;
+  const notes = [
+    ...review.warnings,
+    ...(repo?.missing || []).map((p) => ({ file: null, text: `${p} is listed in ${repo.template} but does not exist` })),
+    ...(repo?.unused || []).map((p) => ({ file: null, text: `${p} is not deployed: ${repo.template || 'the Application'} does not list it` })),
+  ];
+  const line = (e, i) => <li key={i}>{several && e.file ? <><code>{shortName(e.file)}</code> </> : null}{e.text}</li>;
   return (
-    <div className="bl-validation bl-validation--err">
-      <strong><Icon name="warning" /> {errors.length} validation error(s):</strong>
-      <ul className="bl-validation-list">
-        {errors.map((e, i) => <li key={i}>{e}</li>)}
-      </ul>
-    </div>
+    <>
+      {errors.length > 0 ? (
+        <div className="bl-validation bl-validation--err" role="alert">
+          <strong><Icon name="warning" /> {errors.length === 1 ? '1 error' : `${errors.length} errors`}</strong>
+          <ul className="bl-validation-list">{errors.map(line)}</ul>
+        </div>
+      ) : (
+        <div className="bl-validation bl-validation--ok">
+          <Icon name="success" /> The configuration is valid{changed.length ? `. Not committed yet: ${changed.map((f) => f.name).join(', ')}` : ''}
+        </div>
+      )}
+      {notes.length > 0 && (
+        <details className="bl-notes">
+          <summary>{notes.length === 1 ? '1 remark' : `${notes.length} remarks`}</summary>
+          <ul className="bl-validation-list">{notes.map(line)}</ul>
+        </details>
+      )}
+    </>
   );
 }
 
-// ─── IOC Row ────────────────────────────────────────────────────────────
+/** Where a new entry goes, when there is a choice. */
+function FileSelect({ files, value, onChange }) {
+  if (files.length < 2) return null;
+  return (
+    <label className="bl-file-select">
+      <span className="bl-tpl-field-label">Add to file</span>
+      <select className="settings-input" value={value} onChange={(e) => onChange(e.target.value)}>
+        {files.map((f) => <option key={f.path} value={f.path} disabled={!!f.error}>{f.path}</option>)}
+      </select>
+    </label>
+  );
+}
 
-function IocRow({ data, index, defaults, isEditing, onEdit, onSave, onCancel, onRemove }) {
-  const { confirm } = useDialogs();
-  const devCount = data.devices?.length || 0;
-  const template = data.template || '';
-  const tplDef = resolveTemplate(data);
-  const [editMode, setEditMode] = useState('form'); // 'form' | 'yaml'
-  const [formData, setFormData] = useState({});
-  const [devices, setDevices] = useState([]);
-
-  // Populate form state when entering edit mode
+/** One file as text. Typing is not held up by the check of a long file. */
+function FileYamlEditor({ file, onChange }) {
+  const [text, setText] = useState(file.text);
+  const latest = useRef({ text, onChange, file });
+  latest.current = { text, onChange, file };
   useEffect(() => {
-    if (isEditing && tplDef) {
-      setFormData({
-        name: data.name || '',
-        iocprefix: data.iocprefix || '',
-        zones: Array.isArray(data.zones) ? data.zones.join(', ') : (data.zones || ''),
-        asset: data.asset || '',
-        _server: data.iocparam?.find?.((p) => p.key === 'SERVER')?.value || '',
-        _port: data.iocparam?.find?.((p) => p.key === 'PORT')?.value || '',
-        _devtype: data.devtype || tplDef.defaultDevtype || '',
-        // Camera extras
-        ...Object.fromEntries((tplDef.iocExtras || []).map((f) => [f.key, data[f.key] ?? f.default])),
-      });
-      setDevices(data.devices ? structuredClone(data.devices) : []);
-      setEditMode('form');
-    }
-  }, [isEditing]);
+    if (text === file.text) return undefined;
+    const t = setTimeout(() => latest.current.onChange(text), 400);
+    return () => clearTimeout(t);
+  }, [text]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Leaving the page within those 400 ms must not lose the last words.
+  useEffect(() => () => { const l = latest.current; if (l.text !== l.file.text) l.onChange(l.text); }, []);
+  return <SmartYamlEditor value={text} onChange={setText} errors={file.error ? [file.error] : []} />;
+}
 
-  if (isEditing) {
-    // Template-aware structured editing
-    if (tplDef && editMode === 'form') {
-      const handleFormSave = () => {
-        const ioc = tplDef.scaffold(formData.name, formData._devtype || tplDef.defaultDevtype, formData.iocprefix);
-        if (formData.zones) ioc.zones = formData.zones.split(',').map((z) => z.trim()).filter(Boolean);
-        if (formData.asset) ioc.asset = formData.asset;
-        const iocparam = [];
-        if (formData._server) iocparam.push({ key: 'SERVER', value: formData._server });
-        if (formData._port) iocparam.push({ key: 'PORT', value: formData._port });
-        if (iocparam.length) ioc.iocparam = iocparam;
-        for (const ext of (tplDef.iocExtras || [])) {
-          if (formData[ext.key] !== undefined) ioc[ext.key] = formData[ext.key];
-        }
-        ioc.devices = devices.filter((d) => d.name).map((d) => {
-          const cleaned = {};
-          for (const [k, v] of Object.entries(d)) {
-            if (v !== '' && v !== undefined) cleaned[k] = v;
-          }
-          return cleaned;
-        });
-        // Preserve any extra fields from original data
-        for (const [k, v] of Object.entries(data)) {
-          if (!(k in ioc)) ioc[k] = v;
-        }
-        onSave(ioc);
-      };
+// ─── IOC form ───────────────────────────────────────────────────────────
 
-      return (
-        <div className="bl-row bl-row--editing">
-          <div className="bl-row-edit-header">
-            <span className="bl-row-edit-label"><Icon name={tplDef.icon} /> {data.name}</span>
-            <div className="bl-row-edit-actions">
-              <button className="bl-btn bl-btn--sm" onClick={() => setEditMode('yaml')}><Icon name="file" /> YAML</button>
-              <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleFormSave}><Icon name="check" /> Save</button>
-              <button className="bl-btn bl-btn--sm" onClick={onCancel}><Icon name="close" /> Cancel</button>
-            </div>
-          </div>
-          <IocFormFields
-            tplDef={tplDef}
-            formData={formData}
-            setFormData={setFormData}
-            devices={devices}
-            setDevices={setDevices}
-            beamlinePrefix={formData.iocprefix?.split(':')[0] || ''}
-          />
-        </div>
-      );
-    }
+function IocForm({ entry, several, onSave, onCancel }) {
+  const { data } = entry;
+  const tpl = resolveTemplate(data);
+  const [mode, setMode] = useState(tpl ? 'form' : 'yaml');
+  const [start] = useState(() => (tpl ? iocToForm(data, tpl) : null));
+  const [formData, setFormData] = useState(start?.form || {});
+  const [devices, setDevices] = useState(start?.devices || []);
+  const others = entry.files.filter((f) => f !== entry.file);
+  const label = `${data.name}${several ? ` · ${entry.file}` : ''}`;
+  const shared = others.length > 0 && (
+    <p className="bl-shared">
+      <Icon name="file" /> Also written in {others.map(shortName).join(' and ')}. They are merged, and where they differ {shortName(entry.files.at(-1))} counts.
+    </p>
+  );
 
-    // Fall back to YAML editor (unknown template or user chose YAML)
+  if (mode === 'yaml') {
     return (
-      <ItemYamlEditor
-        initialData={data}
-        onSave={onSave}
-        onCancel={onCancel}
-        label={`IOC: ${data.name}`}
-        extraActions={tplDef ? <button className="bl-btn bl-btn--sm" onClick={() => setEditMode('form')}><Icon name="list" /> Form</button> : null}
-      />
+      <>
+        {shared}
+        <ItemYamlEditor
+          initialData={tpl ? applyForm(data, tpl, formData, devices) : data}
+          onSave={onSave}
+          onCancel={onCancel}
+          label={`IOC: ${label}`}
+          extraActions={tpl ? <button className="bl-btn bl-btn--sm" onClick={() => setMode('form')}><Icon name="list" /> Form</button> : null}
+        />
+      </>
     );
   }
-
   return (
-    <div className="bl-row">
-      <div className="bl-row-main">
-        <span className="bl-row-icon">{tplDef?.icon || <Icon name="settings" />}</span>
-        <span className="bl-row-name">{data.name}</span>
-        <span className="bl-row-badge">{template}</span>
-        {data.devtype && <span className="bl-row-badge bl-row-badge--dim">{data.devtype}</span>}
-        <span className="bl-row-meta">{devCount} device(s)</span>
-        {data.zones && <span className="bl-row-badge bl-row-badge--zone">{Array.isArray(data.zones) ? data.zones.join(', ') : data.zones}</span>}
+    <div className="bl-row bl-row--editing">
+      <div className="bl-row-edit-header">
+        <span className="bl-row-edit-label"><Icon name={tpl.icon} /> {label}</span>
+        <div className="bl-row-edit-actions">
+          <button className="bl-btn bl-btn--sm" onClick={() => setMode('yaml')}><Icon name="file" /> YAML</button>
+          <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={() => onSave(applyForm(data, tpl, formData, devices))}><Icon name="check" /> Save</button>
+          <button className="bl-btn bl-btn--sm" onClick={onCancel}><Icon name="close" /> Cancel</button>
+        </div>
       </div>
-      <div className="bl-row-devices">
-        {(data.devices || []).slice(0, 6).map((d, i) => (
-          <span key={i} className="bl-device-chip">{d.name}</span>
-        ))}
-        {devCount > 6 && <span className="bl-device-chip bl-device-chip--more">+{devCount - 6}</span>}
-      </div>
-      <div className="bl-row-actions">
-        <button className="bl-btn bl-btn--sm" onClick={onEdit} title="Edit"><Icon name="edit" /></button>
-        <button className="bl-btn bl-btn--sm bl-btn--danger" aria-label={`Remove ${data.name}`} onClick={async () => {
-          if (await confirm({ title: `Remove IOC “${data.name}”?`, action: 'Remove', danger: true })) onRemove();
-        }} title="Remove"><Icon name="delete" /></button>
-      </div>
+      {shared}
+      <IocFormFields tplDef={tpl} formData={formData} setFormData={setFormData} devices={devices} setDevices={setDevices} />
     </div>
   );
 }
 
 // ─── Service Chip (compact) ─────────────────────────────────────────────
 
-function ServiceChip({ name, data, onEdit, onRemove }) {
+function ServiceChip({ name, data, file, onEdit, onRemove }) {
   const { confirm } = useDialogs();
   return (
     <div className="bl-chip" title={data.asset || name}>
       <span className="bl-chip-icon"><Icon name="plug" /></span>
       <span className="bl-chip-name">{name}</span>
+      {file && <span className="bl-chip-tag">{file}</span>}
       {data.enable_ingress && <span className="bl-chip-tag">ingress</span>}
       {data.autosync && <span className="bl-chip-tag bl-chip-tag--sync">sync</span>}
-      <button className="bl-chip-action" onClick={onEdit} title="Edit"><Icon name="edit" /></button>
+      <button className="bl-chip-action" onClick={onEdit} title="Edit" aria-label={`Edit ${name}`}><Icon name="edit" /></button>
       <button className="bl-chip-action bl-chip-action--danger" onClick={async () => { if (await confirm({ title: `Remove “${name}”?`, action: 'Remove', danger: true })) onRemove(); }} title="Remove" aria-label={`Remove ${name}`}><Icon name="close" /></button>
     </div>
   );
 }
 
-// ─── Service Row (for editing) ──────────────────────────────────────────
-
-function ServiceRow({ name, data, isEditing, onSave, onCancel, onRemove }) {
-  if (isEditing) {
-    return <ItemYamlEditor initialData={data} onSave={onSave} onCancel={onCancel} label={`Service: ${name}`} />;
-  }
-  return null;
-}
-
 // ─── IOC Tree (hierarchical: template → devtype → iocs) ────────────────
 
-function IocTree({ iocs, onEdit, onClone, onRemove }) {
+function IocTree({ entries, fileOf, onEdit, onClone, onRemove }) {
   const [collapsed, setCollapsed] = useState({});
   const toggle = (key) => setCollapsed((p) => ({ ...p, [key]: !p[key] }));
 
-  // Build hierarchy: template → devtype → [{ioc, originalIndex}]
+  // Build hierarchy: template → devtype → entries
   const tree = useMemo(() => {
     const m = {};
-    iocs.forEach((ioc, idx) => {
+    entries.forEach((entry) => {
+      const ioc = entry.data;
       const tpl = ioc.template || 'custom';
       const dt = ioc.devtype || 'default';
       if (!m[tpl]) m[tpl] = {};
       if (!m[tpl][dt]) m[tpl][dt] = [];
-      m[tpl][dt].push({ ioc, idx });
+      m[tpl][dt].push(entry);
     });
     return m;
-  }, [iocs]);
+  }, [entries]);
 
   return (
     <div className="bl-tree">
@@ -656,8 +562,8 @@ function IocTree({ iocs, onEdit, onClone, onRemove }) {
                       <span className="bl-tree-count">{items.length}</span>
                     </div>
                   )}
-                  {(!showDtLevel || !isDtCollapsed) && items.map(({ ioc, idx }) => (
-                    <IocChip key={idx} data={ioc} onEdit={() => onEdit(idx)} onClone={() => onClone(idx)} onRemove={() => onRemove(idx)} />
+                  {(!showDtLevel || !isDtCollapsed) && items.map((r) => (
+                    <IocChip key={r.id} data={r.data} file={fileOf(r)} shared={r.files.length > 1} onEdit={() => onEdit(r)} onClone={() => onClone(r)} onRemove={() => onRemove(r)} />
                   ))}
                 </div>
               );
@@ -671,9 +577,8 @@ function IocTree({ iocs, onEdit, onClone, onRemove }) {
 
 // ─── IOC Chip (compact) ─────────────────────────────────────────────────
 
-function IocChip({ data, onEdit, onClone, onRemove }) {
+function IocChip({ data, file, shared, onEdit, onClone, onRemove }) {
   const { confirm } = useDialogs();
-  const tplDef = resolveTemplate(data);
   const devCount = data.devices?.length || 0;
   const zones = Array.isArray(data.zones) ? data.zones : (data.zones ? [data.zones] : []);
 
@@ -682,9 +587,10 @@ function IocChip({ data, onEdit, onClone, onRemove }) {
       <span className="bl-ioc-chip-name">{data.name}</span>
       <span className="bl-ioc-chip-devs">{devCount}d</span>
       {zones.map((z) => <span key={z} className="bl-chip-tag bl-chip-tag--zone">{z}</span>)}
-      <button className="bl-chip-action" onClick={onEdit} title="Edit"><Icon name="edit" /></button>
-      <button className="bl-chip-action" onClick={onClone} title="Clone"><Icon name="list" /></button>
-      <button className="bl-chip-action bl-chip-action--danger" onClick={async () => { if (await confirm({ title: `Remove IOC “${data.name}”?`, action: 'Remove', danger: true })) onRemove(); }} title="Remove" aria-label={`Remove ${data.name}`}><Icon name="close" /></button>
+      {file && <span className={`bl-chip-tag${shared ? ' bl-chip-tag--shared' : ''}`} title={shared ? 'Written in several files' : undefined}>{file}</span>}
+      <button className="bl-chip-action" onClick={onEdit} title="Edit" aria-label={`Edit ${data.name}`}><Icon name="edit" /></button>
+      <button className="bl-chip-action" onClick={onClone} title="Clone" aria-label={`Clone ${data.name}`}><Icon name="list" /></button>
+      <button className="bl-chip-action bl-chip-action--danger" onClick={async () => { if (await confirm({ title: `Remove IOC “${data.name}”${file ? ` from ${file}` : ''}?`, action: 'Remove', danger: true })) onRemove(); }} title="Remove" aria-label={`Remove ${data.name}`}><Icon name="close" /></button>
     </div>
   );
 }
@@ -753,7 +659,7 @@ function SmartYamlEditor({ value, onChange, errors }) {
 
 // ─── Template-aware IOC Form (inline YAML or structured) ────────────────
 
-function IocFormFields({ tplDef, formData, setFormData, devices, setDevices, beamlinePrefix }) {
+function IocFormFields({ tplDef, formData, setFormData, devices, setDevices }) {
   const updateField = (key, val) => setFormData((prev) => ({ ...prev, [key]: val }));
   const allFields = [...(tplDef.iocFields || []), ...(tplDef.iocExtras || [])];
 
@@ -966,7 +872,8 @@ function ItemYamlEditor({ initialData, onSave, onCancel, label, extraActions }) 
 
 // ─── Add IOC Form (template-aware wizard) ───────────────────────────────
 
-function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
+function AddIocForm({ beamlinePrefix, files, target, onSave, onCancel }) {
+  const [path, setPath] = useState(target);
   const [step, setStep] = useState('select'); // 'select' | 'configure' | 'yaml'
   const [selectedTpl, setSelectedTpl] = useState(null);
   const [formData, setFormData] = useState({});
@@ -993,44 +900,12 @@ function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
     setError(null);
   };
 
-  const buildIocObject = () => {
-    const tpl = IOC_TEMPLATES[selectedTpl];
-    const ioc = tpl.scaffold(formData.name, formData._devtype || tpl.defaultDevtype, formData.iocprefix);
-
-    // Apply form fields
-    if (formData.zones) ioc.zones = formData.zones.split(',').map((z) => z.trim()).filter(Boolean);
-    if (formData.asset) ioc.asset = formData.asset;
-
-    // Connection fields → iocparam entries
-    const iocparam = [];
-    if (formData._server) iocparam.push({ key: 'SERVER', value: formData._server });
-    if (formData._port) iocparam.push({ key: 'PORT', value: formData._port });
-    if (iocparam.length) ioc.iocparam = iocparam;
-
-    // IOC extras (camera plugins etc.)
-    for (const ext of (tpl.iocExtras || [])) {
-      if (formData[ext.key] !== undefined && formData[ext.key] !== ext.default) {
-        ioc[ext.key] = formData[ext.key];
-      }
-    }
-
-    // Devices — filter out empty default-only entries
-    ioc.devices = devices.filter((d) => d.name).map((d) => {
-      const cleaned = {};
-      for (const [k, v] of Object.entries(d)) {
-        if (v !== '' && v !== undefined) cleaned[k] = v;
-      }
-      return cleaned;
-    });
-
-    return ioc;
-  };
+  const buildIocObject = () => newIoc(IOC_TEMPLATES[selectedTpl], formData, devices);
 
   const handleFormSave = () => {
     if (!formData.name?.trim()) { setError('IOC name is required'); return; }
     try {
-      const ioc = buildIocObject();
-      onSave(ioc);
+      onSave(buildIocObject(), path);
     } catch (e) {
       setError(e.message);
     }
@@ -1040,7 +915,7 @@ function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
     try {
       const parsed = yaml.load(yamlText);
       if (!parsed?.name) { setError('IOC must have a name field'); return; }
-      onSave(parsed);
+      onSave(parsed, path);
     } catch (e) { setError(e.message); }
   };
 
@@ -1097,6 +972,7 @@ function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
           </div>
         </div>
         {error && <div className="bl-editor-error">{error}</div>}
+        <FileSelect files={files} value={path} onChange={setPath} />
         <SmartYamlEditor
           value={yamlText}
           onChange={setYamlText}
@@ -1121,13 +997,13 @@ function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
       </div>
       {tplDef.help && <div className="bl-tpl-help">{tplDef.help}</div>}
       {error && <div className="bl-editor-error">{error}</div>}
+      <FileSelect files={files} value={path} onChange={setPath} />
       <IocFormFields
         tplDef={tplDef}
         formData={formData}
         setFormData={setFormData}
         devices={devices}
         setDevices={setDevices}
-        beamlinePrefix={beamlinePrefix}
       />
     </div>
   );
@@ -1191,7 +1067,7 @@ function AddServiceForm({ onSave, onCancel }) {
 function KeyValueEditor({ value, onChange }) {
   const items = Array.isArray(value) ? value : [];
 
-  const addItem = () => onChange([...items, { key: '', value: '' }]);
+  const addItem = () => onChange([...items, { name: '', value: '' }]);
   const removeItem = (idx) => onChange(items.filter((_, i) => i !== idx));
   const updateItem = (idx, field, val) => {
     onChange(items.map((item, i) => i === idx ? { ...item, [field]: val } : item));
@@ -1203,13 +1079,13 @@ function KeyValueEditor({ value, onChange }) {
         <div key={idx} className="bl-kv-row">
           <input
             className="settings-input bl-kv-input"
-            value={item.key || item.name || ''}
-            onChange={(e) => updateItem(idx, 'key', e.target.value)}
+            value={item.key ?? item.name ?? ''}
+            onChange={(e) => updateItem(idx, 'key' in item ? 'key' : 'name', e.target.value)}
             placeholder="Name"
           />
           <input
             className="settings-input bl-kv-input"
-            value={item.value || item.val || ''}
+            value={item.value ?? item.val ?? ''}
             onChange={(e) => updateItem(idx, 'value', e.target.value)}
             placeholder="Value"
           />
@@ -1233,7 +1109,9 @@ const SERVICE_TEMPLATES = [
   { key: 'console', label: 'IOC Console', icon: 'console' },
 ];
 
-function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defaults, beamlinePrefix, onSaveIoc, onSaveService }) {
+function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, beamlinePrefix, files, target, onSaveIoc, onSaveService }) {
+  const [path, setPath] = useState(target);
+  useEffect(() => { setPath(target); }, [target]);
   const tplKeys = getTemplateKeys();
   const [activeTab, setActiveTab] = useState('ioc'); // 'ioc' | 'service'
 
@@ -1268,22 +1146,7 @@ function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defa
     const tpl = IOC_TEMPLATES[selectedTpl];
     if (!formData.name?.trim()) { setError('IOC name is required'); return; }
     try {
-      const ioc = tpl.scaffold(formData.name, formData._devtype || tpl.defaultDevtype, formData.iocprefix);
-      if (formData.zones) ioc.zones = formData.zones.split(',').map((z) => z.trim()).filter(Boolean);
-      if (formData.asset) ioc.asset = formData.asset;
-      const iocparam = [];
-      if (formData._server) iocparam.push({ key: 'SERVER', value: formData._server });
-      if (formData._port) iocparam.push({ key: 'PORT', value: formData._port });
-      if (iocparam.length) ioc.iocparam = iocparam;
-      for (const ext of (tpl.iocExtras || [])) {
-        if (formData[ext.key] !== undefined && formData[ext.key] !== ext.default) ioc[ext.key] = formData[ext.key];
-      }
-      ioc.devices = devices.filter((d) => d.name).map((d) => {
-        const cleaned = {};
-        for (const [k, v] of Object.entries(d)) { if (v !== '' && v !== undefined) cleaned[k] = v; }
-        return cleaned;
-      });
-      onSaveIoc(ioc);
+      if (!onSaveIoc(newIoc(tpl, formData, devices), path)) return;
       setSelectedTpl(null);
       setFormData({});
       setDevices([]);
@@ -1349,13 +1212,13 @@ function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defa
               <span><Icon name={IOC_TEMPLATES[selectedTpl].icon} /> {IOC_TEMPLATES[selectedTpl].label}</span>
             </div>
             {error && <div className="bl-editor-error">{error}</div>}
+            <FileSelect files={files} value={path} onChange={setPath} />
             <IocFormFields
               tplDef={IOC_TEMPLATES[selectedTpl]}
               formData={formData}
               setFormData={setFormData}
               devices={devices}
               setDevices={setDevices}
-              beamlinePrefix={beamlinePrefix}
             />
             <div className="bl-sidebar-form-actions">
               <button className="bl-btn bl-btn--sm" onClick={() => setSelectedTpl(null)}>Cancel</button>
