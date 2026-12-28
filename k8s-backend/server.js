@@ -127,7 +127,8 @@ app.enable('case sensitive routing');
 
 app.use(helmet({ contentSecurityPolicy: false }));
 app.use(morgan(LOG_LEVEL));
-app.use(express.json());
+// Git commits carry whole files (a layout and its beam model), past the 100 kB default.
+app.use(express.json({ limit: '10mb' }));
 
 // CORS
 const corsOrigins = ALLOWED_ORIGINS === '*' ? '*' : ALLOWED_ORIGINS.split(',').map(s => s.trim());

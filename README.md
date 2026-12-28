@@ -157,6 +157,13 @@ Dashboards can be exported/imported as JSON files via the sidebar or toolbar imp
 
 See [public/example-dashboard.json](public/example-dashboard.json) for a complete example.
 
+## Beam model import and export
+
+At `/layout`, a layout can be exported as an Argus beam model (`argus.beam-model/2`, `*.beam.json`) and one can be
+imported, with a preview of what will change. The beam model holds components, paths and connections. What only the
+drawing needs (positions, colours, groups, labels) stays in the layout file, linked by component id. Version 1 models and
+older layout files are read too. The code is in `src/beamModel/`.
+
 ## Beamline Layout JSON Format
 
 Beamline layouts can be exported/imported at `/layout` using the toolbar import/export buttons. The format is:

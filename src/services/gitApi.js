@@ -172,6 +172,12 @@ export async function commitFiles(repoInfo, files, branch, commitMessage, token)
   return commitFilesGitLab(repoInfo, files, branch, commitMessage, token);
 }
 
+/** Git hosts send file contents as base64 of the raw bytes: decode them as UTF-8, or "–" and "é" break. */
+function decodeBase64(b64) {
+  const bytes = Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+
 // ─── GitLab ────────────────────────────────────────────────────────────
 
 async function getFileGitLab({ host, projectPath }, filePath, branch, token) {
@@ -186,7 +192,7 @@ async function getFileGitLab({ host, projectPath }, filePath, branch, token) {
     throw new Error(`GitLab GET file failed (${resp.status}): ${text}`);
   }
   const data = await resp.json();
-  const content = atob(data.content);
+  const content = decodeBase64(data.content);
   return { content, blob_id: data.blob_id, encoding: data.encoding };
 }
 
@@ -233,7 +239,7 @@ async function getFileGitHub({ projectPath }, filePath, branch, token) {
     throw new Error(`GitHub GET file failed (${resp.status}): ${text}`);
   }
   const data = await resp.json();
-  const content = atob(data.content.replace(/\n/g, ''));
+  const content = decodeBase64(data.content);
   return { content, sha: data.sha, encoding: data.encoding };
 }
 

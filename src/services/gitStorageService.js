@@ -13,8 +13,8 @@
  * Auth token comes from the AuthContext (PAT-based).
  */
 
-import { parseGitUrl, getFile, commitFile } from './gitApi.js';
-import { proxyUrl } from './devProxy.js';
+import { parseGitUrl, getFile, commitFile, commitFiles, gitFileExists } from './gitApi.js';
+import { gitFetch } from './devProxy.js';
 
 // ─── Path conventions ──────────────────────────────────────────────────
 
@@ -25,6 +25,10 @@ const CAMERAS_DIR = 'dashboard/cameras';
 function layoutPath(name) {
   const safe = name.replace(/[^a-zA-Z0-9_-]/g, '_');
   return `${LAYOUTS_DIR}/${safe}.json`;
+}
+
+function beamModelPath(name) {
+  return layoutPath(name).replace(/\.json$/, '.beam.json');
 }
 
 function dashboardPath(name) {
@@ -51,7 +55,7 @@ async function listDirectoryGitLab({ host, projectPath }, dirPath, branch, token
   const url = `https://${host}/api/v4/projects/${projectId}/repository/tree?path=${encodeURIComponent(dirPath)}&ref=${encodeURIComponent(branch)}&per_page=100`;
   const headers = {};
   if (token) headers['PRIVATE-TOKEN'] = token;
-  const resp = await fetch(proxyUrl(url), { headers });
+  const resp = await gitFetch(url, { headers });
   if (resp.status === 404) return []; // directory doesn't exist yet
   if (!resp.ok) throw new Error(`GitLab list failed (${resp.status})`);
   const items = await resp.json();
@@ -64,7 +68,7 @@ async function listDirectoryGitHub({ projectPath }, dirPath, branch, token) {
   const url = `https://api.github.com/repos/${projectPath}/contents/${dirPath}?ref=${encodeURIComponent(branch)}`;
   const headers = { Accept: 'application/vnd.github.v3+json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const resp = await fetch(proxyUrl(url), { headers });
+  const resp = await gitFetch(url, { headers });
   if (resp.status === 404) return [];
   if (!resp.ok) throw new Error(`GitHub list failed (${resp.status})`);
   const items = await resp.json();
@@ -88,7 +92,7 @@ async function fileHistoryGitLab({ host, projectPath }, filePath, branch, token,
   const url = `https://${host}/api/v4/projects/${projectId}/repository/commits?path=${encodeURIComponent(filePath)}&ref_name=${encodeURIComponent(branch)}&per_page=${limit}`;
   const headers = {};
   if (token) headers['PRIVATE-TOKEN'] = token;
-  const resp = await fetch(proxyUrl(url), { headers });
+  const resp = await gitFetch(url, { headers });
   if (!resp.ok) return [];
   const commits = await resp.json();
   return commits.map(c => ({
@@ -103,7 +107,7 @@ async function fileHistoryGitHub({ projectPath }, filePath, branch, token, limit
   const url = `https://api.github.com/repos/${projectPath}/commits?path=${encodeURIComponent(filePath)}&sha=${encodeURIComponent(branch)}&per_page=${limit}`;
   const headers = { Accept: 'application/vnd.github.v3+json' };
   if (token) headers.Authorization = `Bearer ${token}`;
-  const resp = await fetch(proxyUrl(url), { headers });
+  const resp = await gitFetch(url, { headers });
   if (!resp.ok) return [];
   const commits = await resp.json();
   return commits.map(c => ({
@@ -134,7 +138,7 @@ export function createGitStorage(repoInfo, branch, token) {
     /** List all layout files in dashboard/layouts/ */
     async listLayouts() {
       const files = await listDirectory(repoInfo, LAYOUTS_DIR, branch, token);
-      return files.map(f => ({
+      return files.filter(f => !f.name.endsWith('.beam.json')).map(f => ({
         name: f.name.replace(/\.json$/, ''),
         path: f.path,
         sha: f.sha,
@@ -155,6 +159,23 @@ export function createGitStorage(repoInfo, branch, token) {
       const content = JSON.stringify(data, null, 2);
       const message = commitMsg || `Update layout: ${name}`;
       return commitFile(repoInfo, path, branch, content, message, token, ref);
+    },
+
+    /** The beam model kept next to a layout, or null when there is none. */
+    async loadBeamModel(name) {
+      const path = beamModelPath(name);
+      if (!await gitFileExists(repoInfo, path, branch, token)) return null;
+      return JSON.parse((await getFile(repoInfo, path, branch, token)).content);
+    },
+
+    /** Save a layout and its beam model together (one commit on GitLab). Returns the layout's new ref. */
+    async saveLayoutWithModel(name, layout, model, commitMsg) {
+      const files = [
+        { path: beamModelPath(name), content: JSON.stringify(model, null, 2) },
+        { path: layoutPath(name), content: JSON.stringify(layout, null, 2) },
+      ];
+      await commitFiles(repoInfo, files, branch, commitMsg || `Update layout: ${name}`, token);
+      return (await this.loadLayout(name)).ref;
     },
 
     /** Delete a layout by committing an empty/deletion. (GitLab supports delete via API, GitHub needs the Trees API — for now we'll skip) */

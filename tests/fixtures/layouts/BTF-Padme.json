@@ -1,0 +1,749 @@
+{
+  "beamline": "BTF",
+  "layout": "BTF PADME",
+  "elements": [
+    {
+      "id": "title-btf",
+      "type": "annotation",
+      "label": "BTF – PADME",
+      "x": 20,
+      "y": 18,
+      "fontSize": 20,
+      "bold": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "subtitle-btf",
+      "type": "annotation",
+      "label": "Beam Test Facility • schematic layout",
+      "x": 20,
+      "y": 46,
+      "fontSize": 10,
+      "color": "#777"
+    },
+    {
+      "id": "tb1-label",
+      "type": "annotation",
+      "label": "TB1 / from Linac",
+      "x": 72,
+      "y": 82,
+      "fontSize": 12,
+      "bold": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "tb2-label",
+      "type": "annotation",
+      "label": "TB2 / PADME line",
+      "x": 760,
+      "y": 535,
+      "fontSize": 12,
+      "bold": true,
+      "color": "#22c55e"
+    },
+    {
+      "id": "tb3-label",
+      "type": "annotation",
+      "label": "TB3 / Beam dump line",
+      "x": 900,
+      "y": 420,
+      "fontSize": 12,
+      "bold": true,
+      "color": "#4488ff"
+    },
+    {
+      "id": "split-label",
+      "type": "annotation",
+      "label": "SPLIT",
+      "x": 560,
+      "y": 430,
+      "fontSize": 11,
+      "bold": true,
+      "color": "#22c55e"
+    },
+
+    {
+      "id": "beam-tb1-vertical",
+      "type": "shape-line",
+      "label": "Beam",
+      "x": 170,
+      "y": 100,
+      "width": 4,
+      "height": 100,
+      "rotation": 0,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-tb1-diagonal",
+      "type": "shape-line",
+      "label": "Beam",
+      "x": 170,
+      "y": 200,
+      "width": 600,
+      "height": 4,
+      "rotation": 37,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-tb2-diagonal",
+      "type": "shape-line",
+      "label": "Beam",
+      "x": 448,
+      "y": 463,
+      "width": 900,
+      "height": 4,
+      "rotation": 33,
+      "color": "#22c55e"
+    },
+    {
+      "id": "beam-tb3-horizontal",
+      "type": "shape-line",
+      "label": "Dump line",
+      "x": 448,
+      "y": 455,
+      "width": 900,
+      "height": 4,
+      "rotation": 0,
+      "color": "#4488ff"
+    },
+
+    {
+      "id": "quatm04",
+      "type": "device",
+      "label": "QUATM04",
+      "glyphType": "quadrupole",
+      "targetPosition": "top",
+      "sourcePosition": "bottom",
+      "x": 164,
+      "y": 100,
+      "pvPrefix": "BTF:MAG:OCEME642:QUATM004",
+      "devices": [
+        {
+          "id": "QUATM004",
+          "name": "QUATM004",
+          "pvPrefix": "BTF:MAG:OCEME642:QUATM004",
+          "family": "mag"
+        }
+      ]
+    },
+    {
+      "id": "dhpts001",
+      "type": "device",
+      "label": "DHPTS001",
+      "glyphType": "screen",
+      "targetPosition": "top",
+      "sourcePosition": "bottom",
+      "x": 162,
+      "y": 140
+    },
+    {
+      "id": "dhptb101",
+      "type": "device",
+      "label": "DHPTB101",
+      "glyphType": "dipole",
+      "rotation": 35,
+      "targetPosition": "top",
+      "sourcePosition": "right",
+      "x": 155,
+      "y": 168,
+      "width": 90,
+      "height": 60,
+      "pvPrefix": "BTF:MAG:MACCAFERRI:DHPTB101",
+      "devices": [
+        {
+          "id": "DHPTB101",
+          "name": "DHPTB101",
+          "pvPrefix": "BTF:MAG:MACCAFERRI:DHPTB101",
+          "family": "mag"
+        }
+      ]
+    },
+    {
+      "id": "slttb001",
+      "type": "device",
+      "label": "SLTTB001",
+      "glyphType": "shutter",
+      "rotation": 37,
+      "x": 220,
+      "y": 220,
+      "devices": [
+        {
+          "id": "SLTTB001U",
+          "name": "SLTTB001U",
+          "pvPrefix": "BTF:TML:SLTTB001U",
+          "family": "mot"
+        },
+        {
+          "id": "SLTTB001D",
+          "name": "SLTTB001D",
+          "pvPrefix": "BTF:TML:SLTTB001D",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "tgttb001",
+      "type": "device",
+      "label": "TGTTB001",
+      "glyphType": "screen",
+      "rotation": 37,
+      "x": 260,
+      "y": 250,
+      "pvPrefix": "BTF:TML:TGTTB001",
+      "devices": [
+        {
+          "id": "TGTTB001",
+          "name": "TGTTB001",
+          "pvPrefix": "BTF:TML:TGTTB001",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "dhsts001",
+      "type": "device",
+      "label": "DHSTS001",
+      "glyphType": "screen",
+      "rotation": 37,
+      "x": 300,
+      "y": 280
+    },
+    {
+      "id": "quatm005",
+      "type": "device",
+      "label": "QUATM005",
+      "glyphType": "quadrupole",
+      "rotation": 37,
+      "x": 340,
+      "y": 310
+    },
+    {
+      "id": "quatm007",
+      "type": "device",
+      "label": "QUATM007",
+      "glyphType": "quadrupole",
+      "rotation": 37,
+      "x": 380,
+      "y": 340
+    },
+    {
+      "id": "dhstb001",
+      "type": "device",
+      "label": "DHSTB001",
+      "glyphType": "screen",
+      "rotation": 37,
+      "x": 420,
+      "y": 370,
+      "pvPrefix": "BTF:MAG:OCEME642:DHSTB001",
+      "devices": [
+        {
+          "id": "DHSTB001",
+          "name": "DHSTB001",
+          "pvPrefix": "BTF:MAG:OCEME642:DHSTB001",
+          "family": "mag"
+        }
+      ]
+    },
+    {
+      "id": "quatb101",
+      "type": "device",
+      "label": "QUATB101",
+      "glyphType": "quadrupole",
+      "rotation": 37,
+      "x": 460,
+      "y": 400,
+      "pvPrefix": "BTF:MAG:OCEME642:QUATB101",
+      "devices": [
+        {
+          "id": "QUATB101",
+          "name": "QUATB101",
+          "pvPrefix": "BTF:MAG:OCEME642:QUATB101",
+          "family": "mag"
+        }
+      ]
+    },
+    {
+      "id": "quatb102",
+      "type": "device",
+      "label": "QUATB102",
+      "glyphType": "quadrupole",
+      "rotation": 37,
+      "x": 500,
+      "y": 430,
+      "pvPrefix": "BTF:MAG:OCEME642:QUATB102",
+      "devices": [
+        {
+          "id": "QUATB102",
+          "name": "QUATB102",
+          "pvPrefix": "BTF:MAG:OCEME642:QUATB102",
+          "family": "mag"
+        }
+      ]
+    },
+    {
+      "id": "slttb002",
+      "type": "device",
+      "label": "SLTTB002",
+      "glyphType": "shutter",
+      "rotation": 37,
+      "x": 540,
+      "y": 460,
+      "devices": [
+        {
+          "id": "SLTTB002R",
+          "name": "SLTTB002R",
+          "pvPrefix": "BTF:TML:SLTTB002R",
+          "family": "mot"
+        },
+        {
+          "id": "SLTTB002L",
+          "name": "SLTTB002L",
+          "pvPrefix": "BTF:TML:SLTTB002L",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "bps03",
+      "type": "device",
+      "label": "BPS03",
+      "glyphType": "bpm",
+      "x": 575,
+      "y": 450
+    },
+    {
+      "id": "wintb001",
+      "type": "device",
+      "label": "WINTB001",
+      "glyphType": "screen",
+      "rotation": 37,
+      "x": 590,
+      "y": 468
+    },
+    {
+      "id": "slttb003",
+      "type": "device",
+      "label": "SLTTB003",
+      "glyphType": "shutter",
+      "rotation": 37,
+      "x": 560,
+      "y": 492,
+      "devices": [
+        {
+          "id": "SLTTB003U",
+          "name": "SLTTB003U",
+          "pvPrefix": "BTF:TML:SLTTB003U",
+          "family": "mot"
+        },
+        {
+          "id": "SLTTB003D",
+          "name": "SLTTB003D",
+          "pvPrefix": "BTF:TML:SLTTB003D",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "slttb004",
+      "type": "device",
+      "label": "SLTTB004",
+      "glyphType": "shutter",
+      "rotation": 37,
+      "x": 590,
+      "y": 476,
+      "devices": [
+        {
+          "id": "SLTTB004R",
+          "name": "SLTTB004R",
+          "pvPrefix": "BTF:TML:SLTTB004R",
+          "family": "mot"
+        },
+        {
+          "id": "SLTTB004L",
+          "name": "SLTTB004L",
+          "pvPrefix": "BTF:TML:SLTTB004L",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "siptb01",
+      "type": "device",
+      "label": "SIPTB01",
+      "glyphType": "faraday-cup",
+      "rotation": 37,
+      "x": 625,
+      "y": 460
+    },
+    {
+      "id": "chvtb001",
+      "type": "device",
+      "label": "CHVTB001",
+      "glyphType": "corrector",
+      "rotation": 37,
+      "x": 660,
+      "y": 470
+    },
+    {
+      "id": "quatb001",
+      "type": "device",
+      "label": "QUATB001",
+      "glyphType": "quadrupole",
+      "rotation": 37,
+      "x": 700,
+      "y": 482,
+      "pvPrefix": "BTF:MAG:OCEME642:QUATB001",
+      "devices": [
+        {
+          "id": "QUATB001",
+          "name": "QUATB001",
+          "pvPrefix": "BTF:MAG:OCEME642:QUATB001",
+          "family": "mag"
+        }
+      ]
+    },
+    {
+      "id": "chvtb002",
+      "type": "device",
+      "label": "CHVTB002",
+      "glyphType": "corrector",
+      "rotation": 37,
+      "x": 740,
+      "y": 492
+    },
+
+    {
+      "id": "quatb002",
+      "type": "device",
+      "label": "QUATB002",
+      "glyphType": "quadrupole",
+      "rotation": 33,
+      "x": 690,
+      "y": 510
+    },
+    {
+      "id": "dhptb102-padme",
+      "type": "device",
+      "label": "DHPTB102",
+      "glyphType": "dipole",
+      "rotation": 33,
+      "x": 726,
+      "y": 535,
+      "pvPrefix": "BTF:MAG:EEI:DHPTB102",
+      "devices": [
+        {
+          "id": "DHPTB102",
+          "name": "DHPTB102",
+          "pvPrefix": "BTF:MAG:EEI:DHPTB102",
+          "family": "mag"
+        }
+      ]
+    },
+    {
+      "id": "bps04",
+      "type": "device",
+      "label": "BPS04",
+      "glyphType": "bpm",
+      "rotation": 33,
+      "x": 764,
+      "y": 560
+    },
+    {
+      "id": "tgttb002",
+      "type": "device",
+      "label": "TGTTB002",
+      "glyphType": "screen",
+      "rotation": 33,
+      "x": 802,
+      "y": 586,
+      "pvPrefix": "BTF:TML:TGTTB002",
+      "devices": [
+        {
+          "id": "TGTTB002",
+          "name": "TGTTB002",
+          "pvPrefix": "BTF:TML:TGTTB002",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "dhstb201",
+      "type": "device",
+      "label": "DHSTB201",
+      "glyphType": "screen",
+      "rotation": 33,
+      "x": 840,
+      "y": 612,
+      "pvPrefix": "BTF:MAG:EEI:DHSTB201"
+    },
+    {
+      "id": "chvtb201",
+      "type": "device",
+      "label": "CHVTB201",
+      "glyphType": "corrector",
+      "rotation": 33,
+      "x": 878,
+      "y": 638
+    },
+    {
+      "id": "quatb201",
+      "type": "device",
+      "label": "QUATB201",
+      "glyphType": "quadrupole",
+      "rotation": 33,
+      "x": 916,
+      "y": 664,
+      "pvPrefix": "BTF:MAG:EEI:QUATB201"
+    },
+    {
+      "id": "quatb202",
+      "type": "device",
+      "label": "QUATB202",
+      "glyphType": "quadrupole",
+      "rotation": 33,
+      "x": 952,
+      "y": 688,
+      "pvPrefix": "BTF:MAG:EEI:QUATB202"
+    },
+    {
+      "id": "dhstb202",
+      "type": "device",
+      "label": "DHSTB202",
+      "glyphType": "screen",
+      "rotation": 33,
+      "x": 988,
+      "y": 712,
+      "pvPrefix": "BTF:MAG:EEI:DHSTB202"
+    },
+    {
+      "id": "quatb203",
+      "type": "device",
+      "label": "QUATB203",
+      "glyphType": "quadrupole",
+      "rotation": 33,
+      "x": 1026,
+      "y": 738,
+      "pvPrefix": "BTF:MAG:EEI:QUATB203"
+    },
+    {
+      "id": "quatb204",
+      "type": "device",
+      "label": "QUATB204",
+      "glyphType": "quadrupole",
+      "rotation": 33,
+      "x": 1064,
+      "y": 764,
+      "pvPrefix": "BTF:MAG:EEI:QUATB204"
+    },
+    {
+      "id": "sltb005",
+      "type": "device",
+      "label": "SLTB005",
+      "glyphType": "shutter",
+      "rotation": 33,
+      "x": 1102,
+      "y": 790,
+      "devices": [
+        {
+          "id": "SLTTB005L",
+          "name": "SLTTB005L",
+          "pvPrefix": "BTF:TML:SLTTB005L",
+          "family": "mot"
+        },
+        {
+          "id": "SLTTB005R",
+          "name": "SLTTB005R",
+          "pvPrefix": "BTF:TML:SLTTB005R",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "sltb006",
+      "type": "device",
+      "label": "SLTB006",
+      "glyphType": "shutter",
+      "rotation": 33,
+      "x": 1138,
+      "y": 814,
+      "devices": [
+        {
+          "id": "SLTTB006L",
+          "name": "SLTTB006L",
+          "pvPrefix": "BTF:TML:SLTTB006L",
+          "family": "mot"
+        },
+        {
+          "id": "SLTTB006R",
+          "name": "SLTTB006R",
+          "pvPrefix": "BTF:TML:SLTTB006R",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "quatb205",
+      "type": "device",
+      "label": "QUATB205",
+      "glyphType": "quadrupole",
+      "rotation": 33,
+      "x": 1174,
+      "y": 838,
+      "pvPrefix": "BTF:MAG:EEI:QUATB205"
+    },
+    {
+      "id": "padme-target",
+      "type": "device",
+      "label": "PADME / DHRTB102",
+      "glyphType": "beam-stop",
+      "rotation": 33,
+      "x": 1214,
+      "y": 864,
+      "width": 110,
+      "height": 60
+    },
+
+    {
+      "id": "chvtb101",
+      "type": "device",
+      "label": "CHVTB101",
+      "glyphType": "corrector",
+      "x": 760,
+      "y": 442
+    },
+    {
+      "id": "quatb003",
+      "type": "device",
+      "label": "QUATB003",
+      "glyphType": "quadrupole",
+      "x": 830,
+      "y": 438,
+      "pvPrefix": "BTF:MAG:OCEME642:QUATB003"
+    },
+    {
+      "id": "quatb004",
+      "type": "device",
+      "label": "QUATB004",
+      "glyphType": "quadrupole",
+      "x": 900,
+      "y": 438,
+      "pvPrefix": "BTF:MAG:OCEME642:QUATB004"
+    },
+    {
+      "id": "dhptb102-dump",
+      "type": "device",
+      "label": "DHPTB102",
+      "glyphType": "dipole",
+      "x": 970,
+      "y": 442,
+      "pvPrefix": "BTF:MAG:EEI:DHPTB102"
+    },
+    {
+      "id": "slttb006-dump",
+      "type": "device",
+      "label": "SLTTB006",
+      "glyphType": "shutter",
+      "x": 1040,
+      "y": 442,
+      "devices": [
+        {
+          "id": "SLTTB006L",
+          "name": "SLTTB006L",
+          "pvPrefix": "BTF:TML:SLTTB006L",
+          "family": "mot"
+        },
+        {
+          "id": "SLTTB006R",
+          "name": "SLTTB006R",
+          "pvPrefix": "BTF:TML:SLTTB006R",
+          "family": "mot"
+        }
+      ]
+    },
+    {
+      "id": "chvtb101b",
+      "type": "device",
+      "label": "CHVTB101",
+      "glyphType": "corrector",
+      "x": 1100,
+      "y": 442
+    },
+    {
+      "id": "quatb206",
+      "type": "device",
+      "label": "QUATB206",
+      "glyphType": "quadrupole",
+      "x": 1168,
+      "y": 438,
+      "pvPrefix": "BTF:MAG:EEI:QUATB206"
+    },
+    {
+      "id": "dhstb203",
+      "type": "device",
+      "label": "DHSTB203",
+      "glyphType": "screen",
+      "x": 1236,
+      "y": 420,
+      "width": 90,
+      "height": 60,
+      "pvPrefix": "BTF:MAG:EEI:DHSTB203"
+    },
+    {
+      "id": "beam-dump",
+      "type": "device",
+      "label": "DHRTB102 / Dump",
+      "glyphType": "beam-stop",
+      "x": 1310,
+      "y": 420,
+      "width": 110,
+      "height": 60
+    }
+  ],
+  "connections": [
+    { "from": "quatm04", "to": "dhpts001" },
+    { "from": "dhpts001", "to": "dhptb101" },
+    { "from": "dhptb101", "to": "slttb001" },
+    { "from": "slttb001", "to": "tgttb001" },
+    { "from": "tgttb001", "to": "dhsts001" },
+    { "from": "dhsts001", "to": "quatm005" },
+    { "from": "quatm005", "to": "quatm007" },
+    { "from": "quatm007", "to": "dhstb001" },
+    { "from": "dhstb001", "to": "quatb101" },
+    { "from": "quatb101", "to": "quatb102" },
+    { "from": "quatb102", "to": "slttb002" },
+    { "from": "slttb002", "to": "bps03" },
+    { "from": "bps03", "to": "wintb001" },
+    { "from": "wintb001", "to": "slttb003" },
+    { "from": "slttb003", "to": "slttb004" },
+    { "from": "slttb004", "to": "siptb01" },
+    { "from": "siptb01", "to": "chvtb001" },
+    { "from": "chvtb001", "to": "quatb001" },
+    { "from": "quatb001", "to": "chvtb002" },
+
+    { "from": "chvtb002", "to": "quatb002" },
+    { "from": "quatb002", "to": "dhptb102-padme" },
+    { "from": "dhptb102-padme", "to": "bps04" },
+    { "from": "bps04", "to": "tgttb002" },
+    { "from": "tgttb002", "to": "dhstb201" },
+    { "from": "dhstb201", "to": "chvtb201" },
+    { "from": "chvtb201", "to": "quatb201" },
+    { "from": "quatb201", "to": "quatb202" },
+    { "from": "quatb202", "to": "dhstb202" },
+    { "from": "dhstb202", "to": "quatb203" },
+    { "from": "quatb203", "to": "quatb204" },
+    { "from": "quatb204", "to": "sltb005" },
+    { "from": "sltb005", "to": "sltb006" },
+    { "from": "sltb006", "to": "quatb205" },
+    { "from": "quatb205", "to": "padme-target" },
+
+    { "from": "chvtb002", "to": "chvtb101" },
+    { "from": "chvtb101", "to": "quatb003" },
+    { "from": "quatb003", "to": "quatb004" },
+    { "from": "quatb004", "to": "dhptb102-dump" },
+    { "from": "dhptb102-dump", "to": "slttb006-dump" },
+    { "from": "slttb006-dump", "to": "chvtb101b" },
+    { "from": "chvtb101b", "to": "quatb206" },
+    { "from": "quatb206", "to": "dhstb203" },
+    { "from": "dhstb203", "to": "beam-dump" }
+  ]
+}
