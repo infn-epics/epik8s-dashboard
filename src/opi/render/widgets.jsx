@@ -1,8 +1,8 @@
 /** Phoebus widgets as React components. Each gets `p`, its properties after macros and rules. */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useMemo } from 'react';
 import { css } from '../display.js';
 import { formatPv, isArray, limitsOf, numberOf, stringOf } from '../pvs.js';
-import { alignCss, bg, fontCss, textCss, useImage, usePv, useRuntime, useWriter } from './runtime.jsx';
+import { LOCKED, alignCss, bg, fontCss, textCss, useImage, usePv, useRuntime, useWriter } from './runtime.jsx';
 
 const ROTATE = [0, 90, 180, 270];
 
@@ -25,6 +25,8 @@ function Label({ p }) { return <Text p={p}>{p.text}</Text>; }
 
 function TextUpdate({ p }) {
   const pv = usePv(p.pv_name);
+  // A script on the server may show something else than the PV, for instance other units.
+  if (p.live_text !== undefined) return <Text p={p}>{p.live_text}</Text>;
   return <Text p={p}>{pv.none ? '' : pv.connected ? formatPv(pv, p) : `<${p.pv_name}>`}</Text>;
 }
 
@@ -76,7 +78,7 @@ function ActionButton({ p, run }) {
   return (
     <button type="button" className={`opi-btn${p.transparent ? ' opi-btn--clear' : ''}`} style={buttonCss(p)}
       disabled={!p.enabled || locked} onClick={run}
-      title={locked ? 'Read-only: turn on “Enable control” to write' : undefined}>
+      title={locked ? LOCKED : undefined}>
       <span style={turn ? { transform: `rotate(${-turn}deg)`, whiteSpace: 'nowrap' } : undefined}>{p.text.includes('$(pv_value)') ? p.text.replaceAll('$(pv_value)', formatPv(pv, {})) : p.text}</span>
     </button>
   );
@@ -416,6 +418,48 @@ function TextSymbol({ p }) {
 // ─── Tables, pages and what is left to Phoebus ────────────────────────────
 
 function Table({ p }) {
+  return p.live_rows === undefined ? <PvTable p={p} /> : <LiveTable p={p} />;
+}
+
+const fromJson = (text) => { try { return JSON.parse(text) || []; } catch { return []; } };
+
+/** A table kept by a script on the server, which may also read what is selected. Phoebus numbers rows from 0. */
+function LiveTable({ p }) {
+  const { live } = useRuntime();
+  const rows = useMemo(() => fromJson(p.live_rows), [p.live_rows]);
+  const colors = useMemo(() => (p.live_colors ? fromJson(p.live_colors) : []), [p.live_colors]);
+  const [picked, setPicked] = useState([]);
+  const last = useRef(0);
+  // New contents: the rows that were picked are other rows now.
+  useEffect(() => { setPicked([]); }, [p.live_rows]);
+  const pick = (row, column, e) => {
+    let next;
+    if (e.shiftKey) next = Array.from({ length: Math.abs(row - last.current) + 1 }, (_, i) => Math.min(row, last.current) + i);
+    else if (e.metaKey || e.ctrlKey) next = picked.includes(row) ? picked.filter((r) => r !== row) : [...picked, row].sort((a, b) => a - b);
+    else next = [row];
+    if (!e.shiftKey) last.current = row;
+    setPicked(next);
+    live.act({ do: 'select', widget: p.$id, rows: next, column });
+  };
+  const columns = p.columns.length ? p.columns : [{ name: 'Value' }];
+  return (
+    <div className="opi-table opi-table--live" style={{ ...textCss(p), background: css(p.background_color) }}>
+      <table aria-label={p.name} aria-multiselectable="true" role="grid">
+        <thead><tr>{columns.map((c, i) => <th key={i} style={{ minWidth: Number(c.width) || undefined }}>{c.name}</th>)}</tr></thead>
+        <tbody>
+          {rows.slice(0, 2000).map((r, i) => (
+            <tr key={i} aria-selected={picked.includes(i)} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(i, 0, e); } }}>
+              {columns.map((_, j) => <td key={j} style={colors[i]?.[j] ? { background: colors[i][j] } : undefined} onClick={(e) => pick(i, j, e)}>{r[j] ?? ''}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!rows.length && <p>No rows</p>}
+    </div>
+  );
+}
+
+function PvTable({ p }) {
   const pv = usePv(p.pv_name);
   const cell = usePv(p.selection_pv);
   const rows = isArray(pv.value) ? Array.from(pv.value) : [];

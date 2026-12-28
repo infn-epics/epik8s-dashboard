@@ -26,6 +26,8 @@ Runs inside the beamline namespace and uses an in-cluster ServiceAccount to prox
 | GET | `/api/v1/opi/file` | One display, image or values file (`?path=`) |
 | GET | `/api/v1/pv/write` | Whether displays may write PVs, and why not |
 | POST | `/api/v1/pv/write` | Write one PV (`{"pv": …, "value": …}`); needs the `pv.write` role |
+| GET | `/api/v1/opi/engine` | Whether displays can run on the server with their Python scripts |
+| POST | `/api/v1/opi/engine/session`, `…/act` | An open display as JSON lines, and clicks on it; needs `pv.read` |
 | GET | `/api/v1/opi/ai` | Whether displays can be drafted with AI, and the models offered |
 | POST | `/api/v1/opi/ai` | Draft or change a display; needs the `config.edit` role. Answers in JSON lines |
 | GET | `/api/v1/me` | Whether this backend saves data, and the list of what the logged-in person saved |
@@ -82,6 +84,16 @@ The data is in `DATA_DIR/.epik8s-dashboard`: `users/<Keycloak user id>/` holds o
 Files page never shows a folder with that name, so `DATA_DIR` may be on a share that people can browse there. Whoever can
 mount the share itself can read the files. Run one replica: the chat and the check for simultaneous changes work within
 one process.
+
+### Displays with Python scripts
+Off until both are set. The engine runs Phoebus without windows, one process per user, and cannot write PVs. It trusts the user
+name this backend sends, so it must not be reachable from anywhere else.
+
+| Variable | Default | |
+|---|---|---|
+| `OPI_ENGINE_URL` | — | `http://<engine service>:8790` |
+| `OPI_ENGINE_KEY` | — | Secret shared with the engine, its `ENGINE_KEY` |
+| `OPI_ENGINE_WITHOUT_LOGIN` | `false` | `true` allows it while login is off; everybody is then one user |
 
 ### AI display builder
 

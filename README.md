@@ -72,7 +72,9 @@ Opens the beamline's Phoebus displays without Phoebus: macros, embedded displays
 and formula PVs. They are read by the backend from the beamline repository and its submodules.
 
 - **Read-only until asked.** Writing needs **Enable control**, a backend with `PVWS_URL` and the `pv.write` role.
-- **Scripts.** Python scripts do not run in the browser. The common ones of `epik8s-opi` that build device lists have a
+- **Scripts.** Where the backend has a display engine (`OPI_ENGINE_URL`), Phoebus itself runs the unmodified display on the
+  server, Python scripts included, and this page draws it (`src/opi/engine.js`). That is for reading. With control enabled, or
+  without an engine, displays run in the browser, where Python does not: the common ones of `epik8s-opi` that build device lists have a
   native replacement (`src/opi/scripts.js`, `src/opi/devices.js`: keep it in step with `epik8sutil.py`). Anything else is
   listed under "needs Phoebus", with a link to DBWR when the beamline runs it.
 - **Links.** `/opi?file=<path>&m.<MACRO>=<value>` opens a display directly.

@@ -24,6 +24,30 @@ export const writePv = (pv, value) => call('/api/v1/pv/write', { method: 'POST',
 /** { enabled, reason, models } — whether this backend can draft displays with AI. */
 export const aiStatus = () => call('/api/v1/opi/ai');
 
+/** { enabled, reason } — whether this backend runs displays with their scripts (opi/engine.js). */
+export const engineStatus = () => call('/api/v1/opi/engine', { signal: AbortSignal.timeout(8000) });
+
+/** POST `body` and hand over the answer's JSON lines as they come, until the backend ends it or `signal` fires. */
+export async function openStream(path, body, onMessage, signal) {
+  const token = getAccessToken();
+  const res = await fetch(`${opiBackend()}${path}`, {
+    method: 'POST', signal, body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  });
+  if (!res.ok) throw Object.assign(new Error((await res.json().catch(() => null))?.error || `The backend answered ${res.status}`), { status: res.status });
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let rest = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    rest += decoder.decode(value, { stream: true });
+    const lines = rest.split('\n');
+    rest = lines.pop();
+    for (const line of lines) if (line) onMessage(JSON.parse(line));
+  }
+}
+
 /** One question to the model. Resolves with { spec, reply, model }; `onProgress(chars)` while it writes. */
 export async function askAi(body, { signal, onProgress = () => {} } = {}) {
   const token = getAccessToken();

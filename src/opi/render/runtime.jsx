@@ -8,7 +8,8 @@ import { isArray, numberOf, stringOf, valueToWrite } from '../pvs.js';
 /**
  * Runtime, one per display page:
  *   hub, files, control (writes allowed), write(pv, value), openDisplay({ file, macros, target, title }),
- *   closeDisplay(), report(path, issues), dialogs, cameraStream(pv), archiver
+ *   closeDisplay(), report(path, issues), dialogs, cameraStream(pv), archiver,
+ *   live: the LiveDisplay (opi/engine.js) when the display runs on the server, which then also asks for confirmations
  */
 export const Runtime = createContext(null);
 /** Instance, one per open or embedded display: path, macros, overrides by widget name. */
@@ -110,6 +111,8 @@ async function confirmed(p, dialogs, what) {
   return p.show_confirm_dialog ? dialogs.confirm({ title: p.confirm_message || 'Are you sure?', message: what, action: 'Continue' }) : true;
 }
 
+export const LOCKED = 'Read-only: turn on “Enable control” to write';
+
 /** Writer for a widget: write(value) goes to its PV after the widget's own confirmation. */
 export function useWriter(p) {
   const rt = useRuntime();
@@ -119,16 +122,18 @@ export function useWriter(p) {
   const enabled = p.enabled !== false && Boolean(p.pv_name) && !locked && pv.connected && !pv.readonly;
   const write = useCallback(async (value, { ask = true } = {}) => {
     const v = valueToWrite(value, rt.hub.peek(p.pv_name));
+    if (rt.live) return rt.live.act({ do: 'write', widget: p.$id, value: v, ask });
     if (ask && !await confirmed(p, rt.dialogs, `${p.pv_name} = ${typeof value === 'string' ? value : JSON.stringify(v)}`)) return false;
     return rt.write(p.pv_name, v);
   }, [rt, p]);
-  const why = locked ? 'Read-only: turn on “Enable control” to write' : pv.readonly ? 'This PV is read-only' : undefined;
+  const why = locked ? LOCKED : pv.readonly ? 'This PV is read-only' : undefined;
   return { pv, enabled, locked, write, why };
 }
 
 /** Run one action of a widget. `scope` holds the macros in force at the widget. */
-export async function runAction(action, { rt, inst, scope, props, ask = true }) {
+export async function runAction(action, { rt, inst, scope, props, ask = true, index }) {
   const { dialogs } = rt;
+  if (rt.live) { await rt.live.act({ do: 'click', widget: props.$id, action: index }); return; }
   switch (action.type) {
     case 'open_display': {
       if (!action.file) return;
