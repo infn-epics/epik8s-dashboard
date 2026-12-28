@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import { getWidgetTypesByCategory, getDefaultConfig, CATEGORY_ORDER, deviceToWidgetType } from './registry.js';
 import { deviceToWidgetConfig } from '../models/dashboard.js';
+import Icon from '../components/common/Icon.jsx';
 
 /**
  * WidgetPicker — modal dialog for browsing widget types and adding one.
@@ -55,14 +56,14 @@ export default function WidgetPicker({ onAdd, onClose, devices = [] }) {
     onClose();
   };
 
-  const FAMILY_ICONS = { cam: '📷', mot: '⚙', bpm: '📡', vac: '💨', mag: '⚡' };
+  const FAMILY_ICONS = { cam: 'camera', mot: 'settings', bpm: 'signal', vac: 'vacuum', mag: 'magnet' };
 
   return (
     <div className="picker-overlay" onClick={onClose}>
       <div className="picker-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="picker-header">
           <h3>Add Widget</h3>
-          <button className="picker-close" onClick={onClose}>✕</button>
+          <button aria-label="Close" className="picker-close" onClick={onClose}><Icon name="close" /></button>
         </div>
 
         {/* Tabs */}
@@ -97,7 +98,7 @@ export default function WidgetPicker({ onAdd, onClose, devices = [] }) {
                 <div className="picker-grid">
                   {types.map((wt) => (
                     <button key={wt.type} className="picker-card" onClick={() => handleSelectType(wt.type)}>
-                      <span className="picker-card-icon">{wt.icon}</span>
+                      <span className="picker-card-icon"><Icon name={wt.icon} /></span>
                       <span className="picker-card-name">{wt.name}</span>
                       <span className="picker-card-desc">{wt.description}</span>
                     </button>
@@ -113,7 +114,7 @@ export default function WidgetPicker({ onAdd, onClose, devices = [] }) {
                 filteredDevices.map((dev) => (
                   <button key={dev.id} className="picker-device-item" onClick={() => handleSelectDevice(dev)}>
                     <span className="picker-device-icon">
-                      {FAMILY_ICONS[dev.family] || '🔧'}
+                      <Icon name={FAMILY_ICONS[dev.family] || 'wrench'} />
                     </span>
                     <div className="picker-device-info">
                       <span className="picker-device-name">{dev.name}</span>

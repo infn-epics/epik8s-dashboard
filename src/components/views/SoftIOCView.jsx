@@ -13,12 +13,13 @@ import SoftIOCVisualizer from '../softioc/SoftIOCVisualizer.jsx';
 import SoftIOCWizard from '../softioc/SoftIOCWizard.jsx';
 import LinkEditor from '../softioc/LinkEditor.jsx';
 import ValuesEditor from '../softioc/ValuesEditor.jsx';
+import Icon from '../common/Icon.jsx';
 
 const TABS = [
-  { id: 'visualizer', label: 'Visualizer', icon: '📡' },
-  { id: 'builder',    label: 'Builder',    icon: '🛠' },
-  { id: 'links',      label: 'Links',      icon: '🔗' },
-  { id: 'deployment', label: 'Deployment', icon: '📦' },
+  { id: 'visualizer', label: 'Visualizer', icon: 'signal' },
+  { id: 'builder',    label: 'Builder',    icon: 'wrench' },
+  { id: 'links',      label: 'Links',      icon: 'link' },
+  { id: 'deployment', label: 'Deployment', icon: 'package' },
 ];
 
 function SyncButton({ syncStatus, canSync, onSync }) {
@@ -30,7 +31,7 @@ function SyncButton({ syncStatus, canSync, onSync }) {
     <div className="sioc-sync-area">
       {state === 'error' && (
         <span className="sioc-sync-error" title={error}>
-          ⚠ {error.length > 60 ? error.slice(0, 60) + '…' : error}
+          <Icon name="warning" /> {error.length > 60 ? error.slice(0, 60) + '…' : error}
         </span>
       )}
       {state === 'ok' && lastSync && (
@@ -110,7 +111,7 @@ export default function SoftIOCView() {
             className={`sioc-tab ${activeTab === tab.id ? 'active' : ''}`}
             onClick={() => setActiveTab(tab.id)}
           >
-            <span className="sioc-tab-icon">{tab.icon}</span>
+            <span className="sioc-tab-icon"><Icon name={tab.icon} /></span>
             <span className="sioc-tab-label">{tab.label}</span>
           </button>
         ))}
@@ -127,7 +128,7 @@ export default function SoftIOCView() {
               <SoftIOCWizard onClose={closeWizard} />
             ) : (
               <div className="sioc-builder-empty">
-                <div className="sioc-builder-empty-icon">🧩</div>
+                <div className="sioc-builder-empty-icon"><Icon name="puzzle" /></div>
                 <h3>SoftIOC Builder</h3>
                 <p>
                   Create a new softioc configuration using step-by-step templates.
@@ -146,7 +147,7 @@ export default function SoftIOCView() {
             <LinkEditor taskName={selectedSoftioc} onClose={() => setSelectedSoftioc(null)} />
           ) : (
             <div className="sioc-builder-empty">
-              <h3>🔗 Link Editor</h3>
+              <h3><Icon name="link" /> Link Editor</h3>
               <p>Select a softioc to edit its wired input/output link connections.</p>
               <div className="sioc-task-picker">
                 {valuesData.softiocs?.map((s) => (

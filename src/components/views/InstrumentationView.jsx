@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useMemo } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import DashboardGrid from '../layout/DashboardGrid.jsx';
 import { useLayout } from '../../hooks/useLayout.js';
@@ -8,6 +8,7 @@ import WidgetFrame from '../../widgets/WidgetFrame.jsx';
 import { deviceToWidgetConfig } from '../../models/dashboard.js';
 import SearchFilter from '../common/SearchFilter.jsx';
 import RoleGuard from '../common/RoleGuard.jsx';
+import Icon from '../common/Icon.jsx';
 
 const LAYOUT_MODE_KEY = 'epik8s-instr-layout-mode';
 
@@ -25,7 +26,7 @@ export default function InstrumentationView() {
     () => localStorage.getItem(LAYOUT_MODE_KEY) || 'grid'
   );
 
-  const visibleDevices = filtered.filter((d) => !hiddenIds.has(d.id));
+  const visibleDevices = useMemo(() => filtered.filter((d) => !hiddenIds.has(d.id)), [filtered, hiddenIds]);
   const { layout, onLayoutChange, resetLayout } = useLayout(
     'instrumentation',
     'all',
@@ -62,14 +63,14 @@ export default function InstrumentationView() {
             onClick={toggleLayoutMode}
             title={layoutMode === 'grid' ? 'Switch to row strip' : 'Switch to grid'}
           >
-            {layoutMode === 'grid' ? '☰ Row' : '⊞ Grid'}
+            {layoutMode === 'grid' ? <><Icon name="menu" /> Row</> : '⊞ Grid'}
           </button>
           <RoleGuard require="operator">
             <button
               className={`toolbar-btn ${editMode ? 'active' : ''}`}
               onClick={() => setEditMode((e) => !e)}
             >
-              {editMode ? '🔒 Lock' : '🔓 Edit'}
+              {editMode ? <><Icon name="lock" /> Lock</> : <><Icon name="unlock" /> Edit</>}
             </button>
           </RoleGuard>
           <button className="toolbar-btn" onClick={resetLayout} title="Reset to auto layout">

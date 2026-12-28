@@ -11,8 +11,11 @@
 import { useState, useCallback, useRef } from 'react';
 import yaml from 'js-yaml';
 import { useSoftIOC } from '../../context/SoftIOCContext.jsx';
+import { useDialogs } from '../ui/Dialogs.jsx';
+import Icon from '../common/Icon.jsx';
 
 export default function ValuesEditor() {
+  const { confirm } = useDialogs();
   const {
     valuesData,
     valuesLoaded,
@@ -93,19 +96,19 @@ export default function ValuesEditor() {
   return (
     <div className="sioc-values-editor">
       <div className="sioc-values-toolbar">
-        <h3>📋 Deployment Descriptors</h3>
+        <h3><Icon name="list" /> Deployment Descriptors</h3>
         <div className="sioc-values-actions">
           <button className="btn btn-sm btn-secondary" onClick={() => setImportMode(!importMode)}>
-            📥 Import
+            <Icon name="download" /> Import
           </button>
           <button className="btn btn-sm btn-secondary" onClick={() => setShowYaml(!showYaml)}>
-            {showYaml ? '📊 Table' : '📝 YAML'}
+            {showYaml ? <><Icon name="chart" /> Table</> : <><Icon name="note" /> YAML</>}
           </button>
           <button className="btn btn-sm btn-secondary" onClick={handleCopy} disabled={!valuesLoaded}>
-            📋 Copy
+            <Icon name="list" /> Copy
           </button>
           <button className="btn btn-sm btn-accent" onClick={handleDownload} disabled={!valuesLoaded}>
-            💾 Download
+            <Icon name="save" /> Download
           </button>
           {dirty && <span className="sioc-dirty-badge">unsaved</span>}
         </div>
@@ -124,7 +127,7 @@ export default function ValuesEditor() {
           <div className="sioc-import-actions">
             <button className="btn btn-accent" onClick={handleImport}>Import Text</button>
             <label className="btn btn-secondary">
-              📁 From File
+              <Icon name="folder" /> From File
               <input type="file" ref={fileRef} accept=".yaml,.yml"
                 onChange={handleFileImport} style={{ display: 'none' }} />
             </label>
@@ -193,13 +196,14 @@ export default function ValuesEditor() {
                       <button className="btn btn-xs btn-secondary"
                         onClick={() => handleConfigImport(s.name)}
                         title="Import config.yaml for this task">
-                        📄
+                        <Icon name="file" />
                       </button>
                       <button className="btn btn-xs btn-danger"
-                        onClick={() => {
-                          if (confirm(`Remove "${s.name}"?`)) removeSoftioc(s.name);
+                        aria-label={`Remove ${s.name}`}
+                        onClick={async () => {
+                          if (await confirm({ title: `Remove “${s.name}”?`, action: 'Remove', danger: true })) removeSoftioc(s.name);
                         }}>
-                        ✕
+                        <Icon name="close" />
                       </button>
                     </td>
                   </tr>

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PvDisplay, PvInput } from '../../../components/common/PvControls.jsx';
 import { usePv } from '../../../hooks/usePv.js';
+import Icon from '../../../components/common/Icon.jsx';
 
 function decodeBase64Bytes(b64) {
   if (!b64 || typeof b64 !== 'string') return null;
@@ -90,7 +91,7 @@ function WaveformCard({ label, pv, color = '#60a5fa', onOpenGraph }) {
         <span className="bpm-wave-head-right">
           <span className="bpm-wave-meta">n={samples.length}</span>
           <button type="button" className="bpm-wave-open" onClick={onOpenGraph} title={`Open ${label} graph`}>
-            📈
+            <Icon name="trend" />
           </button>
         </span>
       </div>
@@ -262,7 +263,7 @@ export default function LiberaSppWidget({ config, client }) {
         <PvDisplay client={client} pvName={sa.count} label="SA Count" precision={0} format="decimal" showUnit={false} />
         <div className="bpm-lspp-actions">
           <button type="button" className="bpm-lspp-btn" onClick={() => setOpenXY(true)} title="Open X/Y graph">
-            📉 X/Y
+            <Icon name="trend" /> X/Y
           </button>
           <ActionButton client={client} pvName={sa.reset} label="Reset Counter" />
         </div>

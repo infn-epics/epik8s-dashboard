@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 async function copyPvToClipboard(pvName) {
   if (!pvName || !navigator?.clipboard?.writeText) return;
@@ -143,7 +144,7 @@ export default function PlotWidget({ config, client }) {
   return (
     <div className="plot-widget-body">
       {loading && data.length === 0 && <div className="plot-loading">Loading…</div>}
-      {error && <div className="plot-error">⚠ {error}</div>}
+      {error && <div className="plot-error"><Icon name="warning" /> {error}</div>}
       {!archiverClient && (
         <div className="plot-no-archiver">
           No archiver configured. Set <code>archiver.url</code> in services.

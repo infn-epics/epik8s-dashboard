@@ -8,6 +8,7 @@ import { useWakeWord } from '../../hooks/useWakeWord.js';
 import { buildChatFeed } from '../../voice/events.js';
 import { VoiceOrb, TextPrompt, VoiceModelSelect, ConfirmationBanner, DebugPhasePanel, visualPhaseToLabel } from '../consoles/voiceConsoleUI.jsx';
 import { ChatFeed } from '../consoles/voiceContentUI.jsx';
+import Icon from '../common/Icon.jsx';
 
 // Shared with VoiceConsole.jsx by design - see that file's comment.
 const HANDS_FREE_LS_KEY = 'epik8s-voice-handsfree';
@@ -60,7 +61,7 @@ export default function ArgusView() {
     return (
       <div className="argus-view argus-view--disabled">
         <div className="argus-disabled-card">
-          <span className="argus-disabled-icon">🎙</span>
+          <span className="argus-disabled-icon"><Icon name="mic" /></span>
           <h2>Argus non abilitato</h2>
           <p>
             L'assistente vocale è disattivato per questo beamline. Abilitalo impostando
@@ -76,7 +77,7 @@ export default function ArgusView() {
     <div className="argus-view">
       <div className="argus-header">
         <div className="argus-title">
-          <span className="argus-title-icon">🎙</span>
+          <span className="argus-title-icon"><Icon name="mic" /></span>
           <h1>Argus</h1>
           <span className={`console-conn ${connected ? 'on' : 'off'}`} title={connectionStatus} />
         </div>
@@ -89,7 +90,7 @@ export default function ArgusView() {
             onClick={() => setHandsFreeOn((v) => !v)}
             title="Ascolto continuo (wake word)"
           >
-            🎧
+            <Icon name="headphones" />
           </button>
         )}
       </div>

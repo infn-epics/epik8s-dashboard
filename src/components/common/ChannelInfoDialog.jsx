@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { searchChannels, getChannelFinderUrl } from '../../services/channelFinderApi.js';
+import Icon from './Icon.jsx';
 
 /**
  * ChannelInfoDialog — modal for widget metadata and ChannelFinder results.
@@ -137,8 +138,8 @@ export default function ChannelInfoDialog({ device, widget, pvs = [], onClose })
     <div className="widget-modal-overlay" onClick={onClose}>
       <div className="ci-dialog" onClick={e => e.stopPropagation()}>
         <div className="ci-header">
-          <h3>📡 Widget Info — {device.name || device.iocName}</h3>
-          <button className="widget-btn" onClick={onClose}>✕</button>
+          <h3><Icon name="signal" /> Widget Info — {device.name || device.iocName}</h3>
+          <button aria-label="Close" className="widget-btn" onClick={onClose}><Icon name="close" /></button>
         </div>
 
         {!cfUrl && <div className="cb-error">ChannelFinder service not configured</div>}

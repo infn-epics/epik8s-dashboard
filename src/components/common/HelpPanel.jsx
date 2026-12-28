@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
+import Icon from './Icon.jsx';
 
 /* ── Help content keyed by route ── */
 const HELP = {
   '/dashboard': {
     title: 'Dashboards',
-    icon: '📊',
+    icon: 'chart',
     sections: [
       {
         heading: 'Overview',
@@ -27,7 +28,7 @@ const HELP = {
   },
   '/cameras': {
     title: 'Cameras',
-    icon: '📷',
+    icon: 'camera',
     sections: [
       {
         heading: 'Overview',
@@ -35,7 +36,7 @@ const HELP = {
       },
       {
         heading: 'Configuration',
-        body: '• Click the ⚙ button to open the settings panel\n• Adjust **Rows** and **Columns** to change the grid size\n• Each tile has a dropdown to select which camera to display\n• Camera list is loaded from devices that have `stream_enable: true` in the YAML configuration',
+        body: '• Click the settings button to open the settings panel\n• Adjust **Rows** and **Columns** to change the grid size\n• Each tile has a dropdown to select which camera to display\n• Camera list is loaded from devices that have `stream_enable: true` in the YAML configuration',
       },
       {
         heading: 'Global Capture',
@@ -49,7 +50,7 @@ const HELP = {
   },
   '/instrumentation': {
     title: 'Instrumentation',
-    icon: '🔧',
+    icon: 'wrench',
     sections: [
       {
         heading: 'Overview',
@@ -71,7 +72,7 @@ const HELP = {
   },
   '/beamline': {
     title: 'Beamline',
-    icon: '🔬',
+    icon: 'science',
     sections: [
       {
         heading: 'Overview',
@@ -89,7 +90,7 @@ const HELP = {
   },
   '/layout': {
     title: 'Beamline Layout',
-    icon: '🗺',
+    icon: 'map',
     sections: [
       {
         heading: 'Overview',
@@ -111,7 +112,7 @@ const HELP = {
   },
   '/k8s': {
     title: 'Kubernetes Operations',
-    icon: '☸',
+    icon: 'cluster',
     sections: [
       {
         heading: 'Overview',
@@ -133,7 +134,7 @@ const HELP = {
   },
   '/ops/files': {
     title: 'File Browser',
-    icon: '📁',
+    icon: 'folder',
     sections: [
       {
         heading: 'Overview',
@@ -145,11 +146,11 @@ const HELP = {
       },
       {
         heading: 'Navigation',
-        body: '• Click a 📁 folder to enter it\n• Click **↑ Up** or the breadcrumb segments to go back\n• Click 🏠 to jump to the root\n• Type a path in the address bar and press **Enter** or **Go**\n• Click **↻** to refresh the current directory',
+        body: '• Click a folder to enter it\n• Click **↑ Up** or the breadcrumb segments to go back\n• Click the home button to jump to the root\n• Type a path in the address bar and press **Enter** or **Go**\n• Click **↻** to refresh the current directory',
       },
       {
         heading: 'Files & Downloads',
-        body: '• Click a 🖼 TIFF file to preview it in the built-in viewer (decoded in-browser via utif)\n• Click 📄 any other file to download it directly\n• Click the **⬇** button next to a file to download it\n• Click **⬇ tar.gz** next to a folder (or the toolbar button) to download the entire directory as a compressed archive',
+        body: '• Click a TIFF file to preview it in the built-in viewer (decoded in-browser via utif)\n• Click any other file to download it directly\n• Click the **⬇** button next to a file to download it\n• Click **⬇ tar.gz** next to a folder (or the toolbar button) to download the entire directory as a compressed archive',
       },
       {
         heading: 'TIFF Viewer',
@@ -159,7 +160,7 @@ const HELP = {
   },
   '/tickets': {
     title: 'Tickets',
-    icon: '🎫',
+    icon: 'ticket',
     sections: [
       {
         heading: 'Overview',
@@ -177,7 +178,7 @@ const HELP = {
   },
   '/softioc': {
     title: 'SoftIOC Manager',
-    icon: '🧩',
+    icon: 'puzzle',
     sections: [
       {
         heading: 'Overview',
@@ -203,7 +204,7 @@ const HELP = {
   },
   '/channels': {
     title: 'Channel Browser',
-    icon: '📡',
+    icon: 'signal',
     sections: [
       {
         heading: 'Overview',
@@ -221,7 +222,7 @@ const HELP = {
   },
   '/settings': {
     title: 'Settings',
-    icon: '⚙',
+    icon: 'settings',
     sections: [
       {
         heading: 'Data Sources',
@@ -253,7 +254,7 @@ const GENERAL_HELP = {
     },
     {
       heading: 'Chat & System Console',
-      body: '• **💬 Chat**: real-time messaging with all connected users. Supports broadcasts (play a sound alert), screenshots, and file attachments.\n• **🖥 System**: live event log of backend operations (sync, restart, delete, scale). Filter events by text.',
+      body: '• **Chat**: real-time messaging with all connected users. Supports broadcasts (play a sound alert), screenshots, and file attachments.\n• **System**: live event log of backend operations (sync, restart, delete, scale). Filter events by text.',
     },
     {
       heading: 'Keyboard shortcuts',
@@ -330,17 +331,17 @@ export default function HelpPanel({ onClose }) {
                 className={`help-tab ${tab === 'context' ? 'active' : ''}`}
                 onClick={() => setTab('context')}
               >
-                {contextHelp.icon} {contextHelp.title}
+                <Icon name={contextHelp.icon} /> {contextHelp.title}
               </button>
             )}
             <button
               className={`help-tab ${tab === 'general' ? 'active' : ''}`}
               onClick={() => setTab('general')}
             >
-              📖 General
+              <Icon name="book" /> General
             </button>
           </div>
-          <button className="help-close" onClick={onClose} title="Close (Esc)">✕</button>
+          <button className="help-close" onClick={onClose} title="Close (Esc)"><Icon name="close" /></button>
         </div>
 
         <div className="help-body">

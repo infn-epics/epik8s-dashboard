@@ -15,18 +15,21 @@ import {
   listNodes,
   streamPodLogs, execPod, attachPod,
 } from '../../services/k8sApi.js';
+import { useDialogs } from '../ui/Dialogs.jsx';
+import Icon from '../common/Icon.jsx';
 
 const TABS = [
-  { key: 'apps', label: '📦 Applications', icon: '📦' },
-  { key: 'pods', label: '🐳 Pods', icon: '🐳' },
-  { key: 'services', label: '🔌 Services', icon: '🔌' },
-  { key: 'deployments', label: '🚀 Deployments', icon: '🚀' },
-  { key: 'configmaps', label: '📋 ConfigMaps', icon: '📋' },
-  { key: 'statefulsets', label: '💾 StatefulSets', icon: '💾' },
-  { key: 'nodes', label: '🖥 Nodes', icon: '🖥' },
+  { key: 'apps', label: 'Applications', icon: 'package' },
+  { key: 'pods', label: 'Pods', icon: 'cluster' },
+  { key: 'services', label: 'Services', icon: 'plug' },
+  { key: 'deployments', label: 'Deployments', icon: 'deploy' },
+  { key: 'configmaps', label: 'ConfigMaps', icon: 'list' },
+  { key: 'statefulsets', label: 'StatefulSets', icon: 'save' },
+  { key: 'nodes', label: 'Nodes', icon: 'monitor' },
 ];
 
 export default function K8sView() {
+  const { confirm } = useDialogs();
   const { token, isAuthenticated } = useAuth();
   const { config } = useApp();
 
@@ -121,7 +124,7 @@ export default function K8sView() {
   };
 
   const handleDeleteApplication = async (name) => {
-    if (!window.confirm(`Delete application ${name}? This is destructive.`)) return;
+    if (!await confirm({ title: `Delete application ${name}?`, message: 'It is removed from the cluster. This cannot be undone here.', action: 'Delete', danger: true })) return;
     try {
       await deleteApplication(name, token);
       flash(`Deleted application ${name}`);
@@ -130,7 +133,7 @@ export default function K8sView() {
   };
 
   const handleDeletePod = async (podName) => {
-    if (!window.confirm(`Delete pod ${podName}? It will be rescheduled.`)) return;
+    if (!await confirm({ title: `Delete pod ${podName}?`, message: 'Kubernetes starts a new one in its place.', action: 'Delete', danger: true })) return;
     try {
       await deletePod(podName, token);
       flash(`Deleted pod ${podName}`);
@@ -150,7 +153,7 @@ export default function K8sView() {
   };
 
   const handleRestartDeployment = async (name) => {
-    if (!window.confirm(`Restart deployment ${name}?`)) return;
+    if (!await confirm({ title: `Restart deployment ${name}?`, message: 'Its pods are replaced one after the other.', action: 'Restart' })) return;
     try {
       await restartDeployment(name, token);
       flash(`Restarted deployment ${name}`);
@@ -159,7 +162,7 @@ export default function K8sView() {
   };
 
   const handleDeleteDeployment = async (name) => {
-    if (!window.confirm(`Delete deployment ${name}? This is destructive.`)) return;
+    if (!await confirm({ title: `Delete deployment ${name}?`, message: 'It is removed from the cluster. This cannot be undone here.', action: 'Delete', danger: true })) return;
     try {
       await deleteDeployment(name, token);
       flash(`Deleted deployment ${name}`);
@@ -168,7 +171,7 @@ export default function K8sView() {
   };
 
   const handleRestartStatefulSet = async (name) => {
-    if (!window.confirm(`Restart statefulset ${name}?`)) return;
+    if (!await confirm({ title: `Restart statefulset ${name}?`, message: 'Its pods are replaced one after the other.', action: 'Restart' })) return;
     try {
       await restartStatefulSet(name, token);
       flash(`Restarted statefulset ${name}`);
@@ -177,7 +180,7 @@ export default function K8sView() {
   };
 
   const handleDeleteStatefulSet = async (name) => {
-    if (!window.confirm(`Delete statefulset ${name}? This is destructive.`)) return;
+    if (!await confirm({ title: `Delete statefulset ${name}?`, message: 'It is removed from the cluster. This cannot be undone here.', action: 'Delete', danger: true })) return;
     try {
       await deleteStatefulSet(name, token);
       flash(`Deleted statefulset ${name}`);
@@ -328,7 +331,7 @@ export default function K8sView() {
     return (
       <div className="k8s-view">
         <div className="tickets-empty">
-          <div className="tickets-empty-icon">☸</div>
+          <div className="tickets-empty-icon"><Icon name="cluster" /></div>
           <h3>Kubernetes</h3>
           <p>Authenticate with a PAT in Settings to manage cluster resources.</p>
         </div>
@@ -340,7 +343,7 @@ export default function K8sView() {
     <div className="k8s-view">
       {/* Header */}
       <div className="k8s-header">
-        <h2>☸ Kubernetes — {config?.namespace || 'namespace'}</h2>
+        <h2><Icon name="cluster" /> Kubernetes — {config?.namespace || 'namespace'}</h2>
         <div className="k8s-header-right">
           <span className={`k8s-health ${healthy === true ? 'k8s-health--ok' : healthy === false ? 'k8s-health--err' : ''}`}>
             {healthy === true ? '● Backend OK' : healthy === false ? '○ Backend unreachable' : '… Checking'}
@@ -355,7 +358,7 @@ export default function K8sView() {
           <button key={t.key}
             className={`k8s-tab ${tab === t.key ? 'active' : ''}`}
             onClick={() => { setTab(t.key); setSearch(''); }}>
-            {t.label}
+            <Icon name={t.icon} /> {t.label}
           </button>
         ))}
       </div>
@@ -370,7 +373,7 @@ export default function K8sView() {
           onChange={e => setSearch(e.target.value)}
         />
         {search && (
-          <button className="k8s-search-clear" onClick={() => setSearch('')}>✕</button>
+          <button aria-label="Close" className="k8s-search-clear" onClick={() => setSearch('')}><Icon name="close" /></button>
         )}
       </div>
 
@@ -410,8 +413,8 @@ export default function K8sView() {
       {logsOpen && (
         <div className="k8s-logs-drawer">
           <div className="k8s-logs-header">
-            <span>📜 Logs — {logsOpen} {logsStreaming && <span className="k8s-stream-badge">● streaming</span>}</span>
-            <button className="widget-btn" onClick={closeLogs}>✕</button>
+            <span><Icon name="log" /> Logs — {logsOpen} {logsStreaming && <span className="k8s-stream-badge">● streaming</span>}</span>
+            <button aria-label="Close" className="widget-btn" onClick={closeLogs}><Icon name="close" /></button>
           </div>
           <pre className="k8s-logs-body" ref={logsRef}>
             {logsLoading ? '⟳ Loading logs…' : logsText || '(no output)'}
@@ -423,8 +426,8 @@ export default function K8sView() {
       {termOpen && (
         <div className="k8s-logs-drawer k8s-term-drawer">
           <div className="k8s-logs-header">
-            <span>{termOpen.mode === 'exec' ? '💻 Exec' : '🔗 Attach'} — {termOpen.podName}</span>
-            <button className="widget-btn" onClick={closeTerm}>✕</button>
+            <span>{termOpen.mode === 'exec' ? <><Icon name="terminal" /> Exec</> : <><Icon name="link" /> Attach</>} — {termOpen.podName}</span>
+            <button aria-label="Close" className="widget-btn" onClick={closeTerm}><Icon name="close" /></button>
           </div>
           <pre className="k8s-logs-body k8s-term-body" ref={termRef}>
             {termText || '(connecting…)'}
@@ -450,7 +453,7 @@ export default function K8sView() {
           <div className="widget-modal" onClick={e => e.stopPropagation()} style={{ maxWidth: 360 }}>
             <div className="widget-modal-header">
               <span className="widget-title">Scale {scaleTarget.name}</span>
-              <button className="widget-btn" onClick={() => setScaleTarget(null)}>✕</button>
+              <button aria-label="Close" className="widget-btn" onClick={() => setScaleTarget(null)}><Icon name="close" /></button>
             </div>
             <div className="widget-modal-body">
               <div className="bl-tpl-field">
@@ -592,9 +595,9 @@ function AppsTable({ items, search, onSync, onRestart, onDelete, healthBadge }) 
               </td>
               <td className="k8s-cell-url">{repo}</td>
               <td className="k8s-cell-actions">
-                <button className="bl-btn bl-btn--xs" onClick={() => onSync(name)} title="Sync">🔄</button>
-                <button className="bl-btn bl-btn--xs" onClick={() => onRestart(name)} title="Restart">♻</button>
-                <button className="bl-btn bl-btn--xs bl-btn--danger" onClick={() => onDelete(name)} title="Delete">🗑</button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onSync(name)} title="Sync"><Icon name="refresh" /></button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onRestart(name)} title="Restart"><Icon name="restart" /></button>
+                <button className="bl-btn bl-btn--xs bl-btn--danger" onClick={() => onDelete(name)} title="Delete"><Icon name="delete" /></button>
               </td>
             </tr>
           );
@@ -658,10 +661,10 @@ function PodsTable({ items, search, onLogs, onExec, onAttach, onDelete, healthBa
               <td>{humanMem(memReq)}</td>
               <td>{started ? new Date(started).toLocaleString() : ''}</td>
               <td className="k8s-cell-actions">
-                <button className="bl-btn bl-btn--xs" onClick={() => onLogs(name)} title="View Logs">📜</button>
-                <button className="bl-btn bl-btn--xs" onClick={() => onExec(name)} title="Exec Shell">💻</button>
-                <button className="bl-btn bl-btn--xs" onClick={() => onAttach(name)} title="Attach">🔗</button>
-                <button className="bl-btn bl-btn--xs bl-btn--danger" onClick={() => onDelete(name)} title="Delete">🗑</button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onLogs(name)} title="View Logs"><Icon name="log" /></button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onExec(name)} title="Exec Shell"><Icon name="terminal" /></button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onAttach(name)} title="Attach"><Icon name="link" /></button>
+                <button className="bl-btn bl-btn--xs bl-btn--danger" onClick={() => onDelete(name)} title="Delete"><Icon name="delete" /></button>
               </td>
             </tr>
           );
@@ -711,9 +714,9 @@ function DeploymentsTable({ items, search, onScale, onRestart, onDelete, healthB
               <td>{updated}</td>
               <td className="k8s-cell-url">{image}</td>
               <td className="k8s-cell-actions">
-                <button className="bl-btn bl-btn--xs" onClick={() => onScale(name, replicas)} title="Scale">⚖</button>
-                <button className="bl-btn bl-btn--xs" onClick={() => onRestart(name)} title="Restart">♻</button>
-                <button className="bl-btn bl-btn--xs bl-btn--danger" onClick={() => onDelete(name)} title="Delete">🗑</button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onScale(name, replicas)} title="Scale"><Icon name="scale" /></button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onRestart(name)} title="Restart"><Icon name="restart" /></button>
+                <button className="bl-btn bl-btn--xs bl-btn--danger" onClick={() => onDelete(name)} title="Delete"><Icon name="delete" /></button>
               </td>
             </tr>
           );
@@ -759,9 +762,9 @@ function StatefulSetsTable({ items, search, onScale, onRestart, onDelete, health
               <td><span className={`k8s-badge ${ready === replicas ? 'k8s-badge--ok' : 'k8s-badge--warn'}`}>{ready}/{replicas}</span></td>
               <td className="k8s-cell-url">{image}</td>
               <td className="k8s-cell-actions">
-                <button className="bl-btn bl-btn--xs" onClick={() => onScale(name, replicas)} title="Scale">⚖</button>
-                <button className="bl-btn bl-btn--xs" onClick={() => onRestart(name)} title="Restart">♻</button>
-                <button className="bl-btn bl-btn--xs bl-btn--danger" onClick={() => onDelete(name)} title="Delete">🗑</button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onScale(name, replicas)} title="Scale"><Icon name="scale" /></button>
+                <button className="bl-btn bl-btn--xs" onClick={() => onRestart(name)} title="Restart"><Icon name="restart" /></button>
+                <button className="bl-btn bl-btn--xs bl-btn--danger" onClick={() => onDelete(name)} title="Delete"><Icon name="delete" /></button>
               </td>
             </tr>
           );

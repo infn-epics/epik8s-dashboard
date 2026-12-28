@@ -15,7 +15,7 @@ export default function GenericPVWidget({ device, client, onHide }) {
     <Widget
       title={device.name}
       subtitle={`${device.iocName} • ${device.type}`}
-      icon="🔧"
+      icon="wrench"
       status={status}
       onHide={onHide}
     >

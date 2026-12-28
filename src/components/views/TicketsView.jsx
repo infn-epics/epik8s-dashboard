@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { listIssues, ISSUE_LABELS } from '../../services/ticketApi.js';
 import CreateTicketModal from '../common/CreateTicketModal.jsx';
+import Icon from '../common/Icon.jsx';
 
 const STATES = ['open', 'closed', 'all'];
 const PAGE_SIZE = 20;
@@ -93,7 +94,7 @@ export default function TicketsView() {
     return (
       <div className="tickets-view">
         <div className="tickets-empty">
-          <div className="tickets-empty-icon">🎫</div>
+          <div className="tickets-empty-icon"><Icon name="ticket" /></div>
           <h3>Tickets</h3>
           <p>Authenticate with a PAT in Settings to browse repository issues.</p>
         </div>
@@ -105,7 +106,7 @@ export default function TicketsView() {
     return (
       <div className="tickets-view">
         <div className="tickets-empty">
-          <div className="tickets-empty-icon">🎫</div>
+          <div className="tickets-empty-icon"><Icon name="ticket" /></div>
           <h3>No Repository</h3>
           <p>No <code>giturl</code> configured in values.yaml.</p>
         </div>
@@ -118,9 +119,9 @@ export default function TicketsView() {
       {/* Header */}
       <div className="tickets-header">
         <div className="tickets-header-left">
-          <h2>🎫 Tickets</h2>
+          <h2><Icon name="ticket" /> Tickets</h2>
           <span className="tickets-repo">
-            {repoInfo.platform === 'github' ? '🐙' : '🦊'} {repoInfo.projectPath}
+            {repoInfo.platform === 'github' ? <Icon name="git" /> : <Icon name="git" />} {repoInfo.projectPath}
           </span>
         </div>
         <div className="tickets-header-right">
@@ -138,7 +139,7 @@ export default function TicketsView() {
             <button key={s}
               className={`tickets-state-tab ${stateFilter === s ? 'active' : ''}`}
               onClick={() => setStateFilter(s)}>
-              {s === 'open' ? '🟢' : s === 'closed' ? '🔴' : '⚪'} {s}
+              {s === 'open' ? <Icon name="on" /> : s === 'closed' ? <Icon name="off" /> : <Icon name="idle" />} {s}
             </button>
           ))}
         </div>
@@ -183,7 +184,7 @@ export default function TicketsView() {
             className={`tickets-item ${issue.state === 'closed' || issue.state === 'merged' ? 'tickets-item--closed' : ''}`}
           >
             <div className="tickets-item-icon">
-              {issue.state === 'open' || issue.state === 'opened' ? '🟢' : '🔴'}
+              {issue.state === 'open' || issue.state === 'opened' ? <Icon name="on" /> : <Icon name="off" />}
             </div>
             <div className="tickets-item-body">
               <div className="tickets-item-title">

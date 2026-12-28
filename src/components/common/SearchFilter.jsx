@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 /**
  * SearchFilter - Filter control panel for devices.
@@ -44,7 +44,7 @@ export default function SearchFilter({
   }, [devices, search, familyFilter, typeFilter, zoneFilter]);
 
   // Notify parent of filter changes
-  useMemo(() => {
+  useEffect(() => {
     onFilter(filtered);
   }, [filtered, onFilter]);
 
@@ -54,6 +54,7 @@ export default function SearchFilter({
         type="text"
         className="search-input"
         placeholder="Search devices…"
+        aria-label="Search devices"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
       />

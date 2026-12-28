@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { usePv } from '../../../hooks/usePv.js';
 import { PvSlider, PvDisplay, PvInput, PvTextInput } from '../../../components/common/PvControls.jsx';
+import Icon from '../../../components/common/Icon.jsx';
 
 /**
  * CameraWidget — AreaDetector camera with essential/detail views.
@@ -104,7 +105,7 @@ function CameraEssential({ config, client }) {
         {showStream ? (
           hasError ? (
             <div className="stream-error">
-              <span>⚠ Unavailable</span>
+              <span><Icon name="warning" /> Unavailable</span>
               <button onClick={() => setHasError(false)}>Retry</button>
             </div>
           ) : (
@@ -128,7 +129,7 @@ function CameraEssential({ config, client }) {
 
       <div className="camera-quick-controls">
         <button className={`widget-action-btn ${streamEnabled ? 'on' : streamState === null ? 'unknown' : 'off'}`} onClick={toggleStream}>
-          {streamEnabled ? '🟢 Stream' : streamState === null ? '⚪ Stream' : '🔴 Stream'}
+          {streamEnabled ? <><Icon name="on" /> Stream</> : streamState === null ? <><Icon name="idle" /> Stream</> : <><Icon name="off" /> Stream</>}
         </button>
         <button className={`widget-action-btn ${isAcquiring ? 'on' : acquireState === null ? 'unknown' : 'off'}`} onClick={toggleAcquire}>
           {isAcquiring ? '⏹ Stop' : '▶ Acquire'}
@@ -206,7 +207,7 @@ function CameraDetail({ config, client }) {
               onLoad={() => setImgLoaded(true)} onError={() => setHasError(true)} />
           </>
         ) : (
-          <div className="stream-disabled">{hasError ? '⚠ Stream unavailable' : 'Stream off'}</div>
+          <div className="stream-disabled">{hasError ? <><Icon name="warning" /> Stream unavailable</> : 'Stream off'}</div>
         )}
       </div>
 
@@ -214,7 +215,7 @@ function CameraDetail({ config, client }) {
       <div className="camera-quick-controls">
         <button className={`widget-action-btn ${streamEnabled ? 'on' : 'off'}`}
           onClick={() => put(':Stream1:EnableCallbacks', streamEnabled ? 0 : 1)}>
-          {streamEnabled ? '🟢 Stream' : '🔴 Stream'}
+          {streamEnabled ? <><Icon name="on" /> Stream</> : <><Icon name="off" /> Stream</>}
         </button>
         <button className={`widget-action-btn ${isAcquiring ? 'on' : 'off'}`}
           onClick={() => put(':Acquire', isAcquiring ? 0 : 1)}>

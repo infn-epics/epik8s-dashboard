@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from 'react';
 import { getWidgetType, getWidgetTypes, getDefaultConfig, CATEGORY_ORDER } from './registry.js';
 import { useApp } from '../context/AppContext.jsx';
+import Icon from '../components/common/Icon.jsx';
 
 /**
  * WidgetConfigPanel — Phoebus-like property editor for a widget instance.
@@ -86,14 +87,14 @@ export default function WidgetConfigPanel({ widget, onSave, onReplace, onClose }
     <div className="config-panel-overlay" onClick={onClose}>
       <div className="config-panel" onClick={(e) => e.stopPropagation()}>
         <div className="config-panel-header">
-          <span>{typeDef.icon} {typeDef.name}</span>
-          <button className="widget-btn" onClick={onClose}>✕</button>
+          <span><Icon name={typeDef.icon} /> {typeDef.name}</span>
+          <button aria-label="Close" className="widget-btn" onClick={onClose}><Icon name="close" /></button>
         </div>
 
         <div className="config-panel-body">
           {/* Widget type info */}
           <div className="config-type-info">
-            <span className="config-type-badge">{typeDef.icon} {typeDef.name}</span>
+            <span className="config-type-badge"><Icon name={typeDef.icon} /> {typeDef.name}</span>
             <span className="config-type-cat">{typeDef.category}</span>
           </div>
           <div className="config-replace-row">
@@ -111,7 +112,7 @@ export default function WidgetConfigPanel({ widget, onSave, onReplace, onClose }
                     <optgroup key={category} label={category}>
                       {typesInCategory.map((wt) => (
                         <option key={wt.type} value={wt.type}>
-                          {wt.icon} {wt.name}
+                          {wt.name}
                         </option>
                       ))}
                     </optgroup>
@@ -399,7 +400,7 @@ function PvInput({ value, onChange, onSelect, suggestions, widgetFamily, placeho
         placeholder={placeholder}
         autoComplete="off"
       />
-      <span className="pv-input-icon" title="PV name">⚡</span>
+      <span className="pv-input-icon" title="PV name"><Icon name="zap" /></span>
       {showDropdown && filtered.length > 0 && (
         <div ref={dropdownRef} className="pv-autocomplete">
           {filtered.map((s) => (

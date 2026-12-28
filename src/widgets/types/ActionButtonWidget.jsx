@@ -1,3 +1,5 @@
+import { useDialogs } from '../../components/ui/Dialogs.jsx';
+
 /**
  * ActionButtonWidget — Write a fixed value to a PV on click.
  * Phoebus equivalent: Action Button
@@ -5,10 +7,11 @@
  * Config: { pv_name, label, value, confirm, confirm_message, foreground, background, fontSize }
  */
 export default function ActionButtonWidget({ config, client }) {
-  const execute = () => {
+  const { confirm } = useDialogs();
+  const execute = async () => {
     if (!client || !config.pv_name) return;
     if (config.confirm) {
-      if (!window.confirm(config.confirm_message || 'Are you sure?')) return;
+      if (!await confirm({ title: config.confirm_message || 'Are you sure?', message: `${config.pv_name} = ${config.value}`, action: config.label || 'Write' })) return;
     }
     const v = isNaN(Number(config.value)) ? config.value : Number(config.value);
     client.put(config.pv_name, v);

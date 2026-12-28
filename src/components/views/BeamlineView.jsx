@@ -9,8 +9,9 @@ import { groupDevicesBy } from '../../models/device.js';
 import BeamlineEditor from './BeamlineEditor.jsx';
 import BeamlineLayout from './BeamlineLayout.jsx';
 import RoleGuard from '../common/RoleGuard.jsx';
+import Icon from '../common/Icon.jsx';
 
-const FAMILY_ICONS = { cam: '📷', mot: '⚙', bpm: '📡', mag: '🧲', vac: '💨', generic: '🔧' };
+const FAMILY_ICONS = { cam: 'camera', mot: 'settings', bpm: 'signal', mag: 'magnet', vac: 'vacuum', generic: 'wrench' };
 const FAMILY_COLORS = { cam: '#3b82f6', mot: '#f59e0b', bpm: '#10b981', mag: '#8b5cf6', vac: '#ec4899', generic: '#6b7280' };
 
 /**
@@ -43,15 +44,15 @@ export default function BeamlineView() {
           <div className="toolbar-toggle-group">
             <button className={`toolbar-btn ${viewMode === 'summary' ? 'active' : ''}`} onClick={() => setViewMode('summary')}>≡ Summary</button>
             <button className={`toolbar-btn ${viewMode === 'grid' ? 'active' : ''}`} onClick={() => setViewMode('grid')}>⊞ Widgets</button>
-            <button className={`toolbar-btn ${viewMode === 'layout' ? 'active' : ''}`} onClick={() => setViewMode('layout')}>🗺 Layout</button>
+            <button className={`toolbar-btn ${viewMode === 'layout' ? 'active' : ''}`} onClick={() => setViewMode('layout')}><Icon name="map" /> Layout</button>
             <RoleGuard require="operator">
-              <button className={`toolbar-btn ${viewMode === 'editor' ? 'active' : ''}`} onClick={() => setViewMode('editor')}>📝 Editor</button>
+              <button className={`toolbar-btn ${viewMode === 'editor' ? 'active' : ''}`} onClick={() => setViewMode('editor')}><Icon name="note" /> Editor</button>
             </RoleGuard>
           </div>
           {viewMode === 'grid' && (
             <RoleGuard require="operator">
               <button className={`toolbar-btn ${editMode ? 'active' : ''}`} onClick={() => setEditMode((e) => !e)}>
-                {editMode ? '🔒 Lock' : '🔓 Edit'}
+                {editMode ? <><Icon name="lock" /> Lock</> : <><Icon name="unlock" /> Edit</>}
               </button>
             </RoleGuard>
           )}
@@ -93,7 +94,7 @@ function ZoneSummaryCard({ zone, devices, onSelectZone }) {
       <div className="zone-card-families">
         {Object.entries(byFamily).map(([family, devs]) => (
           <span key={family} className="zone-family-badge" style={{ '--badge-color': FAMILY_COLORS[family] || FAMILY_COLORS.generic }}>
-            {FAMILY_ICONS[family] || '🔧'} {family} × {devs.length}
+            <Icon name={FAMILY_ICONS[family] || 'wrench'} /> {family} × {devs.length}
           </span>
         ))}
       </div>
@@ -122,7 +123,7 @@ function ZoneGridSection({ zone, devices, client, editMode }) {
         <div className="zone-header-badges">
           {Object.entries(byFamily).map(([family, devs]) => (
             <span key={family} className="zone-family-badge zone-family-badge--small" style={{ '--badge-color': FAMILY_COLORS[family] || FAMILY_COLORS.generic }}>
-              {FAMILY_ICONS[family] || '🔧'} {devs.length}
+              <Icon name={FAMILY_ICONS[family] || 'wrench'} /> {devs.length}
             </span>
           ))}
         </div>

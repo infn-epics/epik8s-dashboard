@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import Icon from './Icon.jsx';
 
 /**
  * Probe an HTTPS URL.
@@ -92,7 +93,7 @@ export default function CertWarningBanner() {
 
   return (
     <div className="cert-banner">
-      <div className="cert-banner-icon">⚠️</div>
+      <div className="cert-banner-icon"><Icon name="warning" /></div>
       <div className="cert-banner-body">
         <strong>Certificate not trusted</strong> — Your browser rejected the TLS certificate for{' '}
         {failures.length === 1 ? 'this service' : 'these services'}. Click each link below to open it and accept the certificate, then reload the dashboard.
@@ -105,7 +106,7 @@ export default function CertWarningBanner() {
           ))}
         </ul>
       </div>
-      <button className="cert-banner-close" onClick={dismiss} title="Dismiss for this session">✕</button>
+      <button className="cert-banner-close" onClick={dismiss} title="Dismiss for this session"><Icon name="close" /></button>
     </div>
   );
 }

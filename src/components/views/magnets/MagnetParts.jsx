@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useApp } from '../../../context/AppContext.jsx';
 import { magnetDevices } from '../../../services/magnetProcedures.js';
 import { alarmLevel, resolveEnumLabel } from '../../../services/pvEnum.js';
+import AlarmMark from '../../common/AlarmMark.jsx';
 
 /** Magnet power supplies of the loaded configuration. */
 export function useMagnets() {
@@ -73,7 +74,7 @@ export function StatusBox({ message, busy }) {
 export function StateCell({ pv, matched }) {
   const level = alarmLevel(pv);
   const cls = level ? `alarm-${level}` : matched ? 'matched' : '';
-  return <span className={`mag-proc-state ${cls}`}>{pv ? resolveEnumLabel(pv) : '---'}</span>;
+  return <span className={`mag-proc-state ${cls}`}><AlarmMark severity={level} />{pv ? resolveEnumLabel(pv) : '---'}</span>;
 }
 
 /** Tolerance check colouring, like the OPI delta cells: green within, red outside, none unknown. */

@@ -1,6 +1,7 @@
 import Widget from '../layout/Widget.jsx';
 import { PvDisplay, PvInput, PvSlider, StatusIndicator } from '../common/PvControls.jsx';
 import { usePv } from '../../hooks/usePv.js';
+import Icon from '../common/Icon.jsx';
 
 /**
  * MotorWidget - Motor control widget with position readback, move-to, limits.
@@ -44,7 +45,7 @@ export default function MotorWidget({ device, client, onHide }) {
     <Widget
       title={device.name}
       subtitle={`${device.iocName} • ${device.zone || ''}`}
-      icon="⚙"
+      icon="settings"
       status={status}
       onHide={onHide}
       detailContent={detailContent}
@@ -67,7 +68,7 @@ export default function MotorWidget({ device, client, onHide }) {
             ⏹ Stop
           </button>
           <button className="widget-action-btn" onClick={() => client?.put(`${device.pvPrefix}.HOMF`, 1)}>
-            🏠 Home
+            <Icon name="home" /> Home
           </button>
         </div>
       </div>

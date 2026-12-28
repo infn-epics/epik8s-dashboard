@@ -3,6 +3,7 @@ import html2canvas from 'html2canvas';
 import { createBackendWs } from '../../services/backendWs.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useDraggable } from '../../hooks/useDraggable.js';
+import Icon from '../common/Icon.jsx';
 
 // Notification sound — short beep via Web Audio API
 function playNotificationSound() {
@@ -142,14 +143,14 @@ export default function ChatConsole({ detached, onDetach, onClose }) {
     <div ref={panelRef} className={`console-panel chat-console ${detached ? 'console-detached' : ''}`}>
       <div className="console-header" onMouseDown={onHeaderMouseDown}>
         <span className="console-title">
-          💬 Chat
+          <Icon name="chat" /> Chat
           <span className={`console-conn ${connected ? 'on' : 'off'}`} />
         </span>
         <div className="console-actions">
           {!detached && (
             <button className="console-btn" onClick={onDetach} title="Pop out">⧉</button>
           )}
-          <button className="console-btn" onClick={onClose} title="Close">✕</button>
+          <button className="console-btn" onClick={onClose} title="Close"><Icon name="close" /></button>
         </div>
       </div>
 
@@ -161,7 +162,7 @@ export default function ChatConsole({ detached, onDetach, onClose }) {
           <div key={i} className={`chat-msg ${m.broadcast ? 'chat-broadcast' : ''}`}>
             <span className="chat-time">{new Date(m.ts).toLocaleTimeString()}</span>
             <span className="chat-user">{m.user}</span>
-            {m.broadcast && <span className="chat-badge-broadcast">📢</span>}
+            {m.broadcast && <span className="chat-badge-broadcast"><Icon name="megaphone" /></span>}
             <span className="chat-text">{m.text}</span>
             {m.attachments?.length > 0 && (
               <div className="chat-attachments">
@@ -172,7 +173,7 @@ export default function ChatConsole({ detached, onDetach, onClose }) {
                     </a>
                   ) : (
                     <a key={j} href={a.dataUrl} download={a.name} className="chat-attach-file">
-                      📄 {a.name}
+                      <Icon name="file" /> {a.name}
                     </a>
                   )
                 )}
@@ -190,9 +191,9 @@ export default function ChatConsole({ detached, onDetach, onClose }) {
               {isImage(a.name) ? (
                 <img src={a.dataUrl} alt={a.name} className="chat-attach-thumb" />
               ) : (
-                <span className="chat-attach-name">📄 {a.name}</span>
+                <span className="chat-attach-name"><Icon name="file" /> {a.name}</span>
               )}
-              <button className="chat-attach-remove" onClick={() => removeAttachment(i)} title="Remove">✕</button>
+              <button className="chat-attach-remove" onClick={() => removeAttachment(i)} title="Remove"><Icon name="close" /></button>
             </span>
           ))}
         </div>
@@ -205,7 +206,7 @@ export default function ChatConsole({ detached, onDetach, onClose }) {
             checked={isBroadcast}
             onChange={e => setIsBroadcast(e.target.checked)}
           />
-          📢
+          <Icon name="megaphone" />
         </label>
         <button
           className="console-btn chat-action-btn"
@@ -213,7 +214,7 @@ export default function ChatConsole({ detached, onDetach, onClose }) {
           title="Attach file (max 2 MB)"
           disabled={attachments.length >= MAX_ATTACHMENTS}
         >
-          📎
+          <Icon name="attach" />
         </button>
         <input
           ref={fileRef}
@@ -228,7 +229,7 @@ export default function ChatConsole({ detached, onDetach, onClose }) {
           title="Screenshot (hides console)"
           disabled={snapping}
         >
-          {snapping ? '⏳' : '📸'}
+          {snapping ? '⏳' : <Icon name="snapshot" />}
         </button>
         <input
           className="console-input"

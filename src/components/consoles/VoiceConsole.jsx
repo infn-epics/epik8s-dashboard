@@ -9,6 +9,7 @@ import { useWakeWord } from '../../hooks/useWakeWord.js';
 import { buildChatFeed } from '../../voice/events.js';
 import { VoiceOrb, TextPrompt, VoiceModelSelect, ConfirmationBanner, DebugPhasePanel, visualPhaseToLabel } from './voiceConsoleUI.jsx';
 import { ChatFeed } from './voiceContentUI.jsx';
+import Icon from '../common/Icon.jsx';
 
 // Shared with ArgusView.jsx by design - a preference toggled on one voice
 // surface should reflect on the other too, same spirit as this repo's
@@ -79,7 +80,7 @@ export default function VoiceConsole({ detached, onDetach, onClose }) {
     <div ref={panelRef} className={`console-panel voice-console ${detached ? 'console-detached' : ''}`}>
       <div className="console-header" onMouseDown={onHeaderMouseDown}>
         <span className="console-title">
-          🎙 Voice Assistant
+          <Icon name="mic" /> Voice Assistant
           <span className={`console-conn ${connected ? 'on' : 'off'}`} />
         </span>
         <div className="console-actions">
@@ -92,13 +93,13 @@ export default function VoiceConsole({ detached, onDetach, onClose }) {
               onClick={() => setHandsFreeOn((v) => !v)}
               title="Ascolto continuo (wake word)"
             >
-              🎧
+              <Icon name="headphones" />
             </button>
           )}
           {!detached && (
             <button className="console-btn" onClick={onDetach} title="Pop out">⧉</button>
           )}
-          <button className="console-btn" onClick={onClose} title="Close">✕</button>
+          <button className="console-btn" onClick={onClose} title="Close"><Icon name="close" /></button>
         </div>
       </div>
 

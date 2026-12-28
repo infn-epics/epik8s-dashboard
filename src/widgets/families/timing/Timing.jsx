@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { usePv } from '../../../hooks/usePv.js';
 import { PvDisplay, PvInput } from '../../../components/common/PvControls.jsx';
 import { formatPvValue, getPvText } from '../../../components/common/PvControls.jsx';
+import Icon from '../../../components/common/Icon.jsx';
 
 /**
  * TimingWidget — MRF Timing system (EVG + EVR) control panel.
@@ -262,7 +263,7 @@ function DGRowDetail({ idx, evrPrefix, client, precision, numberFormat, showUnit
       <td><PvInput client={client} pvName={`${evrPrefix}:DlyGen${idx}Delay-SP`} step={0.01} /></td>
       <td><PvInput client={client} pvName={`${evrPrefix}:DlyGen${idx}Width-SP`} step={1} /></td>
       <td>{polarity?.value ?? '—'}</td>
-      <td>{enabled?.value != null ? (enabled.value ? '✓' : '—') : '—'}</td>
+      <td>{enabled?.value != null ? (enabled.value ? <Icon name="check" /> : '—') : '—'}</td>
       <td><PvDisplay client={client} pvName={`${evrPrefix}:DlyGen${idx}EvtTrig0-SP`} precision={0} format={numberFormat} showUnit={showUnits} /></td>
     </tr>
   );

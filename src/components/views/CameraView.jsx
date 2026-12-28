@@ -14,12 +14,15 @@ import {
   saveCurrentCameraConfig,
   listCameraConfigPresets,
 } from '../../services/cameraConfigStorage.js';
+import { useDialogs } from '../ui/Dialogs.jsx';
+import Icon from '../common/Icon.jsx';
 
 /**
  * CameraView - NxM grid of camera streams (original camera array functionality).
  * Renders a simple CSS grid (not react-grid-layout) for the fixed NxM layout.
  */
 export default function CameraView() {
+  const { confirm, prompt } = useDialogs();
   const { cameras, pvwsClient, gitConfig, refreshConfig } = useApp();
   const { token } = useAuth();
   const { gitStorage, canSync, canWrite } = useGitStorage();
@@ -169,14 +172,14 @@ export default function CameraView() {
 
       const check = await gitStorage.checkCameraConfigConflict(name, configRefs[name]);
       if (check.conflict) {
-        const overwrite = window.confirm(`Remote camera config "${name}" changed. Overwrite it with the current one?`);
+        const overwrite = await confirm({ title: `Overwrite “${name}” in Git?`, message: 'Someone saved another version since you last loaded it.', action: 'Overwrite', danger: true });
         if (!overwrite) {
           setConfigStatus('Git save cancelled');
           return;
         }
       }
 
-      const message = window.prompt('Commit message:', `Update camera config: ${name}`);
+      const message = await prompt({ title: 'Save to Git', label: 'Commit message', value: `Update camera config: ${name}`, action: 'Save' });
       if (!message) {
         setConfigStatus('Git save cancelled');
         return;
@@ -295,7 +298,7 @@ export default function CameraView() {
             </button>
           </div>
           <button className="toolbar-btn" onClick={() => setSettingsOpen((o) => !o)}>
-            ⚙ Cameras {rows}×{cols}
+            <Icon name="settings" /> Cameras {rows}×{cols}
           </button>
           <button
             className="toolbar-btn"
@@ -337,7 +340,7 @@ export default function CameraView() {
                   <option value="">Select configuration…</option>
                   {savedConfigs.map((cfg) => (
                     <option key={cfg.id} value={cfg.id}>
-                      {cfg.source === 'git' ? `🌐 ${cfg.name}` : `💾 ${cfg.name}`}
+                      {cfg.name}{cfg.source === 'git' ? ' (Git)' : ' (this browser)'}
                     </option>
                   ))}
                 </select>

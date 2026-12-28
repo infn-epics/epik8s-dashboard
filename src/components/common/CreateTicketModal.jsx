@@ -14,6 +14,7 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { createIssue, buildIssueBody, uploadAttachments, ISSUE_LABELS } from '../../services/ticketApi.js';
+import Icon from './Icon.jsx';
 
 export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, initialSnapshot }) {
   const { token, user, repoInfo, isAuthenticated } = useAuth();
@@ -108,7 +109,7 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
         const uploaded = await uploadAttachments(repoInfo, token, attachments);
         const attachmentSection = [
           '',
-          '### 📎 Attachments',
+          '### Attachments',
           ...uploaded.map(u => u.markdown),
         ].join('\n');
         body += attachmentSection;
@@ -144,11 +145,11 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
         {preview ? (
           <img src={preview} alt={file.name} className="ticket-attachment-thumb" />
         ) : (
-          <div className="ticket-attachment-icon">📄</div>
+          <div className="ticket-attachment-icon"><Icon name="file" /></div>
         )}
         <span className="ticket-attachment-name" title={file.name}>{file.name}</span>
         <span className="ticket-attachment-size">{(file.size / 1024).toFixed(0)} KB</span>
-        <button className="ticket-attachment-remove" onClick={() => removeAttachment(idx)} title="Remove">✕</button>
+        <button className="ticket-attachment-remove" onClick={() => removeAttachment(idx)} title="Remove"><Icon name="close" /></button>
       </div>
     );
   };
@@ -158,12 +159,12 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
       <div className="widget-modal-overlay" onClick={onClose}>
         <div className="widget-modal ticket-modal" onClick={e => e.stopPropagation()}>
           <div className="widget-modal-header">
-            <span className="widget-title">🎫 Create Ticket</span>
-            <button className="widget-btn" onClick={onClose}>✕</button>
+            <span className="widget-title"><Icon name="ticket" /> Create Ticket</span>
+            <button aria-label="Close" className="widget-btn" onClick={onClose}><Icon name="close" /></button>
           </div>
           <div className="widget-modal-body">
             <div className="ticket-auth-required">
-              <p>🔑 Authentication required to create tickets.</p>
+              <p><Icon name="key" /> Authentication required to create tickets.</p>
               <p>Please provide a PAT in Settings → Authentication.</p>
             </div>
           </div>
@@ -177,8 +178,8 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
       <div className="widget-modal-overlay" onClick={onClose}>
         <div className="widget-modal ticket-modal" onClick={e => e.stopPropagation()}>
           <div className="widget-modal-header">
-            <span className="widget-title">🎫 Create Ticket</span>
-            <button className="widget-btn" onClick={onClose}>✕</button>
+            <span className="widget-title"><Icon name="ticket" /> Create Ticket</span>
+            <button aria-label="Close" className="widget-btn" onClick={onClose}><Icon name="close" /></button>
           </div>
           <div className="widget-modal-body">
             <div className="ticket-auth-required">
@@ -195,14 +196,14 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
       <div className="widget-modal ticket-modal ticket-modal--wide" onClick={e => e.stopPropagation()}>
         <div className="widget-modal-header">
           <span className="widget-title">
-            🎫 Create Ticket — {repoInfo.platform === 'github' ? '🐙' : '🦊'} {repoInfo.projectPath}
+            <Icon name="ticket" /> Create Ticket — {repoInfo.platform === 'github' ? <Icon name="git" /> : <Icon name="git" />} {repoInfo.projectPath}
           </span>
-          <button className="widget-btn" onClick={onClose}>✕</button>
+          <button aria-label="Close" className="widget-btn" onClick={onClose}><Icon name="close" /></button>
         </div>
         <div className="widget-modal-body">
           {result ? (
             <div className="ticket-success">
-              <div className="ticket-success-icon">✓</div>
+              <div className="ticket-success-icon"><Icon name="check" /></div>
               <h4>Ticket Created!</h4>
               <p><strong>#{result.id}</strong> — {result.title}</p>
               <a href={result.url} target="_blank" rel="noopener noreferrer" className="ticket-link">
@@ -244,7 +245,7 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
                 <label className="bl-tpl-field-label">
                   Attachments
                   <button className="ticket-snapshot-btn" onClick={captureSnapshot} title="Capture page snapshot">
-                    📸 Snapshot
+                    <Icon name="snapshot" /> Snapshot
                   </button>
                 </label>
                 <div
@@ -255,7 +256,7 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
                   onDragLeave={handleDragLeave}
                   onClick={() => fileInputRef.current?.click()}
                 >
-                  <span>📎 Drop files here or click to browse</span>
+                  <span><Icon name="attach" /> Drop files here or click to browse</span>
                   <input
                     ref={fileInputRef}
                     type="file"
@@ -277,13 +278,13 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
                   <label className="bl-tpl-field-label">Context (auto-filled)</label>
                   <div className="ticket-context-preview">
                     {deviceInfo && (
-                      <div>📟 <strong>{deviceInfo.name}</strong> — {deviceInfo.family} · {deviceInfo.iocName || 'no IOC'}
+                      <div><Icon name="console" /> <strong>{deviceInfo.name}</strong> — {deviceInfo.family} · {deviceInfo.iocName || 'no IOC'}
                         {deviceInfo.pvPrefix && <span> · PV: {deviceInfo.pvPrefix}</span>}
                         {deviceInfo.zone && <span> · Zone: {deviceInfo.zone}</span>}
                       </div>
                     )}
                     {serviceInfo && (
-                      <div>🔌 <strong>{serviceInfo.name}</strong> — {serviceInfo.type || 'service'}</div>
+                      <div><Icon name="plug" /> <strong>{serviceInfo.name}</strong> — {serviceInfo.type || 'service'}</div>
                     )}
                   </div>
                 </div>
@@ -296,7 +297,7 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
                 <button className="bl-btn bl-btn--sm" onClick={onClose}>Cancel</button>
                 <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleCreate}
                   disabled={!title.trim() || creating}>
-                  {creating ? '⟳ Creating…' : `🎫 Create Ticket${attachments.length ? ` (${attachments.length} files)` : ''}`}
+                  {creating ? 'Creating…' : `Create Ticket${attachments.length ? ` (${attachments.length} files)` : ''}`}
                 </button>
               </div>
             </>

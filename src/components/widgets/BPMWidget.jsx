@@ -18,7 +18,7 @@ export default function BPMWidget({ device, client, onHide }) {
     <Widget
       title={device.name}
       subtitle={`${device.iocName} • ${device.zone || ''}`}
-      icon="📊"
+      icon="chart"
       status="ok"
       onHide={onHide}
       detailContent={detailContent}

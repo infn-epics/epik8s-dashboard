@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import CameraControls from './CameraControls';
 import { useCameraPvs } from '../hooks/usePv';
+import Icon from './common/Icon.jsx';
 
 export default function CameraTile({ cameras, client, initialCamera }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -67,7 +68,7 @@ export default function CameraTile({ cameras, client, initialCamera }) {
           onClick={toggleStream}
           title={streamEnabled ? 'Disable stream' : 'Enable stream'}
         >
-          {streamEnabled ? '🟢' : '🔴'}
+          {streamEnabled ? <Icon name="on" /> : <Icon name="off" />}
         </button>
 
         <button
@@ -75,7 +76,7 @@ export default function CameraTile({ cameras, client, initialCamera }) {
           onClick={() => setControlsOpen((o) => !o)}
           title={controlsOpen ? 'Hide controls' : 'Show controls'}
         >
-          ⚙
+          <Icon name="settings" />
         </button>
       </div>
 
@@ -85,7 +86,7 @@ export default function CameraTile({ cameras, client, initialCamera }) {
           {streamEnabled ? (
             hasError ? (
               <div className="stream-error">
-                <span>⚠ Stream unavailable</span>
+                <span><Icon name="warning" /> Stream unavailable</span>
                 <button onClick={() => { setHasError(false); setSwitching(false); }}>Retry</button>
               </div>
             ) : (

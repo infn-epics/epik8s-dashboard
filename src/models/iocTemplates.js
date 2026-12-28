@@ -124,7 +124,7 @@ const CONNECTION_FIELDS = [
 export const IOC_TEMPLATES = {
   motor: {
     label: 'Motor',
-    icon: '⚙',
+    icon: 'settings',
     category: 'motion',
     template: 'motor',
     devtypes: MOTOR_DEVTYPES,
@@ -145,7 +145,7 @@ export const IOC_TEMPLATES = {
 
   adcamera: {
     label: 'Area Detector Camera',
-    icon: '📷',
+    icon: 'camera',
     category: 'daq',
     template: 'adcamera',
     devtypes: CAMERA_DEVTYPES,
@@ -166,7 +166,7 @@ export const IOC_TEMPLATES = {
 
   ps: {
     label: 'Power Supply',
-    icon: '⚡',
+    icon: 'zap',
     category: 'ps',
     template: 'ps',
     devtypes: PS_DEVTYPES,
@@ -187,7 +187,7 @@ export const IOC_TEMPLATES = {
 
   vac: {
     label: 'Vacuum',
-    icon: '💨',
+    icon: 'vacuum',
     category: 'vac',
     template: 'vac',
     devtypes: VAC_DEVTYPES,
@@ -208,7 +208,7 @@ export const IOC_TEMPLATES = {
 
   cooling: {
     label: 'Cooling / Chiller',
-    icon: '❄',
+    icon: 'cooling',
     category: 'cooling',
     template: 'cooling',
     devtypes: ['smc', 'polyscience'],
@@ -229,7 +229,7 @@ export const IOC_TEMPLATES = {
 
   modulator: {
     label: 'Modulator',
-    icon: '📡',
+    icon: 'signal',
     category: 'modulator',
     template: 'modulator',
     devtypes: ['ppt', 'scandinova-scandicat-mod'],
@@ -250,7 +250,7 @@ export const IOC_TEMPLATES = {
 
   io: {
     label: 'I/O Controller',
-    icon: '🔌',
+    icon: 'plug',
     category: 'io',
     template: 'io',
     devtypes: IO_DEVTYPES,
@@ -271,7 +271,7 @@ export const IOC_TEMPLATES = {
 
   tektronix: {
     label: 'Tektronix DAQ',
-    icon: '📊',
+    icon: 'chart',
     category: 'daq',
     template: 'tektronix',
     devtypes: ['tektronix'],
@@ -292,7 +292,7 @@ export const IOC_TEMPLATES = {
 
   synch: {
     label: 'Synchronization',
-    icon: '🔄',
+    icon: 'refresh',
     category: 'synch',
     template: 'synch',
     devtypes: ['menlo'],
@@ -313,7 +313,7 @@ export const IOC_TEMPLATES = {
 
   mps: {
     label: 'Machine Protection',
-    icon: '🛡',
+    icon: 'shield',
     category: 'mps',
     template: 'mps',
     devtypes: ['ssrip-mps'],

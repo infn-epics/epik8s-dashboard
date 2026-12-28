@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { usePv } from '../../../hooks/usePv.js';
 import { PvDisplay, PvInput, getPvText } from '../../../components/common/PvControls.jsx';
+import Icon from '../../../components/common/Icon.jsx';
 
 function resolveEnumChoices(pvMsg) {
   if (!pvMsg) return [];
@@ -201,7 +202,7 @@ function MotorEssential({ pvPrefix, client, precision, numberFormat, showUnits, 
 
       {/* Action buttons */}
       <div className="motor-essential-actions">
-        <button className="widget-action-btn" onClick={() => put('.HOMF', 1)} title="Home Forward">🏠 Home</button>
+        <button className="widget-action-btn" onClick={() => put('.HOMF', 1)} title="Home Forward"><Icon name="home" /> Home</button>
         <button className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</button>
       </div>
 
@@ -316,8 +317,8 @@ function DriveTab({ pvPrefix, client, precision, numberFormat, showUnits, put, p
         <div className="motor-buttons">
           <button className="widget-action-btn" onClick={() => put('.JOGR', 1)}>◀ JogR</button>
           <button className="widget-action-btn" onClick={() => put('.JOGF', 1)}>JogF ▶</button>
-          <button className="widget-action-btn" onClick={() => put('.HOMR', 1)}>🏠 HomR</button>
-          <button className="widget-action-btn" onClick={() => put('.HOMF', 1)}>HomF 🏠</button>
+          <button className="widget-action-btn" onClick={() => put('.HOMR', 1)}><Icon name="home" /> HomR</button>
+          <button className="widget-action-btn" onClick={() => put('.HOMF', 1)}>HomF <Icon name="home" /></button>
           <button className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</button>
         </div>
       </div>

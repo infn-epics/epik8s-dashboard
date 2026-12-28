@@ -11,6 +11,7 @@ import {
   useMagnets, fmt,
 } from './MagnetParts.jsx';
 import SaveAndRestoreBrowser from './SaveAndRestoreBrowser.jsx';
+import { useDialogs } from '../../ui/Dialogs.jsx';
 
 const toNumber = (text) => (text.trim() === '' ? NaN : Number(text));
 
@@ -23,6 +24,7 @@ const toNumber = (text) => (text.trim() === '' ? NaN : Number(text));
  * Retry or tolerance (fixed at 0.5 A), one Apply that pushes every row of the file.
  */
 export default function MagnetRestoreView({ simple = false }) {
+  const { confirm } = useDialogs();
   const { pvwsClient } = useApp();
   const magnets = useMagnets();
 
@@ -113,7 +115,7 @@ export default function MagnetRestoreView({ simple = false }) {
       setMessage({ tone: 'warn', text: 'No power supply selected: load a file and check at least one row.' });
       return;
     }
-    if (!retry && !window.confirm(`${simple ? 'Apply' : 'Restore'} ${devices.length} power supplies?`)) return;
+    if (!retry && !await confirm({ title: `${simple ? 'Apply' : 'Restore'} ${devices.length} power supplies?`, action: simple ? 'Apply' : 'Restore', danger: true })) return;
 
     setMessage(null);
     setBusy('Setting states...');

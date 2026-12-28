@@ -5,6 +5,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { parseGitUrl, getFile, commitFile } from '../../services/gitApi.js';
 import { IOC_TEMPLATES, getTemplateKeys, resolveTemplate } from '../../models/iocTemplates.js';
 import { iocsToList, iocsToMap, replaceIoc, insertIocAfter, uniqueCopyName } from '../../models/iocs.js';
+import { useDialogs } from '../ui/Dialogs.jsx';
+import Icon from '../common/Icon.jsx';
 
 /**
  * BeamlineEditor — edit IOCs and services from the values.yaml,
@@ -13,6 +15,7 @@ import { iocsToList, iocsToMap, replaceIoc, insertIocAfter, uniqueCopyName } fro
  * Uses the PAT token from AuthContext for all git operations.
  */
 export default function BeamlineEditor() {
+  const { toast } = useDialogs();
   const { config } = useApp();
   const { token, isAuthenticated, user, hasRole, provider } = useAuth();
 
@@ -138,9 +141,9 @@ export default function BeamlineEditor() {
     const newKey = newData.name;
     const cfg = cloneWithIocMap();
     const map = cfg.epicsConfiguration.iocs;
-    if (!newKey) { alert('IOC name is required'); return; }
+    if (!newKey) { toast('An IOC needs a name', 'warning'); return; }
     if (newKey !== key && Object.hasOwn(map, newKey)) {
-      alert(`IOC "${newKey}" already exists`);
+      toast(`There is already an IOC “${newKey}”`, 'warning');
       return;
     }
     cfg.epicsConfiguration.iocs = replaceIoc(map, key, newKey, newData);
@@ -156,9 +159,9 @@ export default function BeamlineEditor() {
 
   const addIoc = (newIoc) => {
     const cfg = cloneWithIocMap();
-    if (!newIoc.name) { alert('IOC name is required'); return; }
+    if (!newIoc.name) { toast('An IOC needs a name', 'warning'); return; }
     if (Object.hasOwn(cfg.epicsConfiguration.iocs, newIoc.name)) {
-      alert(`IOC "${newIoc.name}" already exists`);
+      toast(`There is already an IOC “${newIoc.name}”`, 'warning');
       return;
     }
     cfg.epicsConfiguration.iocs[newIoc.name] = newIoc;
@@ -238,10 +241,10 @@ export default function BeamlineEditor() {
     <div className="bl-editor">
       {/* Header */}
       <div className="bl-editor-header">
-        <h3 className="bl-editor-title">📝 Beamline Configuration Editor</h3>
+        <h3 className="bl-editor-title"><Icon name="note" /> Beamline Configuration Editor</h3>
         {repoInfo && (
           <span className="bl-editor-repo">
-            {repoInfo.platform === 'gitlab' ? '🦊' : '🐙'} {repoInfo.projectPath} ({branch})
+            {repoInfo.platform === 'gitlab' ? <Icon name="git" /> : <Icon name="git" />} {repoInfo.projectPath} ({branch})
           </span>
         )}
       </div>
@@ -254,11 +257,11 @@ export default function BeamlineEditor() {
       ) : isAuthenticated ? (
         <div className="bl-editor-pat-bar">
           <span className="bl-editor-auth-status">
-            ✓ Authenticated as <strong>{user?.name}</strong> ({provider === 'github' ? '🐙' : '🦊'} @{user?.login})
+            <Icon name="check" /> Authenticated as <strong>{user?.name}</strong> ({provider === 'github' ? <Icon name="git" /> : <Icon name="git" />} @{user?.login})
           </span>
           {!parsedConfig && (
             <button className="bl-btn bl-btn--primary bl-btn--sm" onClick={fetchYaml} disabled={fetching}>
-              {fetching ? '⟳ Loading…' : '🔄 Fetch'}
+              {fetching ? '⟳ Loading…' : <><Icon name="refresh" /> Fetch</>}
             </button>
           )}
           {fetchError && <span className="bl-editor-error">{fetchError}</span>}
@@ -266,7 +269,7 @@ export default function BeamlineEditor() {
       ) : (
         <div className="bl-editor-pat-bar">
           <span className="bl-editor-hint">
-            🔑 Please login with a PAT in <a href="#/settings">Settings → Authentication</a> to edit
+            <Icon name="key" /> Please login with a PAT in <a href="#/settings">Settings → Authentication</a> to edit
           </span>
         </div>
       )}
@@ -281,10 +284,10 @@ export default function BeamlineEditor() {
           <div className="bl-editor-toolbar">
             <div className="toolbar-toggle-group">
               <button className={`toolbar-btn ${viewMode === 'visual' ? 'active' : ''}`} onClick={() => setViewMode('visual')}>
-                📋 Visual
+                <Icon name="list" /> Visual
               </button>
               <button className={`toolbar-btn ${viewMode === 'yaml' ? 'active' : ''}`} onClick={() => setViewMode('yaml')}>
-                📄 YAML
+                <Icon name="file" /> YAML
               </button>
             </div>
             <div className="bl-editor-toolbar-actions">
@@ -294,7 +297,7 @@ export default function BeamlineEditor() {
                 onClick={() => { setCommitMsg(''); setCommitResult(null); setShowCommit(true); }}
                 disabled={!dirty || validationErrors.length > 0}
               >
-                💾 Commit &amp; Push
+                <Icon name="save" /> Commit &amp; Push
               </button>
             </div>
           </div>
@@ -303,7 +306,7 @@ export default function BeamlineEditor() {
           {commitResult && (
             <div className={`bl-editor-flash ${commitResult.success ? 'bl-editor-flash--ok' : 'bl-editor-flash--err'}`}>
               {commitResult.message}
-              <button className="bl-btn bl-btn--sm" onClick={() => setCommitResult(null)}>✕</button>
+              <button aria-label="Close" className="bl-btn bl-btn--sm" onClick={() => setCommitResult(null)}><Icon name="close" /></button>
             </div>
           )}
 
@@ -315,7 +318,7 @@ export default function BeamlineEditor() {
                 {/* Services — compact inline chips */}
                 <section className="bl-section">
                   <div className="bl-section-header">
-                    <h4 className="bl-section-title">🔌 Services ({Object.keys(services).length})</h4>
+                    <h4 className="bl-section-title"><Icon name="plug" /> Services ({Object.keys(services).length})</h4>
                   </div>
                   {editingItem?.section === 'service' ? (
                     <ServiceRow
@@ -347,7 +350,7 @@ export default function BeamlineEditor() {
                 {/* IOCs — hierarchical tree grouped by template → devtype → zone */}
                 <section className="bl-section">
                   <div className="bl-section-header">
-                    <h4 className="bl-section-title">⚙ IOCs ({iocs.length})</h4>
+                    <h4 className="bl-section-title"><Icon name="settings" /> IOCs ({iocs.length})</h4>
                   </div>
                   {editingItem?.section === 'ioc' ? (
                     <IocRow
@@ -404,12 +407,12 @@ export default function BeamlineEditor() {
         <div className="widget-modal-overlay" onClick={() => setShowCommit(false)}>
           <div className="widget-modal bl-commit-dialog" onClick={(e) => e.stopPropagation()}>
             <div className="widget-modal-header">
-              <span className="widget-title">💾 Commit &amp; Push</span>
-              <button className="widget-btn" onClick={() => setShowCommit(false)}>✕</button>
+              <span className="widget-title"><Icon name="save" /> Commit &amp; Push</span>
+              <button aria-label="Close" className="widget-btn" onClick={() => setShowCommit(false)}><Icon name="close" /></button>
             </div>
             <div className="widget-modal-body">
               <div className="bl-commit-info">
-                <span>{repoInfo.platform === 'gitlab' ? '🦊' : '🐙'} {repoInfo.projectPath}</span>
+                <span>{repoInfo.platform === 'gitlab' ? <Icon name="git" /> : <Icon name="git" />} {repoInfo.projectPath}</span>
                 <span>Branch: <strong>{branch}</strong></span>
                 <span>File: <code>{valuesPath}</code></span>
               </div>
@@ -431,7 +434,7 @@ export default function BeamlineEditor() {
                   onClick={handleCommit}
                   disabled={committing}
                 >
-                  {committing ? '⟳ Pushing…' : '🚀 Commit & Push'}
+                  {committing ? '⟳ Pushing…' : <><Icon name="deploy" /> Commit & Push</>}
                 </button>
               </div>
             </div>
@@ -448,13 +451,13 @@ function ValidationBar({ errors, dirty }) {
   if (errors.length === 0) {
     return (
       <div className="bl-validation bl-validation--ok">
-        ✅ YAML is valid{dirty ? ' (unsaved changes)' : ''}
+        <Icon name="success" /> YAML is valid{dirty ? ' (unsaved changes)' : ''}
       </div>
     );
   }
   return (
     <div className="bl-validation bl-validation--err">
-      <strong>⚠ {errors.length} validation error(s):</strong>
+      <strong><Icon name="warning" /> {errors.length} validation error(s):</strong>
       <ul className="bl-validation-list">
         {errors.map((e, i) => <li key={i}>{e}</li>)}
       </ul>
@@ -465,6 +468,7 @@ function ValidationBar({ errors, dirty }) {
 // ─── IOC Row ────────────────────────────────────────────────────────────
 
 function IocRow({ data, index, defaults, isEditing, onEdit, onSave, onCancel, onRemove }) {
+  const { confirm } = useDialogs();
   const devCount = data.devices?.length || 0;
   const template = data.template || '';
   const tplDef = resolveTemplate(data);
@@ -522,11 +526,11 @@ function IocRow({ data, index, defaults, isEditing, onEdit, onSave, onCancel, on
       return (
         <div className="bl-row bl-row--editing">
           <div className="bl-row-edit-header">
-            <span className="bl-row-edit-label">{tplDef.icon} {data.name}</span>
+            <span className="bl-row-edit-label"><Icon name={tplDef.icon} /> {data.name}</span>
             <div className="bl-row-edit-actions">
-              <button className="bl-btn bl-btn--sm" onClick={() => setEditMode('yaml')}>📄 YAML</button>
-              <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleFormSave}>✓ Save</button>
-              <button className="bl-btn bl-btn--sm" onClick={onCancel}>✕ Cancel</button>
+              <button className="bl-btn bl-btn--sm" onClick={() => setEditMode('yaml')}><Icon name="file" /> YAML</button>
+              <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleFormSave}><Icon name="check" /> Save</button>
+              <button className="bl-btn bl-btn--sm" onClick={onCancel}><Icon name="close" /> Cancel</button>
             </div>
           </div>
           <IocFormFields
@@ -548,7 +552,7 @@ function IocRow({ data, index, defaults, isEditing, onEdit, onSave, onCancel, on
         onSave={onSave}
         onCancel={onCancel}
         label={`IOC: ${data.name}`}
-        extraActions={tplDef ? <button className="bl-btn bl-btn--sm" onClick={() => setEditMode('form')}>📋 Form</button> : null}
+        extraActions={tplDef ? <button className="bl-btn bl-btn--sm" onClick={() => setEditMode('form')}><Icon name="list" /> Form</button> : null}
       />
     );
   }
@@ -556,7 +560,7 @@ function IocRow({ data, index, defaults, isEditing, onEdit, onSave, onCancel, on
   return (
     <div className="bl-row">
       <div className="bl-row-main">
-        <span className="bl-row-icon">{tplDef?.icon || '⚙'}</span>
+        <span className="bl-row-icon">{tplDef?.icon || <Icon name="settings" />}</span>
         <span className="bl-row-name">{data.name}</span>
         <span className="bl-row-badge">{template}</span>
         {data.devtype && <span className="bl-row-badge bl-row-badge--dim">{data.devtype}</span>}
@@ -570,10 +574,10 @@ function IocRow({ data, index, defaults, isEditing, onEdit, onSave, onCancel, on
         {devCount > 6 && <span className="bl-device-chip bl-device-chip--more">+{devCount - 6}</span>}
       </div>
       <div className="bl-row-actions">
-        <button className="bl-btn bl-btn--sm" onClick={onEdit} title="Edit">✏️</button>
-        <button className="bl-btn bl-btn--sm bl-btn--danger" onClick={() => {
-          if (confirm(`Remove IOC "${data.name}"?`)) onRemove();
-        }} title="Remove">🗑</button>
+        <button className="bl-btn bl-btn--sm" onClick={onEdit} title="Edit"><Icon name="edit" /></button>
+        <button className="bl-btn bl-btn--sm bl-btn--danger" aria-label={`Remove ${data.name}`} onClick={async () => {
+          if (await confirm({ title: `Remove IOC “${data.name}”?`, action: 'Remove', danger: true })) onRemove();
+        }} title="Remove"><Icon name="delete" /></button>
       </div>
     </div>
   );
@@ -582,14 +586,15 @@ function IocRow({ data, index, defaults, isEditing, onEdit, onSave, onCancel, on
 // ─── Service Chip (compact) ─────────────────────────────────────────────
 
 function ServiceChip({ name, data, onEdit, onRemove }) {
+  const { confirm } = useDialogs();
   return (
     <div className="bl-chip" title={data.asset || name}>
-      <span className="bl-chip-icon">🔌</span>
+      <span className="bl-chip-icon"><Icon name="plug" /></span>
       <span className="bl-chip-name">{name}</span>
       {data.enable_ingress && <span className="bl-chip-tag">ingress</span>}
       {data.autosync && <span className="bl-chip-tag bl-chip-tag--sync">sync</span>}
-      <button className="bl-chip-action" onClick={onEdit} title="Edit">✏️</button>
-      <button className="bl-chip-action bl-chip-action--danger" onClick={() => { if (confirm(`Remove "${name}"?`)) onRemove(); }} title="Remove">✕</button>
+      <button className="bl-chip-action" onClick={onEdit} title="Edit"><Icon name="edit" /></button>
+      <button className="bl-chip-action bl-chip-action--danger" onClick={async () => { if (await confirm({ title: `Remove “${name}”?`, action: 'Remove', danger: true })) onRemove(); }} title="Remove" aria-label={`Remove ${name}`}><Icon name="close" /></button>
     </div>
   );
 }
@@ -626,7 +631,7 @@ function IocTree({ iocs, onEdit, onClone, onRemove }) {
     <div className="bl-tree">
       {Object.entries(tree).map(([tpl, devtypes]) => {
         const tplDef = IOC_TEMPLATES[tpl];
-        const icon = tplDef?.icon || '📦';
+        const icon = tplDef?.icon || 'package';
         const tplKey = `tpl:${tpl}`;
         const tplCount = Object.values(devtypes).reduce((s, arr) => s + arr.length, 0);
         const isTplCollapsed = collapsed[tplKey];
@@ -634,7 +639,7 @@ function IocTree({ iocs, onEdit, onClone, onRemove }) {
           <div key={tpl} className="bl-tree-group">
             <div className="bl-tree-header" onClick={() => toggle(tplKey)}>
               <span className="bl-tree-toggle">{isTplCollapsed ? '▸' : '▾'}</span>
-              <span className="bl-tree-icon">{icon}</span>
+              <span className="bl-tree-icon"><Icon name={icon} /></span>
               <span className="bl-tree-label">{tplDef?.label || tpl}</span>
               <span className="bl-tree-count">{tplCount}</span>
             </div>
@@ -667,6 +672,7 @@ function IocTree({ iocs, onEdit, onClone, onRemove }) {
 // ─── IOC Chip (compact) ─────────────────────────────────────────────────
 
 function IocChip({ data, onEdit, onClone, onRemove }) {
+  const { confirm } = useDialogs();
   const tplDef = resolveTemplate(data);
   const devCount = data.devices?.length || 0;
   const zones = Array.isArray(data.zones) ? data.zones : (data.zones ? [data.zones] : []);
@@ -676,9 +682,9 @@ function IocChip({ data, onEdit, onClone, onRemove }) {
       <span className="bl-ioc-chip-name">{data.name}</span>
       <span className="bl-ioc-chip-devs">{devCount}d</span>
       {zones.map((z) => <span key={z} className="bl-chip-tag bl-chip-tag--zone">{z}</span>)}
-      <button className="bl-chip-action" onClick={onEdit} title="Edit">✏️</button>
-      <button className="bl-chip-action" onClick={onClone} title="Clone">📋</button>
-      <button className="bl-chip-action bl-chip-action--danger" onClick={() => { if (confirm(`Remove IOC "${data.name}"?`)) onRemove(); }} title="Remove">✕</button>
+      <button className="bl-chip-action" onClick={onEdit} title="Edit"><Icon name="edit" /></button>
+      <button className="bl-chip-action" onClick={onClone} title="Clone"><Icon name="list" /></button>
+      <button className="bl-chip-action bl-chip-action--danger" onClick={async () => { if (await confirm({ title: `Remove IOC “${data.name}”?`, action: 'Remove', danger: true })) onRemove(); }} title="Remove" aria-label={`Remove ${data.name}`}><Icon name="close" /></button>
     </div>
   );
 }
@@ -801,7 +807,7 @@ function IocFormFields({ tplDef, formData, setFormData, devices, setDevices, bea
                 <TemplateField key={f.key} def={f} value={dev[f.key]} onChange={(v) => updateDevice(idx, f.key, v)} compact />
               ))}
             </div>
-            <button className="bl-btn bl-btn--sm bl-btn--danger" onClick={() => removeDevice(idx)} title="Remove device">✕</button>
+            <button className="bl-btn bl-btn--sm bl-btn--danger" onClick={() => removeDevice(idx)} title="Remove device"><Icon name="close" /></button>
           </div>
         ))}
       </div>
@@ -940,8 +946,8 @@ function ItemYamlEditor({ initialData, onSave, onCancel, label, extraActions }) 
         <span className="bl-row-edit-label">{label}</span>
         <div className="bl-row-edit-actions">
           {extraActions}
-          <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleSave}>✓ Save</button>
-          <button className="bl-btn bl-btn--sm" onClick={onCancel}>✕ Cancel</button>
+          <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleSave}><Icon name="check" /> Save</button>
+          <button className="bl-btn bl-btn--sm" onClick={onCancel}><Icon name="close" /> Cancel</button>
         </div>
       </div>
       {error && <div className="bl-editor-error">{error}</div>}
@@ -1056,9 +1062,9 @@ function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
           <span className="bl-row-edit-label">Add IOC — Select Template</span>
           <div className="bl-row-edit-actions">
             <button className="bl-btn bl-btn--sm" onClick={() => { setStep('yaml'); setYamlText('name: "my-ioc"\ntemplate: "motor"\ndevices: []'); }}>
-              📄 Raw YAML
+              <Icon name="file" /> Raw YAML
             </button>
-            <button className="bl-btn bl-btn--sm" onClick={onCancel}>✕ Cancel</button>
+            <button className="bl-btn bl-btn--sm" onClick={onCancel}><Icon name="close" /> Cancel</button>
           </div>
         </div>
         <div className="bl-tpl-grid">
@@ -1066,7 +1072,7 @@ function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
             const t = IOC_TEMPLATES[key];
             return (
               <button key={key} className="bl-tpl-card" onClick={() => selectTemplate(key)}>
-                <span className="bl-tpl-card-icon">{t.icon}</span>
+                <span className="bl-tpl-card-icon"><Icon name={t.icon} /></span>
                 <span className="bl-tpl-card-label">{t.label}</span>
                 <span className="bl-tpl-card-help">{t.devtypes.length} type(s)</span>
               </button>
@@ -1084,10 +1090,10 @@ function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
         <div className="bl-row-edit-header">
           <span className="bl-row-edit-label">Add IOC — YAML</span>
           <div className="bl-row-edit-actions">
-            {selectedTpl && <button className="bl-btn bl-btn--sm" onClick={() => setStep('configure')}>📋 Form</button>}
+            {selectedTpl && <button className="bl-btn bl-btn--sm" onClick={() => setStep('configure')}><Icon name="list" /> Form</button>}
             <button className="bl-btn bl-btn--sm" onClick={() => setStep('select')}>← Templates</button>
-            <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleYamlSave}>✓ Add</button>
-            <button className="bl-btn bl-btn--sm" onClick={onCancel}>✕ Cancel</button>
+            <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleYamlSave}><Icon name="check" /> Add</button>
+            <button className="bl-btn bl-btn--sm" onClick={onCancel}><Icon name="close" /> Cancel</button>
           </div>
         </div>
         {error && <div className="bl-editor-error">{error}</div>}
@@ -1105,12 +1111,12 @@ function AddIocForm({ defaults, beamlinePrefix, onSave, onCancel }) {
   return (
     <div className="bl-row bl-row--editing">
       <div className="bl-row-edit-header">
-        <span className="bl-row-edit-label">{tplDef.icon} Add {tplDef.label} IOC</span>
+        <span className="bl-row-edit-label"><Icon name={tplDef.icon} /> Add {tplDef.label} IOC</span>
         <div className="bl-row-edit-actions">
           <button className="bl-btn bl-btn--sm" onClick={() => setStep('select')}>← Templates</button>
-          <button className="bl-btn bl-btn--sm" onClick={showYamlPreview}>📄 Preview YAML</button>
-          <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleFormSave}>✓ Add</button>
-          <button className="bl-btn bl-btn--sm" onClick={onCancel}>✕ Cancel</button>
+          <button className="bl-btn bl-btn--sm" onClick={showYamlPreview}><Icon name="file" /> Preview YAML</button>
+          <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleFormSave}><Icon name="check" /> Add</button>
+          <button className="bl-btn bl-btn--sm" onClick={onCancel}><Icon name="close" /> Cancel</button>
         </div>
       </div>
       {tplDef.help && <div className="bl-tpl-help">{tplDef.help}</div>}
@@ -1155,10 +1161,10 @@ function AddServiceForm({ onSave, onCancel }) {
         <span className="bl-row-edit-label">Add new Service</span>
         <div className="bl-row-edit-actions">
           <button className="bl-btn bl-btn--sm" onClick={() => setUseYaml((u) => !u)}>
-            {useYaml ? '📋 Form' : '📄 YAML'}
+            {useYaml ? <><Icon name="list" /> Form</> : <><Icon name="file" /> YAML</>}
           </button>
-          <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleSave}>✓ Add</button>
-          <button className="bl-btn bl-btn--sm" onClick={onCancel}>✕ Cancel</button>
+          <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleSave}><Icon name="check" /> Add</button>
+          <button className="bl-btn bl-btn--sm" onClick={onCancel}><Icon name="close" /> Cancel</button>
         </div>
       </div>
       {error && <div className="bl-editor-error">{error}</div>}
@@ -1218,13 +1224,13 @@ function KeyValueEditor({ value, onChange }) {
 // ─── Template Sidebar (vertical bar with IOC + service templates) ───────
 
 const SERVICE_TEMPLATES = [
-  { key: 'pvagateway', label: 'PVA Gateway', icon: '🌐' },
-  { key: 'gateway', label: 'CA Gateway', icon: '🔗' },
-  { key: 'archiver', label: 'Archiver', icon: '💾' },
-  { key: 'pvws', label: 'PVWS', icon: '📡' },
-  { key: 'dbwr', label: 'Display Builder WR', icon: '🖥' },
-  { key: 'alarm', label: 'Alarm Server', icon: '🔔' },
-  { key: 'console', label: 'IOC Console', icon: '📟' },
+  { key: 'pvagateway', label: 'PVA Gateway', icon: 'web' },
+  { key: 'gateway', label: 'CA Gateway', icon: 'link' },
+  { key: 'archiver', label: 'Archiver', icon: 'save' },
+  { key: 'pvws', label: 'PVWS', icon: 'signal' },
+  { key: 'dbwr', label: 'Display Builder WR', icon: 'monitor' },
+  { key: 'alarm', label: 'Alarm Server', icon: 'bell' },
+  { key: 'console', label: 'IOC Console', icon: 'console' },
 ];
 
 function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defaults, beamlinePrefix, onSaveIoc, onSaveService }) {
@@ -1313,10 +1319,10 @@ function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defa
       {/* Tab toggle */}
       <div className="bl-sidebar-tabs">
         <button className={`bl-sidebar-tab ${activeTab === 'ioc' ? 'active' : ''}`} onClick={() => setActiveTab('ioc')}>
-          ⚙ IOCs
+          <Icon name="settings" /> IOCs
         </button>
         <button className={`bl-sidebar-tab ${activeTab === 'service' ? 'active' : ''}`} onClick={() => setActiveTab('service')}>
-          🔌 Services
+          <Icon name="plug" /> Services
         </button>
       </div>
 
@@ -1327,7 +1333,7 @@ function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defa
               const t = IOC_TEMPLATES[key];
               return (
                 <button key={key} className="bl-sidebar-item" onClick={() => selectIocTemplate(key)}>
-                  <span className="bl-sidebar-item-icon">{t.icon}</span>
+                  <span className="bl-sidebar-item-icon"><Icon name={t.icon} /></span>
                   <span className="bl-sidebar-item-label">{t.label}</span>
                   <span className="bl-sidebar-item-count">{t.devtypes.length} type(s)</span>
                 </button>
@@ -1340,7 +1346,7 @@ function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defa
           <div className="bl-sidebar-form">
             <div className="bl-sidebar-form-header">
               <button className="bl-btn bl-btn--sm" onClick={() => setSelectedTpl(null)}>← Back</button>
-              <span>{IOC_TEMPLATES[selectedTpl].icon} {IOC_TEMPLATES[selectedTpl].label}</span>
+              <span><Icon name={IOC_TEMPLATES[selectedTpl].icon} /> {IOC_TEMPLATES[selectedTpl].label}</span>
             </div>
             {error && <div className="bl-editor-error">{error}</div>}
             <IocFormFields
@@ -1353,7 +1359,7 @@ function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defa
             />
             <div className="bl-sidebar-form-actions">
               <button className="bl-btn bl-btn--sm" onClick={() => setSelectedTpl(null)}>Cancel</button>
-              <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleSaveIoc}>✓ Add IOC</button>
+              <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={handleSaveIoc}><Icon name="check" /> Add IOC</button>
             </div>
           </div>
         )}
@@ -1362,7 +1368,7 @@ function TemplateSidebar({ open, onToggle, addingSection, setAddingSection, defa
           <div className="bl-sidebar-list">
             {SERVICE_TEMPLATES.map((svc) => (
               <button key={svc.key} className="bl-sidebar-item" onClick={() => handleAddService(svc.key)}>
-                <span className="bl-sidebar-item-icon">{svc.icon}</span>
+                <span className="bl-sidebar-item-icon"><Icon name={svc.icon} /></span>
                 <span className="bl-sidebar-item-label">{svc.label}</span>
               </button>
             ))}

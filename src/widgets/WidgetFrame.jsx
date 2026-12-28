@@ -7,6 +7,8 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useVoiceHighlight } from '../context/VoiceHighlightContext.jsx';
 import CreateTicketModal from '../components/common/CreateTicketModal.jsx';
 import ChannelInfoDialog from '../components/common/ChannelInfoDialog.jsx';
+import Icon from '../components/common/Icon.jsx';
+import AlarmMark from '../components/common/AlarmMark.jsx';
 
 /**
  * WidgetFrame — container for every widget in the dashboard grid.
@@ -32,9 +34,9 @@ const WidgetFrame = forwardRef(function WidgetFrame(
   const typeDef = getWidgetType(widget.type);
   const title = widget.config?.title || typeDef?.name || widget.type;
   const subtitle = widget.config?.subtitle || '';
-  const icon = typeDef?.icon || '🔧';
+  const icon = typeDef?.icon || 'wrench';
   const frameless = !!widget.config?.frameless && !editMode;
-  const { popout, isOpen: isPoppedOut, open: openPopout } = usePopoutWindow(`${icon} ${title}`);
+  const { popout, isOpen: isPoppedOut, open: openPopout } = usePopoutWindow(title);
 
   const handleContextMenu = useCallback((e) => {
     e.preventDefault();
@@ -145,19 +147,20 @@ const WidgetFrame = forwardRef(function WidgetFrame(
         <div className="widget-header widget-drag-handle">
           <div className="widget-title-area">
             {hasPv && <span className={`widget-led ${ledClass}`} title={isConnected ? `Connected (${connectionPv})` : `Disconnected (${connectionPv})`} />}
-            <span className="widget-icon">{icon}</span>
+            <span className="widget-icon"><Icon name={icon} /></span>
             <span className="widget-title">{title}</span>
+            <AlarmMark severity={severity} />
             {subtitle && <span className="widget-subtitle">{subtitle}</span>}
           </div>
           <div className="widget-actions">
             {isAuthenticated && (
               <button className="widget-btn" onClick={() => setShowTicket(true)} title="Create ticket">
-                🎫
+                <Icon name="ticket" />
               </button>
             )}
             {editMode && onConfigure && (
               <button className="widget-btn" onClick={() => onConfigure(widget)} title="Configure">
-                ⚙
+                <Icon name="settings" />
               </button>
             )}
             <button
@@ -170,7 +173,7 @@ const WidgetFrame = forwardRef(function WidgetFrame(
             <button
               className={`widget-btn ${isPoppedOut ? 'widget-btn--active' : ''}`}
               onClick={openPopout}
-              title="Apri in una nuova finestra"
+              title="Open in a new window"
             >
               ↗
             </button>
@@ -180,7 +183,7 @@ const WidgetFrame = forwardRef(function WidgetFrame(
                 onClick={toggleViewMode}
                 title={currentMode === 'essential' ? 'Switch to Detail' : 'Switch to Essential'}
               >
-                {currentMode === 'essential' ? '◫' : '☰'}
+                {currentMode === 'essential' ? '◫' : <Icon name="menu" />}
               </button>
             ) : (
               <button
@@ -193,7 +196,7 @@ const WidgetFrame = forwardRef(function WidgetFrame(
             )}
             {editMode && onRemove && (
               <button className="widget-btn widget-btn--danger" onClick={() => onRemove(widget.id)} title="Remove">
-                ✕
+                <Icon name="close" />
               </button>
             )}
           </div>
@@ -216,8 +219,8 @@ const WidgetFrame = forwardRef(function WidgetFrame(
         <div className="widget-modal-overlay" onClick={() => setShowDetail(false)}>
           <div className="widget-modal" onClick={(e) => e.stopPropagation()}>
             <div className="widget-modal-header">
-              <span className="widget-title">{icon} {title}</span>
-              <button className="widget-btn" onClick={() => setShowDetail(false)}>✕</button>
+              <span className="widget-title"><Icon name={icon} /> {title}</span>
+              <button aria-label="Close" className="widget-btn" onClick={() => setShowDetail(false)}><Icon name="close" /></button>
             </div>
             <div className="widget-modal-body">
               {Children.map(children, (child) =>
@@ -263,11 +266,11 @@ const WidgetFrame = forwardRef(function WidgetFrame(
               <>
                 <div className="bll-context-menu-sep" />
                 <button className="bll-context-menu-item" onClick={() => { setShowTicket(true); closeContextMenu(); }}>
-                  <span className="bll-context-menu-icon">🎫</span>
+                  <span className="bll-context-menu-icon"><Icon name="ticket" /></span>
                   <span className="bll-context-menu-label">Create Ticket</span>
                 </button>
                 <button className="bll-context-menu-item" onClick={handleSnapshot}>
-                  <span className="bll-context-menu-icon">📸</span>
+                  <span className="bll-context-menu-icon"><Icon name="snapshot" /></span>
                   <span className="bll-context-menu-label">Snapshot &amp; Ticket</span>
                 </button>
               </>
@@ -275,7 +278,7 @@ const WidgetFrame = forwardRef(function WidgetFrame(
             <>
               <div className="bll-context-menu-sep" />
               <button className="bll-context-menu-item" onClick={() => { setShowChannelInfo(true); closeContextMenu(); }}>
-                <span className="bll-context-menu-icon">📡</span>
+                <span className="bll-context-menu-icon"><Icon name="signal" /></span>
                 <span className="bll-context-menu-label">Widget Info</span>
               </button>
             </>
@@ -283,7 +286,7 @@ const WidgetFrame = forwardRef(function WidgetFrame(
               <>
                 <div className="bll-context-menu-sep" />
                 <button className="bll-context-menu-item" onClick={() => { onConfigure(widget); closeContextMenu(); }}>
-                  <span className="bll-context-menu-icon">⚙</span>
+                  <span className="bll-context-menu-icon"><Icon name="settings" /></span>
                   <span className="bll-context-menu-label">Configure</span>
                 </button>
               </>
@@ -291,7 +294,7 @@ const WidgetFrame = forwardRef(function WidgetFrame(
             {editMode && onRemove && (
               <button className="bll-context-menu-item" onClick={() => { onRemove(widget.id); closeContextMenu(); }}
                 style={{ color: '#f87171' }}>
-                <span className="bll-context-menu-icon">🗑</span>
+                <span className="bll-context-menu-icon"><Icon name="delete" /></span>
                 <span className="bll-context-menu-label">Remove</span>
               </button>
             )}

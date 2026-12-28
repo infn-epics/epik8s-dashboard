@@ -46,6 +46,7 @@ import { parseGitUrl, commitFile } from '../../services/gitApi.js';
 import TaskJobWizard from '../common/TaskJobWizard.jsx';
 import ImportTaskDialog from '../common/ImportTaskDialog.jsx';
 import JobContextMenu from '../JobContextMenu.jsx';
+import Icon from '../common/Icon.jsx';
 
 export default function BeamlineControllerView() {
   const { config, pvwsClient } = useApp();
@@ -180,23 +181,23 @@ export default function BeamlineControllerView() {
   return (
     <div className="bc-view">
       <div className="view-toolbar">
-        <span className="view-toolbar-title">🎛 Beamline Controller</span>
+        <span className="view-toolbar-title"><Icon name="controls" /> Beamline Controller</span>
         <span className="bc-prefix-badge">PV Prefix: {prefix}</span>
         <div className="bc-toolbar-actions">
           <button
             className={`toolbar-btn ${showConfigPanel ? 'active' : ''}`}
             onClick={() => setShowConfigPanel((s) => !s)}
           >
-            ⚙ Config
+            <Icon name="settings" /> Config
           </button>
           <button className="toolbar-btn" onClick={() => setShowImport(true)}>
-            📂 Import Task
+            <Icon name="folder-open" /> Import Task
           </button>
           <button className="toolbar-btn" onClick={() => setShowRunFromGit(true)}>
-            🔗 Run from Git
+            <Icon name="link" /> Run from Git
           </button>
           <button className="toolbar-btn active" onClick={() => setShowWizard(true)}>
-            ✨ New Task
+            <Icon name="new" /> New Task
           </button>
         </div>
       </div>
@@ -226,7 +227,7 @@ export default function BeamlineControllerView() {
               placeholder="https://host/controller-config.yaml"
             />
             <button className="toolbar-btn" onClick={handleFetchConfig} disabled={loading}>
-              {loading ? '⏳' : '📥'} Fetch
+              {loading ? '⏳' : <Icon name="download" />} Fetch
             </button>
           </div>
           <div className="bc-config-row">
@@ -247,7 +248,7 @@ export default function BeamlineControllerView() {
             placeholder={`prefix: SPARC:CONTROL\ntasks:\n  - name: "my_task"\n    module: "my_task"\n    parameters:\n      update_rate: 1.0\n    pvs:\n      inputs: ...\n      outputs: ...`}
           />
           <button className="toolbar-btn active" onClick={handlePasteConfig}>
-            📋 Load YAML
+            <Icon name="list" /> Load YAML
           </button>
         </div>
       )}
@@ -256,7 +257,7 @@ export default function BeamlineControllerView() {
       {tasks.length === 0 && !showConfigPanel && (
         <div className="bc-empty">
           <p>No tasks configured.</p>
-          <p>Load a controller configuration using the ⚙ Config button, or create a new task with ✨ New Task.</p>
+          <p>Load a controller configuration using the <Icon name="settings" /> Config button, or create a new task with <Icon name="new" /> New Task.</p>
         </div>
       )}
 
@@ -549,7 +550,7 @@ function ControllerServicePanel({ serviceState, apiUrl, controllerApiUrl, config
             {healthOk ? 'ONLINE' : apiUrl ? 'UNREACHABLE' : 'NOT CONFIGURED'}
           </span>
           <button className="toolbar-btn" onClick={handleToggleLogs} title="View controller pod logs">
-            📜 Logs
+            <Icon name="log" /> Logs
           </button>
           <button className="toolbar-btn" onClick={onRefresh} disabled={serviceState.loading}>
             {serviceState.loading ? '⏳' : '↻'} Refresh
@@ -652,10 +653,10 @@ function ControllerServicePanel({ serviceState, apiUrl, controllerApiUrl, config
       {logsOpen && (
         <div className="bc-logs-drawer">
           <div className="k8s-logs-header">
-            <span>📜 Controller Logs</span>
+            <span><Icon name="log" /> Controller Logs</span>
             <div style={{ display: 'flex', gap: 6 }}>
               <button className="widget-btn" onClick={fetchControllerLogs} title="Refresh logs">↻</button>
-              <button className="widget-btn" onClick={() => setLogsOpen(false)}>✕</button>
+              <button aria-label="Close" className="widget-btn" onClick={() => setLogsOpen(false)}><Icon name="close" /></button>
             </div>
           </div>
           <pre className="k8s-logs-body" ref={logsRef}>
@@ -955,18 +956,18 @@ function ServicePvRow({ pvName, fullPvName, pvwsClient, writable, type, unit }) 
               onKeyDown={(e) => e.key === 'Enter' && handleWrite()}
               autoFocus
             />
-            <button className="bc-pv-btn" onClick={handleWrite}>✓</button>
-            <button className="bc-pv-btn" onClick={() => setEditing(false)}>✗</button>
+            <button aria-label="check" className="bc-pv-btn" onClick={handleWrite}><Icon name="check" /></button>
+            <button aria-label="Close" className="bc-pv-btn" onClick={() => setEditing(false)}><Icon name="close" /></button>
           </span>
         ) : (
-          <button
+          <button aria-label="Edit"
             className="bc-pv-btn"
             onClick={() => {
               setEditValue(String(value === '—' ? '' : value));
               setEditing(true);
             }}
           >
-            ✏
+            <Icon name="edit" />
           </button>
         )
       )}
@@ -1027,7 +1028,7 @@ function TaskCard({ task, prefix, pvwsClient, selected, onSelect }) {
       </div>
 
       <div className="bc-card-meta">
-        <span className="bc-card-mode">{task.mode === 'triggered' ? '⚡ triggered' : '🔄 continuous'}</span>
+        <span className="bc-card-mode">{task.mode === 'triggered' ? <><Icon name="zap" /> triggered</> : <><Icon name="refresh" /> continuous</>}</span>
         <span className="bc-card-module">{task.module}</span>
         {task.prefix && <span className="bc-card-prefix" title="PV prefix segment">{task.prefix}</span>}
       </div>
@@ -1057,7 +1058,7 @@ function TaskCard({ task, prefix, pvwsClient, selected, onSelect }) {
             onClick={handleTrigger}
             title="Trigger execution"
           >
-            ⚡ Trigger
+            <Icon name="zap" /> Trigger
           </button>
         )}
 
@@ -1090,17 +1091,17 @@ function TaskDetailPanel({ task, prefix, pvwsClient, taskSources, setTaskSources
 
   return (
     <div className="bc-detail-panel">
-      <h3>📋 {task.displayName || task.name}{task.prefix ? <span className="bc-detail-prefix"> ({task.prefix})</span> : null}</h3>
+      <h3><Icon name="list" /> {task.displayName || task.name}{task.prefix ? <span className="bc-detail-prefix"> ({task.prefix})</span> : null}</h3>
       {task.description && <p className="bc-detail-desc">{task.description}</p>}
 
       {/* Action Bar */}
       <div className="bc-action-bar">
-        <button className={`bc-action-btn ${activeAction === 'edit' ? 'active' : ''}`} onClick={() => { setActiveAction(a => a === 'edit' ? null : 'edit'); setGitStatus(null); setDeployStatus(null); }}>✏ Edit</button>
-        <button className={`bc-action-btn ${activeAction === 'git' ? 'active' : ''}`} onClick={() => { setActiveAction(a => a === 'git' ? null : 'git'); setGitStatus(null); setDeployStatus(null); }}>🔗 Git</button>
-        <button className={`bc-action-btn ${activeAction === 'deploy' ? 'active' : ''}`} onClick={() => { setActiveAction(a => a === 'deploy' ? null : 'deploy'); setGitStatus(null); setDeployStatus(null); }}>🚀 Deploy</button>
+        <button className={`bc-action-btn ${activeAction === 'edit' ? 'active' : ''}`} onClick={() => { setActiveAction(a => a === 'edit' ? null : 'edit'); setGitStatus(null); setDeployStatus(null); }}><Icon name="edit" /> Edit</button>
+        <button className={`bc-action-btn ${activeAction === 'git' ? 'active' : ''}`} onClick={() => { setActiveAction(a => a === 'git' ? null : 'git'); setGitStatus(null); setDeployStatus(null); }}><Icon name="link" /> Git</button>
+        <button className={`bc-action-btn ${activeAction === 'deploy' ? 'active' : ''}`} onClick={() => { setActiveAction(a => a === 'deploy' ? null : 'deploy'); setGitStatus(null); setDeployStatus(null); }}><Icon name="deploy" /> Deploy</button>
         <span style={{ flex: 1 }} />
         {!confirmDelete ? (
-          <button className="bc-action-btn bc-action-btn--danger" onClick={() => setConfirmDelete(true)} title="Remove task from configuration">🗑 Remove</button>
+          <button className="bc-action-btn bc-action-btn--danger" onClick={() => setConfirmDelete(true)} title="Remove task from configuration"><Icon name="delete" /> Remove</button>
         ) : (
           <span className="bc-confirm-delete">
             Remove <strong>{task.displayName || task.name}</strong>?
@@ -1266,18 +1267,18 @@ function TaskPvRow({ name, config, prefix, taskName, pvwsClient, writable }) {
                 onKeyDown={(e) => e.key === 'Enter' && handleWrite()}
                 autoFocus
               />
-              <button className="bc-pv-btn" onClick={handleWrite}>✓</button>
-              <button className="bc-pv-btn" onClick={() => setEditing(false)}>✗</button>
+              <button aria-label="check" className="bc-pv-btn" onClick={handleWrite}><Icon name="check" /></button>
+              <button aria-label="Close" className="bc-pv-btn" onClick={() => setEditing(false)}><Icon name="close" /></button>
             </span>
           ) : (
-            <button
+            <button aria-label="Edit"
               className="bc-pv-btn"
               onClick={() => {
                 setEditValue(String(value === '—' ? '' : value));
                 setEditing(true);
               }}
             >
-              ✏
+              <Icon name="edit" />
             </button>
           )}
         </>
@@ -1303,8 +1304,8 @@ function TaskEditorSection({ task, prefix, editTab, setEditTab, taskSources, set
   return (
     <div className="bc-editor-section">
       <div className="bc-editor-tabs">
-        <button className={`bc-action-btn ${editTab === 'yaml' ? 'active' : ''}`} onClick={() => setEditTab('yaml')}>📄 config.yaml</button>
-        <button className={`bc-action-btn ${editTab === 'python' ? 'active' : ''}`} onClick={() => setEditTab('python')}>🐍 {task.module}.py</button>
+        <button className={`bc-action-btn ${editTab === 'yaml' ? 'active' : ''}`} onClick={() => setEditTab('yaml')}><Icon name="file" /> config.yaml</button>
+        <button className={`bc-action-btn ${editTab === 'python' ? 'active' : ''}`} onClick={() => setEditTab('python')}><Icon name="code" /> {task.module}.py</button>
       </div>
       {editTab === 'yaml' ? (
         <textarea
@@ -1391,7 +1392,7 @@ function TaskGitSection({ task, taskSources, setTaskSources, defaultGitUrl, gitS
         </div>
       </div>
       <div className="bc-git-actions">
-        <button className="toolbar-btn active" onClick={handleCommitPush} disabled={!effectiveUrl || !git.pat || (!sources.configYaml && !sources.pythonCode)}>📤 Commit & Push</button>
+        <button className="toolbar-btn active" onClick={handleCommitPush} disabled={!effectiveUrl || !git.pat || (!sources.configYaml && !sources.pythonCode)}><Icon name="upload" /> Commit & Push</button>
         {!sources.configYaml && !sources.pythonCode && <span className="bc-git-hint">Edit config or Python first to enable commit</span>}
       </div>
       {gitStatus && <div className={`bc-status-msg ${gitStatus.startsWith('✅') ? 'bc-status--ok' : gitStatus.startsWith('❌') ? 'bc-status--error' : ''}`}>{gitStatus}</div>}
@@ -1441,11 +1442,11 @@ function TaskDeploySection({ task, taskSources, controllerApiUrl, defaultGitUrl,
     <div className="bc-deploy-section">
       <p className="bc-deploy-hint">
         Deploy or restart this task on the running controller. The controller will clone the git repo and start the plugin.
-        {!controllerApiUrl && <><br /><strong>⚠ Set Controller API URL in ⚙ Config panel first.</strong></>}
+        {!controllerApiUrl && <><br /><strong><Icon name="warning" /> Set Controller API URL in <Icon name="settings" /> Config panel first.</strong></>}
       </p>
       <div className="bc-deploy-actions">
-        <button className="toolbar-btn active" onClick={handleDeploy} disabled={!controllerApiUrl || !effectiveUrl}>🚀 Deploy</button>
-        <button className="toolbar-btn" onClick={handleRestart} disabled={!controllerApiUrl}>🔄 Restart</button>
+        <button className="toolbar-btn active" onClick={handleDeploy} disabled={!controllerApiUrl || !effectiveUrl}><Icon name="deploy" /> Deploy</button>
+        <button className="toolbar-btn" onClick={handleRestart} disabled={!controllerApiUrl}><Icon name="refresh" /> Restart</button>
       </div>
       {deployStatus && <div className={`bc-status-msg ${deployStatus.startsWith('✅') ? 'bc-status--ok' : deployStatus.startsWith('❌') ? 'bc-status--error' : ''}`}>{deployStatus}</div>}
     </div>
@@ -1496,8 +1497,8 @@ function RunFromGitDialog({ controllerApiUrl, defaultGitUrl, onClose, onDeployed
     <div className="wiz-overlay" onClick={onClose}>
       <div className="import-dialog" onClick={(e) => e.stopPropagation()}>
         <div className="import-dialog-header">
-          <h3>🔗 Run Task from Git</h3>
-          <button className="toolbar-btn" onClick={onClose}>✕</button>
+          <h3><Icon name="link" /> Run Task from Git</h3>
+          <button aria-label="Close" className="toolbar-btn" onClick={onClose}><Icon name="close" /></button>
         </div>
         <div className="import-dialog-body">
           <p className="import-hint">
@@ -1540,7 +1541,7 @@ function RunFromGitDialog({ controllerApiUrl, defaultGitUrl, onClose, onDeployed
         </div>
         <div className="import-dialog-footer">
           <button className="toolbar-btn" onClick={onClose}>Cancel</button>
-          <button className="toolbar-btn active" onClick={handleDeploy} disabled={!name || !gitUrl}>🚀 Deploy to Controller</button>
+          <button className="toolbar-btn active" onClick={handleDeploy} disabled={!name || !gitUrl}><Icon name="deploy" /> Deploy to Controller</button>
         </div>
       </div>
     </div>

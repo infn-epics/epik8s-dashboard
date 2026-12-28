@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { listFiles, fileContentUrl, fileArchiveUrl, buildBackendUrl, setBackendUrl, getBackendUrl } from '../../services/k8sApi.js';
+import Icon from '../common/Icon.jsx';
 
 // ─── LocalStorage key for persisted file browser root ───────────────────
 const LS_FILES_ROOT = 'epik8s-files-root';
@@ -48,10 +49,10 @@ function Breadcrumb({ path, root, onNavigate }) {
           <span key={segPath} className="fb-breadcrumb-item">
             {idx > 0 && <span className="fb-breadcrumb-sep">/</span>}
             {isLast ? (
-              <span className="fb-breadcrumb-current">{isRootSeg && idx === rootParts.length - 1 ? '🏠 ' : ''}{seg}</span>
+              <span className="fb-breadcrumb-current">{isRootSeg && idx === rootParts.length - 1 ? <Icon name="home" /> : ''}{seg}</span>
             ) : (
               <button className="fb-breadcrumb-btn" onClick={() => onNavigate(segPath)}>
-                {isRootSeg && idx === rootParts.length - 1 ? '🏠 ' : ''}{seg}
+                {isRootSeg && idx === rootParts.length - 1 ? <Icon name="home" /> : ''}{seg}
               </button>
             )}
           </span>
@@ -131,7 +132,7 @@ function TiffViewer({ filePath, fileName, token, onClose }) {
           {dims && <span className="fb-tiff-dims">{dims}</span>}
           <div className="fb-tiff-actions">
             <button className="toolbar-btn toolbar-btn--small" onClick={handleDownload}>⬇ Download</button>
-            <button className="toolbar-btn toolbar-btn--small" onClick={onClose}>✕ Close</button>
+            <button className="toolbar-btn toolbar-btn--small" onClick={onClose}><Icon name="close" /> Close</button>
           </div>
         </div>
         <div className="fb-tiff-body">
@@ -278,7 +279,7 @@ export default function OpsFilesView() {
     <div className="ops-files-view">
       {/* Top toolbar */}
       <div className="view-toolbar">
-        <span className="view-toolbar-title">📁 File Browser</span>
+        <span className="view-toolbar-title"><Icon name="folder" /> File Browser</span>
         <div className="toolbar-controls">
           <div className="ops-files-root-row">
             <span className="ops-files-root-label">Root:</span>
@@ -320,7 +321,7 @@ export default function OpsFilesView() {
           onClick={() => navigate(filesRoot)}
           title="Go to root"
         >
-          🏠
+          <Icon name="home" />
         </button>
         <input
           className="fb-path-input ops-files-path-input"
@@ -376,7 +377,7 @@ export default function OpsFilesView() {
                       onClick={() => handleEntryClick(entry)}
                       title={entry.path}
                     >
-                      {entry.isDir ? '📁 ' : isTiff(entry.name) ? '🖼 ' : '📄 '}
+                      {entry.isDir ? <Icon name="folder" /> : isTiff(entry.name) ? <Icon name="image" /> : <Icon name="file" />}
                       {entry.name}
                     </span>
                   </td>
@@ -391,7 +392,7 @@ export default function OpsFilesView() {
                             title="Preview TIFF"
                             onClick={() => setTiffPreview({ path: entry.path, name: entry.name })}
                           >
-                            👁
+                            <Icon name="show" />
                           </button>
                         )}
                         <button

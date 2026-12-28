@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 /**
  * DataBrowserWidget — Multi-PV time-series plot.
@@ -241,10 +242,10 @@ export default function DataBrowserWidget({ config, client }) {
             <option key={k} value={k}>{k}</option>
           ))}
         </select>
-        <span className="db-mode-badge">{useArchive ? '📦 Archive' : '⚡ Live'}</span>
+        <span className="db-mode-badge">{useArchive ? <><Icon name="package" /> Archive</> : <><Icon name="zap" /> Live</>}</span>
         <span className="db-pv-count">{pvList.length} PV(s)</span>
         {loading && <span className="db-loading">⟳</span>}
-        {error && <span className="db-error" title={error}>⚠</span>}
+        {error && <span className="db-error" title={error}><Icon name="warning" /></span>}
         {config.archive !== false && !archiverClient && <span className="db-error">No archiver</span>}
       </div>
 

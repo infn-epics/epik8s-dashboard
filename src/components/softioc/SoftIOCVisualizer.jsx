@@ -12,6 +12,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { useSoftIOC } from '../../context/SoftIOCContext.jsx';
 import { usePv } from '../../hooks/usePv.js';
 import { getSystemPvs, statusLabel, statusColor, buildPvName } from '../../services/softiocApi.js';
+import Icon from '../common/Icon.jsx';
 
 /* ── Single PV row with live value + optional live linked-PV value ── */
 function PvRow({ client, pvName, label, type, writable, link, linkDirection, linkPva }) {
@@ -180,7 +181,7 @@ function SoftIOCCard({ softioc, config, onEditLinks }) {
           {/* Actions */}
           <div className="sioc-card-actions">
             <button className="btn btn-sm btn-secondary" onClick={() => onEditLinks?.(softioc.name)}>
-              🔗 Edit Links
+              <Icon name="link" /> Edit Links
             </button>
           </div>
         </div>
