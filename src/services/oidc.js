@@ -76,6 +76,9 @@ export function dashboardRole(roles = []) {
   return 'viewer';
 }
 
+/** May this person do it? Without login, or on a backend without roles, the backend decides. */
+export const may = (user, role) => !user?.roles || user.roles.includes(role) || user.roles.includes('platform.admin');
+
 /** Build the dashboard user from access-token claims. */
 export function userFromClaims(claims) {
   if (!claims) return null;

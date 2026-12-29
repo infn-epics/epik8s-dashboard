@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Archive, ArchiveRestore, Atom, Boxes, Camera, ChevronDown, ChevronRight, CircleHelp, Cog, Container, FileDown, FileText, FolderOpen, Gauge,
-  LayoutDashboard, Magnet, Map as MapIcon, MessageSquare, Mic, Monitor, Moon, Puzzle, Radio, Save, Search, Settings, SlidersHorizontal, SquareTerminal,
+  LayoutDashboard, Magnet, NotebookPen, Map as MapIcon, MessageSquare, Mic, Monitor, Moon, Puzzle, Radio, Save, Search, Settings, SlidersHorizontal, SquareTerminal,
   Sun, Table2, TicketCheck, Upload, Waypoints, Wrench,
 } from 'lucide-react';
 import { usePvwsStatus } from '../../hooks/usePv.js';
@@ -75,7 +75,7 @@ function NavItems({ items }) {
 
 const MAGNET_PROCEDURE_PATHS = [
   '/tools/magnets/array', '/tools/magnets/pretune', '/tools/magnets/save', '/tools/magnets/restore',
-  '/tools/magnets/save-dataset', '/tools/magnets/load-dataset', '/tools/magnets/saveandrestore',
+  '/tools/magnets/save-dataset', '/tools/magnets/load-dataset', '/tools/saverestore', '/logbook',
 ];
 
 /**
@@ -86,7 +86,7 @@ const MAGNET_PROCEDURE_PATHS = [
  *   Monitor   — Cameras, Instrumentation
  *   Ops       — K8s, Tickets
  *   Tools     — Procedures > Magnets > Array, Pretune, Save/Restore Snapshot, Save/Load Dataset
- *             — Services > Save & Restore (browse/create/edit configurations & snapshots)
+ *             — Services > Save & Restore, Logbook
  *   (global)  — Settings
  *
  * Console panels dock at the bottom and can be popped out.
@@ -219,8 +219,9 @@ export default function AppShell({ children, theme, onToggleTheme }) {
           ],
         },
         { heading: 'Services' },
-        { to: '/tools/magnets/saveandrestore', icon: Boxes, label: 'Save & Restore',
-          title: 'Browse, create and edit save-and-restore configurations and snapshots' },
+        { to: '/tools/saverestore', icon: Boxes, label: 'Save & Restore',
+          title: 'Snapshots of the machine: take, compare and restore them' },
+        { to: '/logbook', icon: NotebookPen, label: 'Logbook', title: 'Read and write the electronic logbook' },
       ],
     },
   ];

@@ -27,6 +27,7 @@ export const CAPABILITY = {
   CONFIG: 'config.edit',
   CONTROL: 'ioc.control',
   TICKET: 'logbook.write',
+  LOGBOOK: 'logbook.read',
   ADMIN: 'platform.admin',
 };
 
@@ -54,7 +55,19 @@ export function requiredCapability(method, path, query = {}) {
     try { target = new URL(String(query.url || '')).pathname; } catch { /* no/invalid url */ }
     return /\/issues(\/|$)/.test(target) ? CAPABILITY.TICKET : CAPABILITY.CONFIG;
   }
-  if (path === '/api/v1/saveandrestore-proxy') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.CONFIG;
+  if (path === '/api/v1/saveandrestore-proxy') {
+    if (m === 'GET') return CAPABILITY.READ;
+    // Restoring writes to the machine. Decoded, so that %72estore is seen too.
+    try { return /\/restore(\/|$)/i.test(decodeURIComponent(new URL(String(query.url || '')).pathname)) ? CAPABILITY.WRITE : CAPABILITY.CONFIG; } catch { return null; }
+  }
+  // Changing what is stored is editing; writing it to the machine needs the PV write role (saverestore.js).
+  if (path === '/api/v1/saverestore/restore') return m === 'POST' ? CAPABILITY.WRITE : null;
+  if (path === '/api/v1/saverestore/ai') return m === 'POST' ? CAPABILITY.READ : null;
+  if (path.startsWith('/api/v1/saverestore/service/')) return m === 'GET' ? CAPABILITY.READ : CAPABILITY.CONFIG;
+  if (path === '/api/v1/saverestore' || path.startsWith('/api/v1/saverestore/')) return m === 'GET' ? CAPABILITY.READ : null;
+  if (path === '/api/v1/logbook/entries' && m === 'POST') return CAPABILITY.TICKET;
+  if (path === '/api/v1/logbook/ai') return m === 'POST' ? CAPABILITY.TICKET : null;
+  if (path === '/api/v1/logbook' || path.startsWith('/api/v1/logbook/')) return m === 'GET' ? CAPABILITY.LOGBOOK : null;
   if (path.startsWith('/api/v1/files/')) return CAPABILITY.READ;
   // Asking whether writing is available is a read; writing needs the PV write role.
   if (path === '/api/v1/pv/write') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.WRITE;

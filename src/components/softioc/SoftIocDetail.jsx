@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Eraser, ExternalLink, LockKeyhole, LockKeyholeOpen, Pause, Play, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Eraser, ExternalLink, LockKeyhole, LockKeyholeOpen, NotebookPen, Pause, Play, RefreshCw, RotateCcw, Sparkles } from 'lucide-react';
 import yaml from 'js-yaml';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { may } from '../../services/oidc.js';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import AlarmMark from '../common/AlarmMark.jsx';
 import { formatPv } from '../../opi/pvs.js';
 import { getPodLogs, restartStatefulSet, syncApplication } from '../../services/k8sApi.js';
 import { getChannelFinderUrl, getChannelsByPrefix } from '../../services/channelFinderApi.js';
 import { pvWriteStatus, writePv } from '../../services/opiApi.js';
+import { startEntry } from '../../services/logbookApi.js';
 import { checkDescription } from '../../services/softiocApi.js';
 import { KINDS, addressOf } from '../../softioc/inventory.js';
 import { linksOf, readLogic } from '../../softioc/logic.js';
@@ -16,7 +18,6 @@ import LogicDiagram from './LogicDiagram.jsx';
 import Bench from './Bench.jsx';
 import { addressFor, useBench, useReadings } from './hooks.js';
 
-const may = (user, role) => !user?.roles || user.roles.includes(role) || user.roles.includes('platform.admin');
 const MAX_PVS = 200;
 
 /** PVs with their live values. */
@@ -134,6 +135,13 @@ export default function SoftIocDetail({ ioc, state, hub, files, workshop, refres
     if (!may(user, 'pv.write')) { dialogs.toast('Your account may look at soft IOCs but not write PVs', 'warning'); return; }
     if (await dialogs.confirm({ title: 'Enable control?', message: `The buttons of ${ioc.name} will write to the control system. Every write is logged with your name.`, action: 'Enable control' })) setControl(true);
   };
+  const navigate = useNavigate();
+  /** Start a logbook entry with what this soft IOC shows now. */
+  const note = () => {
+    const lines = logic ? logic.pvs.slice(0, 40).map((p) => { const r = readOwn(p.name); return `| ${p.name} | ${r.connected ? String(formatPv(r)).replace(/\|/g, '\\|') : 'no answer'} |`; }) : [];
+    const text = [`Soft IOC [${ioc.name}](${window.location.href}): ${state.text}${state.detail ? `, ${state.detail}` : ''}, ${new Date().toLocaleString()}.`, lines.length ? `| PV | Value |\n| --- | --- |\n${lines.join('\n')}` : ''].filter(Boolean).join('\n\n');
+    navigate(startEntry({ title: `${ioc.name}: `, text, facts: `${ioc.description || ''}\n${text}` }));
+  };
   const acts = logic ? linksOf(logic).writes : [];
   const write = async (device, name, value, question) => {
     const who = device.name || ioc.name;
@@ -172,6 +180,7 @@ export default function SoftIocDetail({ ioc, state, hub, files, workshop, refres
             {ioc.kind !== 'script' && <button type="button" className={`bl-btn opi-control${control ? ' opi-control--on' : ''}`} role="switch" aria-checked={control} onClick={enable}>{control ? <LockKeyholeOpen size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}{control ? 'Control enabled' : 'Enable control'}</button>}
             <button type="button" className="bl-btn" disabled={!mayOperate} title={mayOperate ? undefined : 'Needs the role ioc.control'} onClick={() => manage('restart')}><RotateCcw size={14} aria-hidden="true" /> Restart</button>
             <button type="button" className="bl-btn" disabled={!mayOperate} title={mayOperate ? 'Argo CD applies what the repository says' : 'Needs the role ioc.control'} onClick={() => manage('sync')}><RefreshCw size={14} aria-hidden="true" /> Apply repository</button>
+            <button type="button" className="bl-btn" onClick={note}><NotebookPen size={14} aria-hidden="true" /> Write to the logbook</button>
             {box && ioc.here && <Link className="bl-btn" to={{ pathname: '/softioc/new', search: `?${new URLSearchParams([...new URLSearchParams(window.location.search)].filter(([k]) => !['ioc', 'from', 'talk'].includes(k)).concat([['from', ioc.name]]))}` }}><Sparkles size={14} aria-hidden="true" /> Change it</Link>}
           </div>
         )}

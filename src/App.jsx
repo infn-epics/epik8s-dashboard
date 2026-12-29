@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { Component, lazy, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
@@ -28,6 +28,7 @@ const OpsFilesView = lazy(() => import('./components/views/OpsFilesView.jsx'));
 const OpsArchiverView = lazy(() => import('./components/views/OpsArchiverView.jsx'));
 const ArgusView = lazy(() => import('./components/views/ArgusView.jsx'));
 const MagnetArrayView = lazy(() => import('./components/views/magnets/MagnetArrayView.jsx'));
+const LogbookView = lazy(() => import('./components/views/LogbookView.jsx'));
 const SaveAndRestoreView = lazy(() => import('./components/views/magnets/SaveAndRestoreView.jsx'));
 const MagnetPretuneView = lazy(() => import('./components/views/magnets/MagnetPretuneView.jsx'));
 const MagnetSaveView = lazy(() => import('./components/views/magnets/MagnetSaveView.jsx'));
@@ -63,6 +64,11 @@ class AppErrorBoundary extends Component {
     }
     return this.props.children;
   }
+}
+
+/** An address that changed: keep what follows the "?". */
+function Moved({ to }) {
+  return <Navigate to={{ pathname: to, search: useLocation().search }} replace />;
 }
 
 function AppRoutes() {
@@ -139,7 +145,9 @@ function AppRoutes() {
                     <Route path="/tools/magnets/restore" element={<MagnetRestoreView />} />
                     <Route path="/tools/magnets/save-dataset" element={<MagnetSaveView simple />} />
                     <Route path="/tools/magnets/load-dataset" element={<MagnetRestoreView simple />} />
-                    <Route path="/tools/magnets/saveandrestore" element={<SaveAndRestoreView />} />
+                    <Route path="/tools/saverestore" element={<SaveAndRestoreView />} />
+                    <Route path="/tools/magnets/saveandrestore" element={<Moved to="/tools/saverestore" />} />
+                    <Route path="/logbook" element={<LogbookView />} />
                     <Route path="*" element={<Navigate to="/dashboard" replace />} />
                   </Routes>
                   </Suspense>

@@ -207,3 +207,30 @@ epik8s-backend (this service, in beamline namespace)
     ├──► AI gateway: display drafts
     └──► DATA_DIR: saved dashboards, settings and chats
 ```
+
+## Logbook and Save & Restore
+
+People sign in to the dashboard only. The backend checks their role and beamline, then calls Olog
+(`logbook.js`) and Save & Restore (`saverestore.js`) with an account of its own, which never reaches the
+browser. Both services therefore show that account as the author; the person's name from the login closes the
+text of each entry and the description of each snapshot, and each action is in the backend's log.
+
+| Variable | Meaning |
+|---|---|
+| `OLOG_URL`, `OLOG_USERNAME`, `OLOG_PASSWORD` | turn the logbook on, e.g. `http://olog.<ns>.svc:8080/Olog` |
+| `SAVERESTORE_URL`, `SAVERESTORE_USERNAME`, `SAVERESTORE_PASSWORD` | turn Save & Restore on, e.g. `http://saveandrestore.<ns>.svc/save-restore` |
+| `OLOG_WITHOUT_LOGIN`, `SAVERESTORE_WITHOUT_LOGIN` | `true` to allow them while `OIDC_ISSUER` is unset (tests only) |
+
+| Action | Role |
+|---|---|
+| Read the logbook | `logbook.read` |
+| Write, reply, ask the logbook assistant | `logbook.write` |
+| Browse snapshots, compare them with the machine | `pv.read` |
+| Take, edit, import and delete snapshots and configurations | `config.edit` |
+| Restore values to the machine, with the snapshot of the present values it takes first | `pv.write` |
+
+A restore names PVs, never values: those come from the stored snapshot. The Save & Restore service does not wait
+for a PV to take its value and can report success for a write that got lost, so the backend reads all values back
+and says which ones the machine did not take. It does not repeat them by itself, as a PV may be a command.
+
+The assistants need `AI_BASE_URL` and `AI_MODEL`; everything else works without them. They only suggest.

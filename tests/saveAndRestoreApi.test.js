@@ -3,7 +3,9 @@ import {
   buildSaveAndRestoreUrl, setSaveAndRestoreUrl, getSaveAndRestoreUrl,
   searchNodes, getNode, getChildren, getConfiguration, getSnapshotItems,
   createFolder, updateNode, deleteNodes, createConfiguration, updateConfiguration,
-  takeSnapshot, updateSnapshot,
+  takeSnapshot, updateSnapshot, createSnapshot, ensureFolderPath,
+  makeVType, magnetRowsToPvList, magnetRowsToSnapshotItems, mergePvList,
+  importMagnetRowsToFolder, importMagnetRowsToConfiguration,
   login, logoutSaveAndRestore, isSaveAndRestoreLoggedIn, getSaveAndRestoreUser,
   vTypeNumber, vTypeLabel, vTypeText, withVTypeValue, snapshotToMagnetRows,
 } from '../src/services/saveAndRestoreApi.js';
@@ -284,7 +286,7 @@ describe('write endpoints', () => {
 
   const call = (mock, i = 0) => mock.mock.calls[i];
 
-  it('createFolder POSTs a FOLDER node to /node?parentNodeId=<id>', async () => {
+  it('createFolder PUTs a FOLDER node to /node?parentNodeId=<id>', async () => {
     setSaveAndRestoreUrl('https://sar.example/save-restore');
     const fetchMock = stubFetch({ uniqueId: 'new', name: 'BTF_CONF', nodeType: 'FOLDER' });
 
@@ -292,7 +294,7 @@ describe('write endpoints', () => {
 
     const [url, init] = call(fetchMock);
     expect(url).toBe('https://sar.example/save-restore/node?parentNodeId=root-id');
-    expect(init.method).toBe('POST');
+    expect(init.method).toBe('PUT');
     expect(JSON.parse(init.body)).toEqual({ name: 'BTF_CONF', nodeType: 'FOLDER', description: 'desc' });
   });
 
@@ -482,5 +484,191 @@ describe('login / session', () => {
 
     logoutSaveAndRestore();
     expect(store['epik8s-saveandrestore-auth']).toBeUndefined();
+  });
+});
+
+const MAGNET_ROWS = [
+  { base: 'BTF:MAG:EEI:QUATB201', prefix: 'BTF:MAG:EEI', name: 'QUATB201', current: 12.5, state: 'ON' },
+  { base: 'BTF:MAG:EEI:CHHTB001', prefix: 'BTF:MAG:EEI', name: 'CHHTB001', current: 0, state: '' },
+];
+
+describe('makeVType / magnetRowsToPvList / magnetRowsToSnapshotItems / mergePvList', () => {
+  it('builds a VDouble for a number and a VString for a string, both with alarm NONE and a time', () => {
+    const num = makeVType(12.5);
+    expect(num.type).toEqual({ name: 'VDouble', version: 1 });
+    expect(num.value).toBe(12.5);
+    expect(num.alarm).toEqual({ severity: 'NONE', status: 'NONE', name: 'NO_ALARM' });
+    expect(typeof num.time.unixSec).toBe('number');
+
+    const str = makeVType('ON');
+    expect(str.type).toEqual({ name: 'VString', version: 1 });
+    expect(str.value).toBe('ON');
+  });
+
+  it('turns rows into a PV list: CURRENT_SP always, STATE_SP only when the row has a state', () => {
+    expect(magnetRowsToPvList(MAGNET_ROWS)).toEqual([
+      { pvName: 'BTF:MAG:EEI:QUATB201:CURRENT_SP', readbackPvName: 'BTF:MAG:EEI:QUATB201:CURRENT_RB' },
+      { pvName: 'BTF:MAG:EEI:QUATB201:STATE_SP', readbackPvName: 'BTF:MAG:EEI:QUATB201:STATE_RB' },
+      { pvName: 'BTF:MAG:EEI:CHHTB001:CURRENT_SP', readbackPvName: 'BTF:MAG:EEI:CHHTB001:CURRENT_RB' },
+    ]);
+  });
+
+  it('turns rows into snapshot items carrying their own values', () => {
+    const items = magnetRowsToSnapshotItems(MAGNET_ROWS);
+    expect(items).toHaveLength(3);
+    expect(items[0]).toMatchObject({
+      configPv: { pvName: 'BTF:MAG:EEI:QUATB201:CURRENT_SP', readbackPvName: 'BTF:MAG:EEI:QUATB201:CURRENT_RB' },
+      value: { value: 12.5, type: { name: 'VDouble' } },
+    });
+    expect(items[1]).toMatchObject({
+      configPv: { pvName: 'BTF:MAG:EEI:QUATB201:STATE_SP' },
+      value: { value: 'ON', type: { name: 'VString' } },
+    });
+  });
+
+  it('mergePvList keeps the existing entry (and its readback) on a pvName clash, appends only new ones', () => {
+    const existing = [{ pvName: 'A:CURRENT_SP', readbackPvName: 'A:CUSTOM_RB' }];
+    const merged = mergePvList(existing, [
+      { pvName: 'A:CURRENT_SP', readbackPvName: 'A:CURRENT_RB' }, // clash: existing wins
+      { pvName: 'B:CURRENT_SP', readbackPvName: 'B:CURRENT_RB' }, // new: appended
+    ]);
+    expect(merged).toEqual([
+      { pvName: 'A:CURRENT_SP', readbackPvName: 'A:CUSTOM_RB' },
+      { pvName: 'B:CURRENT_SP', readbackPvName: 'B:CURRENT_RB' },
+    ]);
+  });
+});
+
+describe('ensureFolderPath / createSnapshot', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setSaveAndRestoreUrl(null);
+  });
+
+  it('is a no-op for a blank path', async () => {
+    setSaveAndRestoreUrl('https://sar.example/save-restore');
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+
+    expect(await ensureFolderPath('root-id', '')).toBe('root-id');
+    expect(await ensureFolderPath('root-id', '   ')).toBe('root-id');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('descends into an existing segment and creates a missing one, in order', async () => {
+    setSaveAndRestoreUrl('https://sar.example/save-restore');
+    const fetchMock = vi.fn(async (url, init) => {
+      if (url === 'https://sar.example/save-restore/node/root-id/children') {
+        return { ok: true, status: 200, text: async () => JSON.stringify([{ uniqueId: 'conf-id', name: 'BTF_CONF', nodeType: 'FOLDER' }]) };
+      }
+      if (url === 'https://sar.example/save-restore/node/conf-id/children') {
+        return { ok: true, status: 200, text: async () => JSON.stringify([]) };
+      }
+      if (url === 'https://sar.example/save-restore/node?parentNodeId=conf-id' && init.method === 'PUT') {
+        expect(JSON.parse(init.body)).toEqual({ name: 'Quads', nodeType: 'FOLDER', description: '' });
+        return { ok: true, status: 200, text: async () => JSON.stringify({ uniqueId: 'quads-id', name: 'Quads', nodeType: 'FOLDER' }) };
+      }
+      throw new Error('unexpected request: ' + url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const finalId = await ensureFolderPath('root-id', 'BTF_CONF/Quads');
+
+    expect(finalId).toBe('quads-id');
+  });
+
+  it('createSnapshot PUTs to /snapshot?parentNodeId=<configId>', async () => {
+    setSaveAndRestoreUrl('https://sar.example/save-restore');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true, status: 200, text: async () => JSON.stringify({ snapshotNode: { uniqueId: 's' } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const items = [{ configPv: { pvName: 'A:CURRENT_SP' }, value: makeVType(1) }];
+
+    await createSnapshot('cfg-id', 'imported', 'from a file', items);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://sar.example/save-restore/snapshot?parentNodeId=cfg-id');
+    expect(init.method).toBe('PUT');
+    expect(JSON.parse(init.body)).toEqual({
+      snapshotNode: { name: 'imported', nodeType: 'SNAPSHOT', description: 'from a file' },
+      snapshotData: { snapshotItems: items },
+    });
+  });
+});
+
+describe('importMagnetRowsToFolder / importMagnetRowsToConfiguration', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    setSaveAndRestoreUrl(null);
+  });
+
+  it('folder import: reproduces the path, creates a configuration, then a snapshot under it', async () => {
+    setSaveAndRestoreUrl('https://sar.example/save-restore');
+    const calls = [];
+    const fetchMock = vi.fn(async (url, init) => {
+      calls.push([url, init?.method, init?.body ? JSON.parse(init.body) : undefined]);
+      if (url.endsWith('/node/folder-id/children')) return { ok: true, status: 200, text: async () => '[]' };
+      if (url.includes('/node?parentNodeId=folder-id')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ uniqueId: 'sub-id', name: 'Imports', nodeType: 'FOLDER' }) };
+      }
+      if (url.includes('/config?parentNodeId=sub-id')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ configurationNode: { uniqueId: 'cfg-id', name: 'from-csv' } }) };
+      }
+      if (url.includes('/snapshot?parentNodeId=cfg-id')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ snapshotNode: { uniqueId: 'snap-id', name: 'imported' } }) };
+      }
+      throw new Error('unexpected request: ' + url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await importMagnetRowsToFolder({
+      folderId: 'folder-id', folderPath: 'Imports', configName: 'from-csv', configDescription: 'd',
+      snapshotName: 'imported', snapshotComment: 'c', rows: MAGNET_ROWS,
+    });
+
+    expect(result.configNode).toEqual({ uniqueId: 'cfg-id', name: 'from-csv' });
+    expect(result.snapshot.snapshotNode.uniqueId).toBe('snap-id');
+    // configuration created with the full PV list, snapshot with matching values
+    const configCall = calls.find(([url]) => url.includes('/config?parentNodeId=sub-id'));
+    expect(configCall[2].configurationData.pvList).toEqual(magnetRowsToPvList(MAGNET_ROWS));
+    const snapshotCall = calls.find(([url]) => url.includes('/snapshot?parentNodeId=cfg-id'));
+    expect(snapshotCall[2].snapshotData.snapshotItems).toHaveLength(3);
+  });
+
+  it('configuration import: merges the PV list, updates in place, then creates a snapshot', async () => {
+    setSaveAndRestoreUrl('https://sar.example/save-restore');
+    const configNode = { uniqueId: 'cfg-id', name: 'MAGNET_SP', nodeType: 'CONFIGURATION' };
+    const calls = [];
+    const fetchMock = vi.fn(async (url, init) => {
+      calls.push([url, init?.method, init?.body ? JSON.parse(init.body) : undefined]);
+      if (url.endsWith('/config/cfg-id')) {
+        return {
+          ok: true, status: 200,
+          text: async () => JSON.stringify({ uniqueId: 'cfg-id', pvList: [{ pvName: 'OTHER:CURRENT_SP', readbackPvName: 'OTHER:CURRENT_RB' }] }),
+        };
+      }
+      if (url.endsWith('/config') && init.method === 'POST') {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ configurationNode: configNode }) };
+      }
+      if (url.includes('/snapshot?parentNodeId=cfg-id')) {
+        return { ok: true, status: 200, text: async () => JSON.stringify({ snapshotNode: { uniqueId: 'snap-id' } }) };
+      }
+      throw new Error('unexpected request: ' + url);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await importMagnetRowsToConfiguration({
+      configNode, snapshotName: 'imported', rows: MAGNET_ROWS,
+    });
+
+    // pre-existing PV is kept, the imported ones are appended
+    expect(result.pvList).toEqual([
+      { pvName: 'OTHER:CURRENT_SP', readbackPvName: 'OTHER:CURRENT_RB' },
+      ...magnetRowsToPvList(MAGNET_ROWS),
+    ]);
+    const updateCall = calls.find(([url, method]) => url.endsWith('/config') && method === 'POST');
+    expect(updateCall[2]).toEqual({ configurationNode: configNode, configurationData: { pvList: result.pvList } });
+    expect(result.snapshot.snapshotNode.uniqueId).toBe('snap-id');
   });
 });
