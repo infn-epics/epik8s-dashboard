@@ -31,6 +31,8 @@ import { opiStoreFromEnv, mountOpiRoutes } from './opi-files.js';
 import { mountPvWrite } from './pv-write.js';
 import { mountOpiAi } from './opi-ai.js';
 import { mountOpiEngine } from './opi-engine.js';
+import { createAiDesk } from './ai.js';
+import { mountSoftIoc } from './softioc.js';
 import { dataDirFromEnv, isPrivatePath, PRIVATE_DIR } from './data-dir.js';
 import { mountUserData } from './user-data.js';
 import { mountChatHistory } from './chat-history.js';
@@ -359,7 +361,9 @@ app.all('/api/v1/git/relay', async (req, res, next) => {
 
 mountOpiRoutes(app, opiStoreFromEnv(process.env, gitHostFetch));
 mountPvWrite(app, { env: process.env, authEnabled: !!auth });
-mountOpiAi(app, { env: process.env, authEnabled: !!auth });
+const aiDesk = createAiDesk({ env: process.env, authEnabled: !!auth });
+mountOpiAi(app, { desk: aiDesk });
+mountSoftIoc(app, { env: process.env, authEnabled: !!auth, desk: aiDesk });
 mountOpiEngine(app, { env: process.env, authEnabled: !!auth });
 
 // ─── save-and-restore proxy (CORS-free REST access for browser clients) ─

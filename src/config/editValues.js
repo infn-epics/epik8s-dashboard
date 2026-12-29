@@ -1,5 +1,5 @@
 /**
- * Change one IOC or service in the text of a values file, and nothing else.
+ * Change one IOC, soft IOC or service in the text of a values file, and nothing else.
  *
  * The files are written by hand and full of comments, so they are never dumped again as a
  * whole: only the lines of the entry are replaced. Every result is read back and compared
@@ -9,6 +9,8 @@ import { isCollection, isMap as isMapNode, isPair, isScalar, isSeq, parseDocumen
 import { isMap, parseValues } from './beamlineFiles.js';
 
 const ROOT = 'epicsConfiguration';
+/** Sections that stand at the top of the file instead, as lists. */
+const TOP = new Set(['softiocs']);
 const OPTIONS = { uniqueKeys: false };
 
 export function sameValue(a, b) {
@@ -44,8 +46,9 @@ const nameOf = (item) => (isMapNode(item) ? String(lastPair(item, 'name')?.value
 function open(text, section) {
   const doc = parseDocument(text, OPTIONS);
   if (doc.errors.length) throw new Error(doc.errors[0].message);
-  const root = isMapNode(doc.contents) ? lastPair(doc.contents, ROOT) : null;
-  const pair = isMapNode(root?.value) ? lastPair(root.value, section) : null;
+  const top = isMapNode(doc.contents) ? doc.contents : null;
+  const root = top && !TOP.has(section) ? lastPair(top, ROOT) : null;
+  const pair = TOP.has(section) ? top && lastPair(top, section) : isMapNode(root?.value) ? lastPair(root.value, section) : null;
   const box = isCollection(pair?.value) ? pair.value : null;
   return { root, pair, box };
 }
@@ -249,7 +252,7 @@ function verified(before, after, change) {
   return after;
 }
 
-const sectionOf = (data, section) => data[ROOT][section];
+const sectionOf = (data, section) => (TOP.has(section) ? data : data[ROOT])[section];
 
 export function setEntry(text, section, key, value, newKey = key) {
   const { box, item, start, indent } = find(text, section, key);
@@ -290,14 +293,16 @@ export function removeEntry(text, section, key) {
 /** Add an entry at the end of its section, or right after the entry `after`. */
 export function addEntry(text, section, key, value, after = null) {
   const { root, pair, box } = open(text, section);
-  const listed = isSeq(box);
+  const listed = isSeq(box) || (TOP.has(section) && !box?.items.length);
   const block = print(listed ? [value] : { [key]: value }, { indentSeq: indentsLists(text) });
   const change = (d) => {
-    d[ROOT] ||= {};
-    if (Array.isArray(d[ROOT][section])) {
-      const i = after == null ? -1 : d[ROOT][section].findLastIndex((x) => String(x?.name) === after);
-      d[ROOT][section].splice(i < 0 ? d[ROOT][section].length : i + 1, 0, value);
-    } else { d[ROOT][section] ||= {}; d[ROOT][section][key] = value; }
+    if (!TOP.has(section)) d[ROOT] ||= {};
+    const host = TOP.has(section) ? d : d[ROOT];
+    if (listed && !Object.keys(host[section] || {}).length) host[section] = [];
+    if (Array.isArray(host[section])) {
+      const i = after == null ? -1 : host[section].findLastIndex((x) => String(x?.name) === after);
+      host[section].splice(i < 0 ? host[section].length : i + 1, 0, value);
+    } else { host[section] ||= {}; host[section][key] = value; }
   };
   const insert = (at, s) => `${text.slice(0, at)}\n${s}${text.slice(at)}`;
 
@@ -323,6 +328,7 @@ export function addEntry(text, section, key, value, after = null) {
     const eol = lineEnd(text, to);
     return verified(text, `${text.slice(0, from)}${text.slice(to, eol)}\n${reindent(block, indent)}${text.slice(eol)}`, change);
   }
+  if (TOP.has(section)) return verified(text, `${text.replace(/\n*$/, '\n')}\n${section}:\n${reindent(block, 2)}\n`, change);
   if (isMapNode(root?.value) && !root.value.flow && root.value.items.length) {
     const first = blockOf(text, root.value.items[0]);
     const at = first.start;

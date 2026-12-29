@@ -31,8 +31,11 @@ function bytes(b64) {
 
 /** Turn a PVWS update into the fields it changes. */
 export function readUpdate(msg) {
-  const out = { ...msg, connected: true };
+  const out = { ...msg };
   delete out.type; delete out.pv;
+  // PVWS answers with a bare time stamp for a PV that it cannot reach, even one that does not exist:
+  // only data shows a connection. A time stamp alone changes nothing for one that is connected.
+  if (['value', 'text', 'vtype', 'b64byt', ...Object.keys(B64)].some((k) => k in msg)) out.connected = true;
   for (const [k, Type] of Object.entries(B64)) {
     if (msg[k] !== undefined) { const b = bytes(msg[k]); out.value = new Type(b.buffer, 0, Math.floor(b.length / Type.BYTES_PER_ELEMENT)); delete out[k]; delete out.text; }
   }

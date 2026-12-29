@@ -160,7 +160,7 @@ export default function AppShell({ children, theme, onToggleTheme }) {
     { to: '/opi',         icon: Monitor, label: 'Displays', title: 'Phoebus displays of this beamline' },
     { to: '/beamline',    icon: Waypoints, label: 'Beamline' },
     { to: '/layout',      icon: MapIcon, label: 'Layout' },
-    { to: '/softioc',     icon: Puzzle, label: 'SoftIOC' },
+    { to: '/softioc',     icon: Puzzle, label: 'Soft IOCs', title: 'Logic, interlocks and device IOCs: their state, connections and rules' },
   ];
   if (voiceEnabled) {
     controlsPaths.push('/argus');

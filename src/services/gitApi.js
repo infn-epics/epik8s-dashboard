@@ -348,11 +348,12 @@ async function gitJson(url, token, github, method = 'GET', body = undefined) {
 }
 
 /**
- * Put one file on a new branch and open a merge request (pull request on GitHub) for it.
- * The base branch is never written to, and nothing is merged. `exists` saves a lookup when the caller knows.
+ * Put files on a new branch, in one commit where the host can, and open a merge request (pull request on
+ * GitHub) for them. The base branch is never written to, and nothing is merged.
+ * @param {{ path: string, content: string, exists?: boolean }[]} files  `exists` saves a lookup when the caller knows
  * @returns {{ url: string, branch: string }}
  */
-export async function proposeFile(repoInfo, { path, content, base, branch, title, description = '', exists }, token) {
+export async function proposeFiles(repoInfo, { files, base, branch, title, description = '' }, token) {
   if (!repoInfo) throw new Error('No repository configured');
   if (!token) throw new Error('Authentication required');
   if (branch === base) throw new Error('The new branch must differ from the base branch');
@@ -360,15 +361,20 @@ export async function proposeFile(repoInfo, { path, content, base, branch, title
     const api = `https://api.github.com/repos/${repoInfo.projectPath}`;
     const head = await gitJson(`${api}/git/ref/heads/${base}`, token, true);
     await gitJson(`${api}/git/refs`, token, true, 'POST', { ref: `refs/heads/${branch}`, sha: head.object.sha });
-    await commitFilesGitHub(repoInfo, [{ path, content }], branch, title, token);
+    await commitFilesGitHub(repoInfo, files.map(({ path, content }) => ({ path, content })), branch, title, token);
     const pr = await gitJson(`${api}/pulls`, token, true, 'POST', { title, body: description, head: branch, base });
     return { url: pr.html_url, branch };
   }
   const api = `https://${repoInfo.host}/api/v4/projects/${encodeURIComponent(repoInfo.projectPath)}`;
-  const known = exists ?? await gitFileExists(repoInfo, path, base, token);
-  await gitJson(`${api}/repository/commits`, token, false, 'POST', {
-    branch, start_branch: base, commit_message: title, actions: [{ action: known ? 'update' : 'create', file_path: path, content }],
-  });
+  const actions = [];
+  for (const { path, content, exists } of files) {
+    const known = exists ?? await gitFileExists(repoInfo, path, base, token);
+    actions.push({ action: known ? 'update' : 'create', file_path: path, content });
+  }
+  await gitJson(`${api}/repository/commits`, token, false, 'POST', { branch, start_branch: base, commit_message: title, actions });
   const mr = await gitJson(`${api}/merge_requests`, token, false, 'POST', { source_branch: branch, target_branch: base, title, description, remove_source_branch: true });
   return { url: mr.web_url, branch };
 }
+
+/** The same for one file. */
+export const proposeFile = (repoInfo, { path, content, exists, ...request }, token) => proposeFiles(repoInfo, { ...request, files: [{ path, content, ...(exists === undefined ? {} : { exists }) }] }, token);

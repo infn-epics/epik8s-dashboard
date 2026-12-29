@@ -20,7 +20,7 @@ const ICONS = {
   ruler: Ruler, save: Save, scale: Scale, science: Microscope, search: Search, settings: Settings, show: Eye, signal: Radio, slider: SlidersVertical,
   snapshot: Aperture, speaker: Volume2, success: CircleCheck, tag: Tag, terminal: Terminal, thermometer: Thermometer, ticket: Ticket, trend: ChartLine,
   unlock: LockOpen, upload: Upload, vacuum: Wind, warning: TriangleAlert, web: Globe, wrench: Wrench, zap: Zap,
-  // Device and widget kinds, named by registry.js, iocTemplates.js and softiocApi.js.
+  // Device and widget kinds, named by registry.js and iocTemplates.js.
   function: SquareFunction, led: Lightbulb, shield: Shield,
   // State: a shape each, so that colour is not the only sign.
   on: CircleCheck, off: CircleX, idle: CircleDashed,

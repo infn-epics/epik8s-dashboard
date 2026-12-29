@@ -6,7 +6,6 @@ import { AccountProvider } from './context/AccountContext.jsx';
 import { DashboardProvider } from './context/DashboardContext.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import AppShell from './components/layout/AppShell.jsx';
-import { SoftIOCProvider } from './context/SoftIOCContext.jsx';
 import { VoiceProvider } from './context/VoiceContext.jsx';
 import { VoiceHighlightProvider } from './context/VoiceHighlightContext.jsx';
 import { VoicePhaseProvider } from './context/VoicePhaseContext.jsx';
@@ -24,6 +23,7 @@ const TicketsView = lazy(() => import('./components/views/TicketsView.jsx'));
 const K8sView = lazy(() => import('./components/views/K8sView.jsx'));
 const ChannelBrowserView = lazy(() => import('./components/views/ChannelBrowserView.jsx'));
 const SoftIOCView = lazy(() => import('./components/views/SoftIOCView.jsx'));
+const SoftIOCBuilderView = lazy(() => import('./components/views/SoftIOCBuilderView.jsx'));
 const OpsFilesView = lazy(() => import('./components/views/OpsFilesView.jsx'));
 const OpsArchiverView = lazy(() => import('./components/views/OpsArchiverView.jsx'));
 const ArgusView = lazy(() => import('./components/views/ArgusView.jsx'));
@@ -111,7 +111,6 @@ function AppRoutes() {
     <AuthProvider giturl={config?.giturl}>
       <AccountProvider>
       <DashboardProvider>
-        <SoftIOCProvider>
           <VoiceProvider>
             <VoiceHighlightProvider>
               <VoicePhaseProvider>
@@ -130,6 +129,7 @@ function AppRoutes() {
                     <Route path="/k8s" element={<K8sView />} />
                     <Route path="/channels" element={<ChannelBrowserView />} />
                     <Route path="/softioc" element={<SoftIOCView />} />
+                    <Route path="/softioc/new" element={<SoftIOCBuilderView />} />
                     <Route path="/argus" element={<ArgusView />} />
                     <Route path="/ops/files" element={<OpsFilesView />} />
                     <Route path="/ops/archiver" element={<OpsArchiverView />} />
@@ -147,7 +147,6 @@ function AppRoutes() {
               </VoicePhaseProvider>
             </VoiceHighlightProvider>
           </VoiceProvider>
-        </SoftIOCProvider>
       </DashboardProvider>
       </AccountProvider>
     </AuthProvider>

@@ -1,0 +1,120 @@
+/* Soft IOC pages. Colours and shared parts come from ui.css and opi.css. */
+.sio-side { width: 300px; }
+.sio-filter { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border-bottom: 1px solid var(--border); }
+.sio-filter > * { width: 100%; }
+.sio-list { flex: 1; overflow: auto; padding-bottom: var(--space-3); }
+.sio-list h2 { position: sticky; top: 0; padding: var(--space-2) var(--space-3) 4px; background: var(--surface); font-size: var(--font-sm); font-weight: 600; color: var(--text-dim); }
+.sio-list h2 small { font-weight: 400; }
+.sio-list ul { list-style: none; }
+.sio-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 var(--space-2); width: 100%; padding: 6px var(--space-3); border: 0; background: none; color: var(--text); font: inherit; font-size: var(--font-md); text-align: left; cursor: pointer; }
+.sio-row:hover { background: var(--surface-hover); }
+.sio-row:focus-visible { outline-offset: -2px; }
+.sio-row[aria-current] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.sio-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sio-row-state { display: inline-flex; align-items: center; font-size: var(--font-sm); color: var(--text-dim); }
+.sio-row small { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+
+.sio-detail { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sio-head { flex-shrink: 0; display: flex; flex-direction: column; gap: var(--space-2); max-height: 50%; overflow: auto; padding: var(--space-3) var(--space-4); background: var(--surface); border-bottom: 1px solid var(--border); font-size: var(--font-md); }
+.sio-head-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.sio-head h2 { font-size: 18px; font-weight: 600; }
+.sio-state { display: inline-flex; align-items: center; font-weight: 600; }
+.sio-state small { margin-left: var(--space-2); font-weight: 400; color: var(--text-dim); }
+.sio-head dl { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-6); font-size: var(--font-sm); }
+.sio-head dl > div { display: flex; gap: 6px; min-width: 0; }
+.sio-head dt { color: var(--text-dim); }
+.sio-head dd { overflow-wrap: anywhere; }
+.sio-actions, .sio-task { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sio-actions a.bl-btn, .sio-pad a.bl-btn { text-decoration: none; }
+.sio-task { font-size: var(--font-sm); }
+.sio-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.sio-pad { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
+.sio-pad h3, .sio-tests h3, .sio-inputs h3 { font-size: var(--font-sm); font-weight: 600; }
+.sio-pre, .sio-log pre { width: 100%; padding: var(--space-3); border-radius: var(--radius-sm); background: var(--well); font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sio-remark { margin: var(--space-3) var(--space-4) 0; padding-left: var(--space-3); border-left: 3px solid var(--alarm-minor); font-size: var(--font-sm); color: var(--text-dim); }
+.sio-remark--bad { border-color: var(--alarm-major); color: var(--text); overflow-wrap: anywhere; }
+.sio-tag { padding: 1px 7px; border: 1px solid var(--border); border-radius: 999px; font-size: var(--font-xs); font-weight: 500; color: var(--text-dim); white-space: nowrap; }
+.opib-title .sio-tag { margin-left: var(--space-2); vertical-align: 2px; }
+
+.sio-table { margin: var(--space-3) var(--space-4); border-collapse: collapse; font-size: var(--font-md); }
+.sio-table caption { padding-bottom: var(--space-2); text-align: left; font-size: var(--font-sm); color: var(--text-dim); }
+.sio-table :is(th, td) { padding: 5px var(--space-4) 5px 0; border-bottom: 1px solid var(--border); text-align: left; overflow-wrap: anywhere; }
+.sio-table th { font-size: var(--font-sm); font-weight: 600; color: var(--text-dim); }
+.sio-value { font-variant-numeric: tabular-nums; }
+
+/* The diagram: three columns with lines between their cards. */
+.sio-diagram-scroll { flex: 1; min-width: 0; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-4) var(--space-4); }
+.sio-diagram { position: relative; display: grid; grid-template-columns: minmax(200px, 1fr) minmax(280px, 1.5fr) minmax(200px, 1fr); gap: 0 72px; min-width: 860px; max-width: 1400px; }
+.sio-diagram > section { position: relative; display: flex; flex-direction: column; min-width: 0; }
+.sio-diagram h3 { margin-bottom: var(--space-2); font-size: var(--font-sm); font-weight: 600; color: var(--text-dim); }
+.sio-diagram :is(ul, ol) { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: var(--space-2); list-style: none; }
+.sio-diagram ol { gap: var(--space-3); }
+.sio-lines { position: absolute; inset: 0; pointer-events: none; }
+.sio-lines path { fill: none; stroke: color-mix(in srgb, var(--text-dim) 45%, transparent); stroke-width: 1.25; }
+.sio-lines .sio-line--act { stroke-dasharray: 5 3; }
+.sio-lines .sio-line--on { stroke: var(--alarm-minor); stroke-width: 2.5; }
+.sio-card, .sio-step { padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); font-size: var(--font-sm); }
+.sio-card--off { border-style: dashed; }
+.sio-step { padding: var(--space-2) var(--space-3); border-radius: var(--radius); }
+.sio-step--on { border-color: var(--alarm-minor); box-shadow: inset 3px 0 0 var(--alarm-minor); }
+.sio-card-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.sio-card-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-md); font-weight: 600; }
+.sio-card-top .sio-value, .sio-step .sio-tag { margin-left: auto; white-space: nowrap; }
+.sio-card-top .sio-value { font-size: var(--font-md); }
+/* A long message goes on its own line instead of over the name. */
+.sio-card .sio-card-top { flex-wrap: wrap; }
+.sio-card .sio-value { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.sio-step .sio-tag + .sio-value { margin-left: var(--space-2); }
+.sio-link { display: flex; align-items: center; gap: 4px; min-width: 0; margin-top: 2px; color: var(--text-dim); }
+.sio-link span { white-space: nowrap; }
+.sio-link code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--font-xs); }
+.sio-code { display: block; margin: 5px 0; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; }
+.sio-code span { padding: 1px 3px; border-radius: 3px; }
+/* True parts are filled and underlined, so that the difference does not rest on colour. */
+.sio-code .sio-holds { background: color-mix(in srgb, var(--alarm-minor) 24%, transparent); text-decoration: underline; text-underline-offset: 3px; }
+.sio-code .sio-fails { background: var(--well); }
+.sio-code .sio-unknown { outline: 1px dashed var(--alarm-disconnected); outline-offset: -1px; }
+.sio-tag.sio-holds { border-color: var(--alarm-minor); color: var(--alarm-minor-text); font-weight: 600; }
+.sio-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: var(--font-sm); color: var(--text-dim); overflow-wrap: anywhere; }
+.sio-diagram ~ .sio-note { margin-top: var(--space-3); }
+.sio-problems { margin: var(--space-3) 0 0 18px; font-size: var(--font-sm); }
+
+.sio-bench { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.sio-bench > .opib-bad { padding: var(--space-2) var(--space-4) 0; font-size: var(--font-sm); }
+.sio-bench-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); font-size: var(--font-sm); color: var(--text-dim); }
+.sio-bench-main { flex: 1; min-height: 0; display: flex; border-top: 1px solid var(--border); }
+.sio-inputs { width: 270px; flex-shrink: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-right: 1px solid var(--border); }
+.sio-input { display: flex; flex-direction: column; gap: 4px; }
+.sio-input label { display: flex; flex-direction: column; font-size: var(--font-sm); }
+.sio-input label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-dim); }
+.sio-input-field { display: flex; gap: 6px; }
+.sio-input-field input { flex: 1; min-width: 0; }
+.sio-tests ul { list-style: none; margin-top: var(--space-1); }
+.sio-test { display: flex; align-items: flex-start; gap: 6px; padding: 3px 0; font-size: var(--font-sm); }
+.sio-test svg { flex-shrink: 0; margin-top: 2px; color: var(--alarm-disconnected); }
+.sio-test small { color: var(--text-dim); overflow-wrap: anywhere; }
+.sio-test--passed svg { color: var(--alarm-ok); }
+.sio-test--failed svg { color: var(--alarm-major); }
+.sio-test--running svg { animation: sio-turn 1.2s linear infinite; }
+@keyframes sio-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sio-test--running svg { animation: none; } }
+.sio-log { width: 100%; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); font-size: var(--font-sm); }
+.sio-pad > .sio-log { padding-inline: 0; }
+.sio-log summary { cursor: pointer; }
+.sio-log pre { max-height: 220px; margin-top: var(--space-2); overflow: auto; }
+
+.sio-files { flex: 1; min-height: 0; display: flex; }
+.sio-files > ul { width: 230px; flex-shrink: 0; overflow: auto; padding: var(--space-2) 0; border-right: 1px solid var(--border); list-style: none; }
+.sio-files li button { width: 100%; padding: 5px var(--space-3); border: 0; background: none; color: var(--text); font: inherit; font-size: var(--font-sm); text-align: left; overflow-wrap: anywhere; cursor: pointer; }
+.sio-files li button:hover { background: var(--surface-hover); }
+.sio-files li [aria-current] { background: var(--accent-soft); }
+.sio-files summary { cursor: pointer; font-size: var(--font-sm); color: var(--text-dim); }
+.sio-files details pre { margin-bottom: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border); }
+.sio-editor { flex: 1; min-height: 0; align-items: stretch; }
+.sio-editor textarea { flex: 1; min-height: 320px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 1.5; }
+
+@media (max-width: 900px) {
+  .sio-side { width: 100%; }
+  .sio-bench-main, .sio-files { flex-direction: column; }
+  .sio-inputs, .sio-files > ul { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
+}

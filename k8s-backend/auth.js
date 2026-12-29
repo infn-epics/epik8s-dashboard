@@ -64,6 +64,11 @@ export function requiredCapability(method, path, query = {}) {
   if (path === '/api/v1/me' || path.startsWith('/api/v1/me/')) return CAPABILITY.READ;
   // Displays run by the engine cannot write PVs (opi-engine.js), so using one is reading.
   if (path === '/api/v1/opi/engine/session' || path === '/api/v1/opi/engine/act') return m === 'POST' ? CAPABILITY.READ : null;
+  // Checking a description reads nothing and changes nothing. A bench and the assistant are for those who build soft IOCs.
+  if (path === '/api/v1/softioc') return m === 'GET' ? CAPABILITY.READ : null;
+  if (path === '/api/v1/softioc/check') return m === 'POST' ? CAPABILITY.READ : null;
+  if (['bench', 'act', 'ai'].some((x) => path === `/api/v1/softioc/${x}`)) return m === 'POST' ? CAPABILITY.CONFIG : null;
+  if (path.startsWith('/api/v1/softioc/')) return null;
   if (path.startsWith('/api/v1/opi/')) return m === 'GET' ? CAPABILITY.READ : null;
   if (path.startsWith('/api/v1/')) {
     // K8s / ArgoCD: reads are monitoring, anything that changes state is IOC control.

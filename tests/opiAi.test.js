@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { EXAMPLE, checkRequest, complete, messagesFor, mountOpiAi, readJson } from '../k8s-backend/opi-ai.js';
+import { complete, readJson } from '../k8s-backend/ai.js';
+import { EXAMPLE, checkRequest, messagesFor, mountOpiAi } from '../k8s-backend/opi-ai.js';
 import { requiredCapability } from '../k8s-backend/auth.js';
 import { buildDisplay, readSpecOf, relativePath } from '../src/opi/ai/build.js';
 import { createCatalog, describe as describeFor, matchDevices } from '../src/opi/ai/catalog.js';

@@ -15,7 +15,7 @@ A modular, configuration-driven React web application that provides a **Grafana-
 - **Frameless mode** — Widgets can hide their header/border for clean display-panel layouts
 - **Multiple data sources** — Real-time EPICS PVs via PVWS WebSocket + historical data via Archiver Appliance REST
 - **YAML-driven auto-discovery** — Loads `values.yaml` at runtime to discover all IOCs, devices, cameras, and zones
-- **Multi-view application** — Custom Dashboards, Camera Array, Instrumentation, Beamline Overview, Beamline Layout, SoftIOC Manager, Channel Browser
+- **Multi-view application** — Custom Dashboards, Camera Array, Instrumentation, Beamline Overview, Beamline Layout, Soft IOCs, Channel Browser
 - **Grafana-like UI** — Collapsible sidebar with dashboard list, toolbar, and grid editor
 - **Drag & drop layout** — react-grid-layout powered grids with resize, collapse, detail modals
 - **Personal accounts** — After login, dashboards, settings and assistant conversations are saved in the backend and follow you to every browser. Without login they stay in the browser. Export/import as JSON files either way
@@ -23,7 +23,7 @@ A modular, configuration-driven React web application that provides a **Grafana-
 - **Dark/Light theme** — Toggle between themes; preference saved
 - **Zone-based beamline view** — Devices grouped by zone with summary cards and expandable grids
 - **Graphical Beamline Layout editor** — React Flow canvas with device glyphs, groups/modules, shapes, connections, schematic view, and real-time PV status coloring
-- **SoftIOC Manager** — Full lifecycle management for iocmng TaskBase soft IOCs: builder wizard, live visualizer, link wiring editor, and `values-softiocs.yaml` deployment editor
+- **Soft IOCs** — State, connections and live logic of soft IOCs and interlocks; new ones are described in words, generated with epik8s-pyioc and tested before a merge request
 - **Channel Browser** — Paginated ChannelFinder search with metadata, live PV values, and Archiver integration
 
 ## Quick Start
@@ -46,7 +46,7 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | **Displays** | `/opi` | Phoebus displays (`.bob`) of the beamline, live in the browser |
 | **New display with AI** | `/opi/new` | Describe a screen, see it live, open a merge request |
 | **Beamline Layout** | `/layout` | Graphical beamline editor — device nodes, groups, connections, SVG glyphs |
-| **SoftIOC Manager** | `/softioc` | Create, monitor, wire, and deploy iocmng-based soft IOCs |
+| **Soft IOCs** | `/softioc` | See, manage and make soft IOCs and interlocks |
 | Channel Browser | `/channels` | Paginated ChannelFinder search with live PV values and metadata |
 | Kubernetes | `/k8s` | ArgoCD applications, pods, deployments, statefulsets, nodes |
 | Tickets | `/tickets` | GitHub / GitLab issue tracker integration |
@@ -87,45 +87,32 @@ button that writes asks first. The preview never writes PVs, and nothing is save
 merge request, which puts it in `dashboard/displays/`. A display made this way can be changed again later, unless it was
 edited by hand or saved by Phoebus. Set-up: see [k8s-backend/README.md](k8s-backend/README.md#ai-display-builder).
 
-## SoftIOC Manager (`/softioc`)
+## Soft IOCs (`/softioc`)
 
-The SoftIOC Manager is a four-tab interface for the full lifecycle of [iocmng](https://github.com/infn-epics/iocmng) TaskBase-based soft IOCs.
+Every soft IOC that the beamline repository declares, with its state:
 
-### Tabs
+| Kind | What it is |
+|------|------------|
+| **Logic box** | Rules and expressions over PVs of other IOCs, such as a soft interlock: an entry of `softiocs:` and its `config.yaml` |
+| **Device IOC** | A project made with [epik8s-pyioc](https://github.com/infn-epics/epik8s-pyioc), started with `pyioc-run` |
+| **Script** | An IOC that runs a program of its own |
 
-| Tab | Description |
-|-----|-------------|
-| **Visualizer** | Live monitoring of running softiocs. Shows system PVs (ENABLE, STATUS, MESSAGE, VERSION, CYCLE_COUNT), user inputs with linked source values, and user outputs with linked target values. Severity colors follow EPICS alarm states. |
-| **Builder** | Step-by-step wizard to create a new softioc configuration. Outputs a `config.yaml` and optional Python skeleton, downloadable as a ZIP archive. |
-| **Links** | Visual wiring editor — connect softioc output PVs to input PVs across different softiocs by dragging connections. |
-| **Deployment** | Editor for `values-softiocs.yaml`, the Helm values file consumed by epik8s-chart to deploy each softioc as an ArgoCD Application. Import/export, inline table editing, and YAML preview. |
+For a logic box the page draws what it reads, works out and writes, with live values. The parts of a condition that are
+true now are underlined, and PVs that do not answer are listed: the box then works with old values. **Enable control**
+shows Pause, Resume and Clear (role `pv.write`); **Restart** and **Apply repository** need `ioc.control`.
 
-### Builder wizard steps
+### Making one with AI (`/softioc/new`)
 
-1. **Template** — choose a task type: `declarative`, `custom`, `interlock`, or `motor-interlock`
-2. **Basic Info** — IOC name, PV prefix, mode (`continuous` / `triggered` / `on-demand`), scan interval, description
-3. **Inputs** — define input PVs with type, units, and optional link wiring to an external EPICS PV
-4. **Outputs** — define output PVs with type, units, and optional link wiring
-5. **Rules** — condition-based rules with actuator PV writes (declarative templates only)
-6. **Preview** — review the generated `config.yaml` and Python skeleton; sync to Git repository; download as ZIP
+1. Say what it should do. The model writes a *description*: names, links and expressions, never a program.
+2. epik8s-pyioc checks the description and generates the soft IOC. PVs that do not exist are sent back to the model.
+3. The soft IOC runs on simulated inputs, cut off from the beamline, and its tests are carried out. A test that fails
+   goes back to the model too.
+4. Read the logic, and try it by hand under **Try it**. The description can also be written or changed by hand.
+5. A logic box goes into the repository with a merge request. A device IOC is downloaded: its `driver.py` has to be
+   completed for the device.
 
-### `values-softiocs.yaml` structure
-
-```yaml
-softiocs:
-  my-softioc:
-    name: my-softioc
-    iocprefix: BEAMLINE:PREFIX
-    module: my_module
-    softiocType: task
-    image: ghcr.io/infn-epics/epik8s-beamline-controller:latest
-    start: /epics/ioc/config/start.sh
-    autosync: true
-    gitRepoConfig:
-      url: https://git.example.com/group/my-softioc.git
-      path: .
-      branch: main
-```
+An existing logic box can be changed in the same way. Set-up: see
+[k8s-backend/README.md](k8s-backend/README.md#soft-ioc-workshop).
 
 ## Channel Browser (`/channels`)
 
@@ -345,7 +332,6 @@ src/
   context/
     AppContext.jsx                    Config, devices, zones, PVWS + Archiver clients
     DashboardContext.jsx              Dashboard CRUD state management
-    SoftIOCContext.jsx               SoftIOC deployment state
 
   models/
     device.js                        Device normalization from YAML
@@ -358,7 +344,7 @@ src/
     dashboardStorage.js              Dashboard localStorage + JSON export/import
     accountSync.js                   Keeps dashboards and settings equal to those in the person's account
     browserSettings.js               Which settings follow a person, and which never leave the browser
-    softiocApi.js                    SoftIOC management API client
+    softiocApi.js                    Soft IOC workshop and assistant
 
   hooks/
     usePv.js                         PV subscription hooks
@@ -396,7 +382,8 @@ src/
       InstrumentationView.jsx        Filterable device dashboard
       BeamlineView.jsx               Zone-based beamline layout
       BeamlineLayout.jsx             React Flow graphical layout editor
-      SoftIOCView.jsx                SoftIOC manager view
+      SoftIOCView.jsx                Soft IOCs: list, state, live logic
+      SoftIOCBuilderView.jsx         Soft IOCs made with AI
     glyphs/
       DeviceGlyphs.jsx               SVG glyph components + GLYPH_TYPES registry
     common/

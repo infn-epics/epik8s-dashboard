@@ -48,10 +48,10 @@ export async function openStream(path, body, onMessage, signal) {
   }
 }
 
-/** One question to the model. Resolves with { spec, reply, model }; `onProgress(chars)` while it writes. */
-export async function askAi(body, { signal, onProgress = () => {} } = {}) {
+/** One question to the model behind `path`. Resolves with its result; `onProgress(chars)` while it writes. */
+export async function askModel(path, body, { signal, onProgress = () => {} } = {}) {
   const token = getAccessToken();
-  const res = await fetch(`${opiBackend()}/api/v1/opi/ai`, {
+  const res = await fetch(`${opiBackend()}${path}`, {
     method: 'POST', signal, body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
@@ -73,6 +73,9 @@ export async function askAi(body, { signal, onProgress = () => {} } = {}) {
     if (done) throw new Error('The connection closed before the answer arrived');
   }
 }
+
+/** The same for a display: { spec, reply, model }. */
+export const askAi = (body, options) => askModel('/api/v1/opi/ai', body, options);
 
 /** Address of the beamline's DBWR (Display Builder Web Runtime), if it runs one. */
 export function dbwrUrl(config) {

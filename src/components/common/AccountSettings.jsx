@@ -35,8 +35,8 @@ export default function AccountSettings() {
       <h3 className="settings-section-title">Your account</h3>
       <p className="settings-section-desc">
         Your dashboards, your settings (theme, layouts, camera and layout presets) and your conversations with the
-        assistants are saved in the dashboard backend, so you find them in every browser after login. Tokens, server addresses and
-        SoftIOC drafts stay in this browser.
+        assistants are saved in the dashboard backend, so you find them in every browser after login. Tokens and
+        server addresses stay in this browser.
       </p>
       <p className={`account-state account-status--${key}`}><Mark size={16} aria-hidden="true" /> <strong>{text}</strong>
         {mode === 'account' && savedAt && <span>, {new Date(savedAt).toLocaleTimeString()}</span>}
