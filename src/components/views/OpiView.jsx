@@ -8,9 +8,9 @@
  * control is off. With control on, or without an engine, they run in this browser.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
-  ArrowLeft, ChevronRight, ExternalLink, FileX, Folder, FolderOpen, Home, Link2, LockKeyhole, LockKeyholeOpen, Maximize,
+  ArrowLeft, ChevronRight, ExternalLink, FileX, Folder, FolderOpen, Home, Link2, LockKeyhole, LockKeyholeOpen, Maximize, NotebookPen,
   Monitor, PanelLeft, RefreshCw, Sparkles, TriangleAlert, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
@@ -18,6 +18,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { getAccessToken } from '../../services/oidc.js';
 import { buildBackendUrl, getBackendUrl, setBackendUrl } from '../../services/k8sApi.js';
+import { startEntry } from '../../services/logbookApi.js';
 import { aiStatus, dbwrUrl, engineStatus, opiBackend, pvWriteStatus, writePv } from '../../services/opiApi.js';
 import { LiveDisplay, answerTo } from '../../opi/engine.js';
 import { createOpiFiles } from '../../opi/files.js';
@@ -192,6 +193,7 @@ export default function OpiView() {
   const { pvwsClient, archiverClient, config, cameras } = useApp();
   const { user, isAuthenticated } = useAuth();
   const dialogs = useDialogs();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const base = useMemo(() => {
     if (!getBackendUrl() && config) { const url = buildBackendUrl(config); if (url) setBackendUrl(url); }
@@ -350,6 +352,17 @@ export default function OpiView() {
   const live = isLive ? lives.get(`${tab.run}:${version}`) : null;
   const liveRuntime = useMemo(() => (live ? { ...runtime, live, hub: live.hub } : null), [runtime, live]);
 
+  /** Start a logbook entry with a link to this display and a picture of it. */
+  const note = async () => {
+    const files = [];
+    try {
+      const { default: html2canvas } = await import('html2canvas');
+      const picture = await html2canvas(stage.current, { useCORS: true, scale: 1, logging: false });
+      const blob = await new Promise((r) => { picture.toBlob(r, 'image/png'); });
+      if (blob) files.push(new File([blob], `${tab.file.split('/').pop().replace(/\.[^.]*$/, '')}.png`, { type: 'image/png' }));
+    } catch { dialogs.toast('The picture of the display could not be taken', 'warning'); }
+    navigate(startEntry({ title: '', text: `Display [${tab.file}](${window.location.href}), ${new Date().toLocaleString()}.\n\n`, facts: `Display open: ${tab.file}`, files }));
+  };
   const enable = async () => {
     if (control) { setControl(false); return; }
     let status;
@@ -401,6 +414,7 @@ export default function OpiView() {
             <button type="button" className="ui-icon-btn" aria-label="Zoom in" title="Zoom in" onClick={() => step(1)}><ZoomIn size={16} /></button>
             <button type="button" className="ui-icon-btn" aria-label="Fit to window" title="Fit to window" aria-pressed={zoom === 'fit'} onClick={() => setZoom('fit')}><Maximize size={16} /></button>
           </div>
+          <button type="button" className="ui-icon-btn" aria-label="Write to the logbook" title="Write to the logbook, with a picture of this display" disabled={!tab} onClick={note}><NotebookPen size={16} /></button>
           <button type="button" className="ui-icon-btn" aria-label="Copy link" title="Copy a link to this display" disabled={!tab} onClick={() => copy(window.location.href, 'Link')}><Link2 size={16} /></button>
           <button type="button" className={`bl-btn opi-control${control ? ' opi-control--on' : ''}`} role="switch" aria-checked={control} onClick={enable}>
             {control ? <LockKeyholeOpen size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}{control ? 'Control enabled' : 'Enable control'}

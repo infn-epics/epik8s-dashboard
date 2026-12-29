@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  getChildren, getSaveAndRestoreUrl, getSnapshotItems, searchNodes, snapshotToMagnetRows,
+  connectSaveAndRestore, getChildren, getSaveAndRestoreUrl, getSnapshotItems, searchNodes, snapshotToMagnetRows,
 } from '../../../services/saveAndRestoreApi.js';
 
 const NODE_ICON = { FOLDER: '📁', CONFIGURATION: '🗂', SNAPSHOT: '📸', COMPOSITE_SNAPSHOT: '🗃' };
@@ -24,6 +24,7 @@ export default function SaveAndRestoreBrowser({ onLoad, onClose }) {
   const [items, setItems] = useState(null); // null = nothing searched/opened yet
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => { connectSaveAndRestore(); }, []);
 
   const runSearch = async (e) => {
     e?.preventDefault();

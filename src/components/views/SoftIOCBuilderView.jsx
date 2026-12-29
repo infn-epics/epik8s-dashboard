@@ -11,6 +11,7 @@ import { ArrowLeft, CircleAlert, CircleCheck, Download, ExternalLink, GitPullReq
 import yaml from 'js-yaml';
 import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { may } from '../../services/oidc.js';
 import { useAccount } from '../../context/AccountContext.jsx';
 import { Modal, useDialogs } from '../ui/Dialogs.jsx';
 import DevicePicker from '../common/DevicePicker.jsx';
@@ -35,7 +36,6 @@ const EXAMPLES = [
   'Average of the last 60 readings of a temperature, with an alarm when it drifts more than 2 degrees from a setting',
   'New device: a chiller on TCP port 4001 with temperature, setpoint, on/off and an overheat alarm',
 ];
-const may = (user, role) => !user?.roles || user.roles.includes(role) || user.roles.includes('platform.admin');
 const configOf = (files) => (files ? files['config.yaml'] || Object.entries(files).find(([p]) => /^src\/[^/]+\/config\.yaml$/.test(p))?.[1] : null);
 /** What the parameters of a device IOC are when its entry does not set them. */
 const defaultsOf = (d) => Object.fromEntries(Object.entries({ ...d.parameters, ...d.device_parameters }).map(([n, p]) => [n, p !== null && typeof p === 'object' ? p.default : p]));

@@ -16,17 +16,18 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { createIssue, buildIssueBody, uploadAttachments, ISSUE_LABELS } from '../../services/ticketApi.js';
 import Icon from './Icon.jsx';
 
-export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, initialSnapshot }) {
+export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, initialSnapshot, initial }) {
   const { token, user, repoInfo, isAuthenticated } = useAuth();
   const fileInputRef = useRef(null);
   const dropRef = useRef(null);
 
   const [title, setTitle] = useState(() => {
+    if (initial?.title) return initial.title;
     if (deviceInfo) return `[${deviceInfo.name}] `;
     if (serviceInfo) return `[${serviceInfo.name}] `;
     return '';
   });
-  const [description, setDescription] = useState('');
+  const [description, setDescription] = useState(initial?.description || '');
   const [selectedLabels, setSelectedLabels] = useState(() => {
     if (deviceInfo) return ['device'];
     if (serviceInfo) return ['service'];

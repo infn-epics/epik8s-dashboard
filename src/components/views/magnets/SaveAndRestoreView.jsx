@@ -1,11 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import {
-  createConfiguration, createFolder, deleteNodes, getChildren, getConfiguration,
+  askSaveRestore, connectSaveAndRestore,
+  createConfiguration, createFolder, deleteNodes, getChildren, getCompositeItems, getConfiguration, getNode, getRoot,
   getSaveAndRestoreUrl, getSaveAndRestoreUser, getSnapshotItems, isSaveAndRestoreLoggedIn,
+  importMagnetRowsToConfiguration, importMagnetRowsToFolder,
   login, logoutSaveAndRestore, searchNodes, takeSnapshot, updateConfiguration, updateNode,
-  updateSnapshot, vTypeText, withVTypeValue,
 } from '../../../services/saveAndRestoreApi.js';
-import { ProcedureFrame, StatusBox } from './MagnetParts.jsx';
+import { may } from '../../../services/oidc.js';
+import { useAuth } from '../../../context/AuthContext.jsx';
+import { useDialogs } from '../../ui/Dialogs.jsx';
+import SnapshotPanel from '../../saverestore/SnapshotPanel.jsx';
+import { parseMagnetFile } from '../../../services/magnetProcedures.js';
+import '../../../styles/opi.css';
+import '../../../styles/softioc.css';
+import '../../../styles/tools.css';
+import { FilePicker, ProcedureFrame, StatusBox, useMagnets } from './MagnetParts.jsx';
+
+const baseName = (fileName) => fileName.replace(/\.[^./\\]+$/, '');
 
 const NODE_ICON = { FOLDER: '📁', CONFIGURATION: '🗂', SNAPSHOT: '📸', COMPOSITE_SNAPSHOT: '🗃' };
 
@@ -131,14 +144,138 @@ function CreateForm({ kind, onCreate, onCancel }) {
   );
 }
 
+/**
+ * Import a magnet snapshot/dataset file (the same csv Save Snapshot produces, or a .dat
+ * dataset) as a configuration + snapshot.
+ *
+ *   mode="folder"        creates a new CONFIGURATION under `targetFolder`, and a new
+ *                         SNAPSHOT under it, reproducing `folderPath` first if given
+ *                         (any segment that doesn't exist yet is created, mkdir -p style)
+ *   mode="configuration"  merges the file's PVs into `configNode`'s existing PV list
+ *                         (its own entries win on a clash) and adds a new SNAPSHOT to it
+ */
+function ImportFileForm({ mode, magnets, targetFolder, configNode, onImported, onCancel }) {
+  const dialogs = useDialogs();
+  const [fileName, setFileName] = useState('');
+  const [rows, setRows] = useState(null);
+  const [skipped, setSkipped] = useState([]);
+  const [folderPath, setFolderPath] = useState('');
+  const [configName, setConfigName] = useState('');
+  const [snapshotName, setSnapshotName] = useState('');
+  const [snapshotComment, setSnapshotComment] = useState('');
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+
+  const loadFile = async (file) => {
+    setError('');
+    setRows(null);
+    try {
+      const { rows: parsed, skipped: skippedRows } = parseMagnetFile(file.name, await file.text(), magnets);
+      if (!parsed.length) {
+        setError(`No devices found in ${file.name}${skippedRows.length ? ` (${skippedRows.length} skipped)` : ''}`);
+        return;
+      }
+      setFileName(file.name);
+      setRows(parsed);
+      setSkipped(skippedRows);
+      setConfigName(baseName(file.name));
+      setSnapshotName(baseName(file.name));
+    } catch (err) {
+      setError(`Cannot read ${file.name}: ${err.message || err}`);
+    }
+  };
+
+  const ready = rows?.length && snapshotName.trim() && (mode === 'configuration' || configName.trim());
+
+  const submit = async () => {
+    const target = mode === 'folder'
+      ? `"${configName.trim()}" under ${[targetFolder.name, ...folderPath.split('/').map((s) => s.trim()).filter(Boolean)].join(' / ')}`
+      : `configuration "${configNode.name}"`;
+    if (!await dialogs.confirm({ title: `Import ${rows.length} devices?`, message: `From "${fileName}" into ${target}. Nothing is written to the machine.`, action: 'Import' })) return;
+
+    setBusy('Importing...');
+    setError('');
+    try {
+      if (mode === 'folder') {
+        await importMagnetRowsToFolder({
+          folderId: targetFolder.id, folderPath, configName: configName.trim(),
+          configDescription: `Imported from ${fileName}`, snapshotName: snapshotName.trim(),
+          snapshotComment: snapshotComment.trim(), rows,
+        });
+      } else {
+        await importMagnetRowsToConfiguration({
+          configNode, snapshotName: snapshotName.trim(), snapshotComment: snapshotComment.trim(), rows,
+        });
+      }
+      onImported(`Imported ${rows.length} devices from "${fileName}"${skipped.length ? ` (${skipped.length} skipped)` : ''}.`);
+    } catch (err) {
+      setError(err.message || String(err));
+    } finally {
+      setBusy('');
+    }
+  };
+
+  return (
+    <div className="sar-create">
+      <div className="mag-proc-toolbar">
+        <FilePicker onFile={loadFile} disabled={!!busy} label="Choose snapshot / dataset..." />
+        <span className="mag-proc-filename">{fileName || 'no file loaded'}</span>
+      </div>
+      {rows?.length > 0 && (
+        <>
+          <p className="mag-proc-empty">
+            {rows.length} devices parsed{skipped.length ? `, ${skipped.length} skipped: ${skipped.slice(0, 5).join(', ')}${skipped.length > 5 ? ', ...' : ''}` : ''}
+          </p>
+          {mode === 'folder' && (
+            <div className="mag-proc-toolbar">
+              <label className="mag-proc-field" title="Extra sub-folders to create (or reuse) under the current folder before placing the configuration, e.g. Quads/2026">
+                Sub-folder (optional)
+                <input className="mag-proc-input" style={{ width: 180 }} placeholder={targetFolder.name}
+                  value={folderPath} onChange={(e) => setFolderPath(e.target.value)} />
+              </label>
+              <label className="mag-proc-field">
+                Configuration name
+                <input className="mag-proc-input" value={configName} onChange={(e) => setConfigName(e.target.value)} />
+              </label>
+            </div>
+          )}
+          <div className="mag-proc-toolbar">
+            <label className="mag-proc-field">
+              Snapshot name
+              <input className="mag-proc-input" value={snapshotName} onChange={(e) => setSnapshotName(e.target.value)} />
+            </label>
+            <label className="mag-proc-field">
+              Comment
+              <input className="mag-proc-input" style={{ flex: 1 }} placeholder="optional"
+                value={snapshotComment} onChange={(e) => setSnapshotComment(e.target.value)} />
+            </label>
+          </div>
+        </>
+      )}
+      {error && <div className="mag-proc-status mag-proc-status--error">{error}</div>}
+      <div className="mag-proc-toolbar">
+        <button type="button" className="mag-proc-btn mag-proc-btn--primary" disabled={!ready || !!busy} onClick={submit}>
+          {busy || 'Import'}
+        </button>
+        <button type="button" className="mag-proc-btn" onClick={onCancel}>Cancel</button>
+      </div>
+    </div>
+  );
+}
+
 /** Right-pane editor for a CONFIGURATION: its PV list, plus "take a snapshot now". */
-function ConfigurationPanel({ node, pvList, loggedIn, onSaved, onSnapshotTaken }) {
+function ConfigurationPanel({ node, pvList, loggedIn, magnets, onSaved, onSnapshotTaken, onImported }) {
   const [rows, setRows] = useState(pvList);
   const [pvName, setPvName] = useState('');
   const [snapName, setSnapName] = useState('');
   const [snapComment, setSnapComment] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
   const [busy, setBusy] = useState('');
   const [message, setMessage] = useState(null);
+
+  // pvList is a fresh array from every fetch (initial open, or a refresh after import/save
+  // elsewhere), so this also picks up a switch to a different configuration.
+  useEffect(() => { setRows(pvList); }, [pvList]);
 
   const addPv = () => {
     const trimmed = pvName.trim();
@@ -228,58 +365,28 @@ function ConfigurationPanel({ node, pvList, loggedIn, onSaved, onSnapshotTaken }
         </button>
       </div>
 
-      <StatusBox message={message} busy={busy} />
-    </div>
-  );
-}
-
-/** Right-pane editor for a SNAPSHOT: its captured values, editable and re-savable. */
-function SnapshotPanel({ node, items, loggedIn, onSaved }) {
-  const [rows, setRows] = useState(items);
-  const [busy, setBusy] = useState('');
-  const [message, setMessage] = useState(null);
-
-  const save = async () => {
-    setBusy('Saving...');
-    setMessage(null);
-    try {
-      await updateSnapshot(node, rows);
-      setMessage({ tone: 'ok', text: 'Snapshot saved.' });
-      onSaved?.(rows);
-    } catch (err) {
-      setMessage({ tone: 'error', text: err.message || String(err) });
-    } finally {
-      setBusy('');
-    }
-  };
-
-  return (
-    <div className="sar-panel">
-      <h3>{NODE_ICON.SNAPSHOT} {node.name}</h3>
-      {node.description && <p className="mag-proc-empty">{node.description}</p>}
-
-      <table className="mag-proc-table">
-        <thead><tr><th>PV name</th><th>Value</th><th>Readback</th></tr></thead>
-        <tbody>
-          {rows.map((r, i) => (
-            <tr key={r.configPv?.pvName || i}>
-              <td>{r.configPv?.pvName}</td>
-              <td>
-                <input className="mag-proc-input" value={vTypeText(r.value)} disabled={!loggedIn}
-                  onChange={(e) => setRows((cur) => cur.map((x, j) => (j === i
-                    ? { ...x, value: withVTypeValue(x.value, e.target.value) } : x)))} />
-              </td>
-              <td className="mag-proc-empty">{r.readbackValue ? vTypeText(r.readbackValue) : '---'}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div className="mag-proc-toolbar">
-        <button type="button" className="mag-proc-btn mag-proc-btn--primary" disabled={!loggedIn || !!busy} onClick={save}>
-          Save snapshot
+      <h4>Import from a file</h4>
+      <p className="mag-proc-empty">
+        Add the file's PVs to the list above (its own entries are kept on a clash) and save a new snapshot with the file's values.
+      </p>
+      {!importOpen ? (
+        <button type="button" className="mag-proc-btn" disabled={!loggedIn} onClick={() => setImportOpen(true)}
+          title={loggedIn ? '' : 'You cannot change this configuration'}>
+          Import from file...
         </button>
-      </div>
+      ) : (
+        <ImportFileForm
+          mode="configuration"
+          magnets={magnets}
+          configNode={node}
+          onCancel={() => setImportOpen(false)}
+          onImported={(text) => {
+            setImportOpen(false);
+            setMessage({ tone: 'ok', text });
+            onImported?.();
+          }}
+        />
+      )}
 
       <StatusBox message={message} busy={busy} />
     </div>
@@ -287,27 +394,36 @@ function SnapshotPanel({ node, items, loggedIn, onSaved }) {
 }
 
 /**
- * Save & Restore — full browse/search + create/edit/delete interface to the Phoebus
- * save-and-restore service: folders, configurations (PV lists) and snapshots (captured
- * values). Reading needs no login; creating, editing and deleting do (HTTP Basic, the
- * operator's own save-and-restore account — see LoginBar).
+ * Save & Restore: folders, configurations (lists of PVs) and snapshots (their values at one moment).
+ *
+ * Where the backend has an account of its own, the dashboard login is enough, and a snapshot can be compared
+ * with the machine and restored. Elsewhere reading works as before, and editing needs a save-and-restore login.
  */
 export default function SaveAndRestoreView() {
   const url = getSaveAndRestoreUrl();
+  const magnets = useMagnets();
+  const dialogs = useDialogs();
+  const { user: person, isAuthenticated } = useAuth();
+  const [params, setParams] = useSearchParams();
+  const [connection, setConnection] = useState(null);
   const [, forceUpdate] = useState(0); // re-render after login()/logoutSaveAndRestore() (module-level state)
-  const loggedIn = isSaveAndRestoreLoggedIn();
-  const user = getSaveAndRestoreUser();
+  const own = Boolean(connection?.enabled);
+  const canEdit = own ? may(person, 'config.edit') : isSaveAndRestoreLoggedIn();
+  const mayRestore = own && may(person, 'pv.write');
 
   const [query, setQuery] = useState('');
-  const [path, setPath] = useState([]); // [{ id, name, nodeType }]
+  const [path, setPath] = useState([]); // [{ id, name, nodeType }], from the root folder
+  const [results, setResults] = useState(null); // { nodes, words } | { found, reply } while a search is shown
   const [items, setItems] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [thinking, setThinking] = useState(false);
   const [error, setError] = useState('');
-  const [creating, setCreating] = useState(null); // 'FOLDER' | 'CONFIGURATION' | null
+  const [creating, setCreating] = useState(null); // 'FOLDER' | 'CONFIGURATION' | 'IMPORT' | null
   const [selected, setSelected] = useState(null); // { node, pvList } | { node, items }
   const [message, setMessage] = useState(null);
 
   const currentFolder = path[path.length - 1] || null;
+  const crumb = (node) => ({ id: node.uniqueId, name: node.name, nodeType: node.nodeType });
 
   const withLoading = async (fn) => {
     setLoading(true);
@@ -321,55 +437,80 @@ export default function SaveAndRestoreView() {
     }
   };
 
+  const open = async (node) => {
+    if (node.nodeType === 'CONFIGURATION') setSelected({ type: 'CONFIGURATION', node, pvList: await getConfiguration(node.uniqueId) });
+    else setSelected({ type: 'SNAPSHOT', node, items: node.nodeType === 'SNAPSHOT' ? await getSnapshotItems(node.uniqueId) : await getCompositeItems(node.uniqueId) });
+  };
+
+  const linked = params.get('node');
+  const first = useRef(linked);
+  useEffect(() => {
+    let current = true;
+    connectSaveAndRestore().then((c) => {
+      if (!current) return;
+      setConnection(c);
+      if (!c.enabled && !url) return;
+      withLoading(async () => {
+        const root = await getRoot();
+        const children = await getChildren(root.uniqueId);
+        if (!current) return;
+        setPath([crumb(root)]);
+        setItems(children);
+        if (/^[A-Za-z0-9-]{1,64}$/.test(first.current || '')) { const node = await getNode(first.current); if (current && node.nodeType !== 'FOLDER') await open(node); }
+      });
+    });
+    return () => { current = false; };
+  }, [url, isAuthenticated]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const point = (id) => setParams((p) => { if (id) p.set('node', id); else p.delete('node'); return p; }, { replace: true });
+
   const runSearch = (e) => {
     e?.preventDefault();
     const q = query.trim();
-    if (!q) return;
+    if (!q) { setResults(null); return; }
     withLoading(async () => {
-      setPath([]);
-      setSelected(null);
-      setItems(await searchNodes(q));
+      setCreating(null);
+      setResults({ nodes: await searchNodes(q.includes('*') ? q : `*${q}*`) });
     });
   };
+  const askFind = async () => {
+    setThinking(true);
+    setError('');
+    try { setCreating(null); setResults(await askSaveRestore({ task: 'find', request: query.trim() })); } catch (err) { setError(err.message); } finally { setThinking(false); }
+  };
 
-  const openFolder = (node) => withLoading(async () => {
+  const enter = async (node) => {
     const children = await getChildren(node.uniqueId);
-    setPath((p) => [...p, { id: node.uniqueId, name: node.name, nodeType: node.nodeType }]);
-    setSelected(null);
+    setResults(null);
+    setPath((p) => [...(results ? p.slice(0, 1) : p), crumb(node)]);
     setItems(children);
-  });
+  };
 
   const refreshCurrent = () => withLoading(async () => {
-    setItems(currentFolder ? await getChildren(currentFolder.id) : await searchNodes(query.trim() || '*'));
+    if (currentFolder) setItems(await getChildren(currentFolder.id));
   });
 
   const goTo = (index) => withLoading(async () => {
-    if (index < 0) {
-      setPath([]);
-      setSelected(null);
-      setItems(await searchNodes(query.trim() || '*'));
-      return;
-    }
     const target = path[index];
+    setResults(null);
+    setCreating(null);
     setPath(path.slice(0, index + 1));
-    setSelected(null);
     setItems(await getChildren(target.id));
   });
 
-  const openConfiguration = (node) => withLoading(async () => {
-    setSelected({ type: 'CONFIGURATION', node, pvList: await getConfiguration(node.uniqueId) });
+  // A configuration opens on the right, and its snapshots on the left.
+  const click = (node) => withLoading(async () => {
+    setCreating(null);
+    if (node.nodeType === 'FOLDER') { await enter(node); return; }
+    await open(node);
+    point(node.uniqueId);
+    if (node.nodeType === 'CONFIGURATION' && currentFolder?.id !== node.uniqueId) await enter(node);
   });
 
-  const openSnapshot = (node) => withLoading(async () => {
-    setSelected({ type: 'SNAPSHOT', node, items: await getSnapshotItems(node.uniqueId) });
+  const reopen = () => withLoading(async () => {
+    if (selected) await open(await getNode(selected.node.uniqueId));
+    if (currentFolder) setItems(await getChildren(currentFolder.id));
   });
-
-  const click = (node) => {
-    if (node.nodeType === 'FOLDER') openFolder(node);
-    else if (node.nodeType === 'CONFIGURATION') openConfiguration(node);
-    else if (node.nodeType === 'SNAPSHOT') openSnapshot(node);
-    // COMPOSITE_SNAPSHOT items live behind a different endpoint shape - not supported here.
-  };
 
   const create = async (kind, name, description, pvs) => {
     if (kind === 'FOLDER') await createFolder(currentFolder.id, name, description);
@@ -378,8 +519,8 @@ export default function SaveAndRestoreView() {
     await refreshCurrent();
   };
 
-  const rename = (node) => {
-    const name = window.prompt('New name:', node.name);
+  const rename = async (node) => {
+    const name = await dialogs.prompt({ title: `Rename “${node.name}”`, label: 'New name', value: node.name, action: 'Rename' });
     if (!name || name === node.name) return;
     withLoading(async () => {
       await updateNode({ ...node, name });
@@ -387,93 +528,120 @@ export default function SaveAndRestoreView() {
     });
   };
 
-  const remove = (node) => {
-    if (!window.confirm(`Delete "${node.name}"? This cannot be undone.`)) return;
+  const remove = async (node) => {
+    const inside = node.nodeType === 'SNAPSHOT' ? '' : ' Everything inside it is deleted too.';
+    if (!await dialogs.confirm({ title: `Delete “${node.name}”?`, message: `This cannot be undone.${inside}`, action: 'Delete', danger: true })) return;
     withLoading(async () => {
       await deleteNodes([node.uniqueId]);
-      if (selected?.node.uniqueId === node.uniqueId) setSelected(null);
+      if (selected?.node.uniqueId === node.uniqueId) { setSelected(null); point(null); }
       await refreshCurrent();
     });
   };
 
-  if (!url) {
+  if (connection && !own && !url) {
     return (
-      <ProcedureFrame title="Save & Restore" subtitle="Browse, create and edit save-and-restore configurations and snapshots.">
+      <ProcedureFrame title="Save & Restore" subtitle="Keep the settings of the machine, compare them and put them back.">
         <p className="mag-proc-empty">save-and-restore is not configured for this beamline.</p>
       </ProcedureFrame>
     );
   }
 
+  const list = results ? (results.nodes || (results.snapshots || []).map((s) => ({ ...s.node, why: s.why }))) : items;
+  const editTitle = canEdit ? '' : own ? 'Needs the role config.edit' : 'Log in to change this';
+
   return (
     <ProcedureFrame
       title="Save & Restore"
-      subtitle="Browse, create and edit save-and-restore configurations and snapshots. Reading needs no login; creating, editing and deleting need your save-and-restore account."
+      subtitle="Keep the settings of the machine as snapshots, compare them with what it has now, and put them back."
     >
-      <LoginBar user={user} onChange={() => forceUpdate((n) => n + 1)} />
+      {connection && !own && <LoginBar user={getSaveAndRestoreUser()} onChange={() => forceUpdate((n) => n + 1)} />}
       <StatusBox message={message} />
 
       <div className="sar-manager">
         <div className="sar-manager-browse">
           <form className="mag-proc-toolbar" onSubmit={runSearch}>
-            <input className="mag-proc-input" style={{ flex: 1 }} type="search"
-              placeholder="Search (name or *)..." value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input className="mag-proc-input" style={{ flex: 1, minWidth: 0 }} type="search" aria-label="Find a folder, configuration or snapshot"
+              placeholder={connection?.ai?.enabled ? 'Name, or what you are looking for' : 'Find by name'} value={query}
+              onChange={(e) => { setQuery(e.target.value); if (!e.target.value) setResults(null); }} />
             <button type="submit" className="mag-proc-btn">Search</button>
+            {connection?.ai?.enabled && (
+              <button type="button" className="mag-proc-btn" disabled={!query.trim() || thinking} onClick={askFind} title="The assistant reads names, dates and descriptions of the snapshots">
+                <Sparkles size={13} aria-hidden="true" /> {thinking ? 'Looking…' : 'Ask'}
+              </button>
+            )}
           </form>
 
           {path.length > 0 && (
-            <div className="sar-breadcrumb">
-              <button type="button" className="sar-crumb" onClick={() => goTo(-1)}>Search results</button>
+            <nav className="sar-breadcrumb" aria-label="Folder">
               {path.map((p, i) => (
                 <span key={p.id}>
-                  <span className="sar-crumb-sep">/</span>
-                  <button type="button" className="sar-crumb" onClick={() => goTo(i)}>{p.name}</button>
+                  {i > 0 && <span className="sar-crumb-sep">/</span>}
+                  <button type="button" className="sar-crumb" onClick={() => goTo(i)}>{i ? p.name : 'All'}</button>
                 </span>
               ))}
-            </div>
+              {results && <span><span className="sar-crumb-sep">/</span> Search</span>}
+            </nav>
           )}
 
-          {currentFolder?.nodeType === 'FOLDER' && !creating && (
+          {!results && currentFolder?.nodeType === 'FOLDER' && !creating && (
             <div className="mag-proc-toolbar">
-              <button type="button" className="mag-proc-btn" disabled={!loggedIn} onClick={() => setCreating('FOLDER')}
-                title={loggedIn ? '' : 'Log in to create a folder here'}>
+              <button type="button" className="mag-proc-btn" disabled={!canEdit} onClick={() => setCreating('FOLDER')} title={editTitle}>
                 + Folder
               </button>
-              <button type="button" className="mag-proc-btn" disabled={!loggedIn} onClick={() => setCreating('CONFIGURATION')}
-                title={loggedIn ? '' : 'Log in to create a configuration here'}>
+              <button type="button" className="mag-proc-btn" disabled={!canEdit || path.length < 2} onClick={() => setCreating('CONFIGURATION')}
+                title={editTitle || (path.length < 2 ? 'Open a folder first' : '')}>
                 + Configuration
+              </button>
+              <button type="button" className="mag-proc-btn" disabled={!canEdit || path.length < 2} onClick={() => setCreating('IMPORT')}
+                title={editTitle || (path.length < 2 ? 'Open a folder first' : '')}>
+                Import from file...
               </button>
             </div>
           )}
-          {creating && (
+          {(creating === 'FOLDER' || creating === 'CONFIGURATION') && (
             <CreateForm
               kind={creating}
               onCreate={(name, description, pvs) => create(creating, name, description, pvs)}
               onCancel={() => setCreating(null)}
             />
           )}
+          {creating === 'IMPORT' && (
+            <ImportFileForm
+              mode="folder"
+              magnets={magnets}
+              targetFolder={currentFolder}
+              onCancel={() => setCreating(null)}
+              onImported={(text) => {
+                setCreating(null);
+                setMessage({ tone: 'ok', text });
+                refreshCurrent();
+              }}
+            />
+          )}
 
-          {error && <div className="mag-proc-status mag-proc-status--error">{error}</div>}
+          {error && <div className="mag-proc-status mag-proc-status--error" role="alert">{error}</div>}
           {loading && <div className="mag-proc-status mag-proc-status--info">Loading...</div>}
+          {results?.reply && <p className="snp-remark">{results.reply}</p>}
 
-          {!loading && items !== null && (
-            items.length === 0 ? (
-              <p className="mag-proc-empty">Nothing here.</p>
+          {list && (
+            list.length === 0 ? (
+              <p className="mag-proc-empty">{results ? 'Nothing found.' : currentFolder?.nodeType === 'CONFIGURATION' ? 'No snapshot yet: take one on the right.' : 'This folder is empty.'}</p>
             ) : (
               <ul className="sar-node-list">
-                {items.map((node) => (
+                {list.map((node) => (
                   <li key={node.uniqueId}>
                     <button
                       type="button"
                       className={`sar-node ${selected?.node.uniqueId === node.uniqueId ? 'active' : ''}`}
-                      disabled={node.nodeType === 'COMPOSITE_SNAPSHOT'}
                       onClick={() => click(node)}
-                      title={node.nodeType === 'COMPOSITE_SNAPSHOT' ? 'Composite snapshots are not supported here' : node.description || ''}
+                      title={node.description || ''}
                     >
-                      <span className="sar-node-icon">{NODE_ICON[node.nodeType] || '•'}</span>
-                      <span className="sar-node-name">{node.name}</span>
-                      <span className="sar-node-meta">{node.userName} · {formatDate(node.lastModified)}</span>
+                      <span className="sar-node-icon" aria-hidden="true">{NODE_ICON[node.nodeType] || '•'}</span>
+                      <span className="sar-node-name">{node.name}{node.tags?.some((t) => t.name === 'golden') ? ' ★' : ''}</span>
+                      <span className="sar-node-meta">{formatDate(node.lastModified)}</span>
+                      {node.why && <span className="sar-node-why">{node.why}</span>}
                     </button>
-                    {loggedIn && (
+                    {canEdit && (
                       <span className="sar-node-actions">
                         <button type="button" className="mag-proc-btn mag-proc-btn--sm" onClick={() => rename(node)}>Rename</button>
                         <button type="button" className="mag-proc-btn mag-proc-btn--sm" onClick={() => remove(node)}>Delete</button>
@@ -484,28 +652,31 @@ export default function SaveAndRestoreView() {
               </ul>
             )
           )}
-          {!loading && items === null && (
-            <p className="mag-proc-empty">Search for a folder, configuration or snapshot name (or "*" for everything).</p>
-          )}
         </div>
 
         <div className="sar-manager-detail">
-          {!selected && <p className="mag-proc-empty">Select a configuration to edit its PV list, or a snapshot to view or edit its values.</p>}
+          {!selected && <p className="mag-proc-empty">Open a snapshot to compare it with the machine, or a configuration to see its PVs and take a new snapshot.</p>}
           {selected?.type === 'CONFIGURATION' && (
             <ConfigurationPanel
+              key={selected.node.uniqueId}
               node={selected.node}
               pvList={selected.pvList}
-              loggedIn={loggedIn}
+              loggedIn={canEdit}
+              magnets={magnets}
               onSaved={(pvList) => setSelected({ ...selected, pvList })}
-              onSnapshotTaken={() => { if (currentFolder?.id === selected.node.uniqueId) refreshCurrent(); }}
+              onSnapshotTaken={refreshCurrent}
+              onImported={reopen}
             />
           )}
           {selected?.type === 'SNAPSHOT' && (
             <SnapshotPanel
+              key={selected.node.uniqueId}
               node={selected.node}
               items={selected.items}
-              loggedIn={loggedIn}
-              onSaved={(items) => setSelected({ ...selected, items })}
+              connection={connection}
+              canEdit={canEdit}
+              mayRestore={mayRestore}
+              onChanged={reopen}
             />
           )}
         </div>
