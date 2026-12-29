@@ -196,28 +196,42 @@ const HELP = {
     ],
   },
   '/softioc': {
-    title: 'SoftIOC Manager',
+    title: 'Soft IOCs',
     icon: 'puzzle',
     sections: [
       {
-        heading: 'Overview',
-        body: 'Manage iocmng-based soft IOCs running as TaskBase plugins. Each softioc exposes system PVs (ENABLE, STATUS, MESSAGE, VERSION, CYCLE_COUNT) plus user-defined inputs and outputs declared in `config.yaml`.',
+        heading: 'What is listed',
+        body: 'Everything the beamline repository declares, whatever way it is made:\n• **Logic boxes**: rules and expressions over PVs of other IOCs, such as soft interlocks (`softiocs:` in the values files)\n• **Device IOCs**: made with epik8s-pyioc, started with `pyioc-run`\n• **Scripts**: IOCs that run a program of their own\nThe mark beside each name says whether it runs, is paused, or keeps stopping.',
       },
       {
-        heading: 'Visualizer',
-        body: 'Live monitoring panel for all configured softiocs. Shows system PVs with severity coloring, user inputs with linked source PV values, and user outputs with linked target PV values. Expand a softioc card for full detail.',
+        heading: 'Logic',
+        body: 'What a box reads, works out, and writes, with live values. In each condition the parts that are true now are underlined, so you see why an interlock acts or what is missing. A dashed line is a write to another IOC.',
       },
       {
-        heading: 'Builder',
-        body: 'Step-by-step wizard to create a new softioc configuration:\n• **Template** — choose type: declarative, custom, interlock, or motor-interlock\n• **Basic Info** — name, PV prefix, mode (continuous / triggered / on-demand), scan interval\n• **Inputs / Outputs** — define PVs with optional link wiring\n• **Rules** — condition-based rules with actuator writes (declarative templates)\n• **Preview** — review generated `config.yaml` and Python skeleton; download as ZIP',
+        heading: 'Managing',
+        body: '**Enable control** shows the buttons that pause, resume and clear it; every write is logged with your name. **Restart** and **Apply repository** need the role `ioc.control`.',
       },
       {
-        heading: 'Links',
-        body: 'Visual editor for wiring softioc inputs and outputs together. Drag connections between PVs across different softiocs. Connections are stored in `values-softiocs.yaml`.',
+        heading: 'Try it',
+        body: 'Runs the same rules on inputs that you set by hand, away from the beamline: no real PV is read or written. Needs the soft IOC workshop on the backend.',
+      },
+    ],
+  },
+  '/softioc/new': {
+    title: 'New soft IOC',
+    icon: 'puzzle',
+    sections: [
+      {
+        heading: 'Describe it',
+        body: 'Say what it watches, with which limits, for how long, and what it does then. Name the devices, or choose them from the list. The assistant writes a description; epik8s-pyioc generates the soft IOC from it.',
       },
       {
-        heading: 'Deployment',
-        body: 'Editor for `values-softiocs.yaml` — the Helm values file used by epik8s-chart to create ArgoCD Applications for each softioc.\n• Import from file or sync from the Git repository\n• Add, remove, and inline-edit softioc entries\n• Preview the full YAML and copy or download it for use in the beamline repository',
+        heading: 'Checks and tests',
+        body: 'PVs that do not exist and errors in rules are sent back to the assistant. Then the soft IOC runs on simulated inputs and its tests are carried out. Read the logic and the tests before you use it: they show what the assistant understood.',
+      },
+      {
+        heading: 'Using it',
+        body: 'A logic box goes into the beamline repository with **Open merge request**, and starts when someone merges it. A device IOC is a project of its own: **Download** it, complete `driver.py` for your device, and build its image.',
       },
     ],
   },
@@ -265,7 +279,7 @@ const GENERAL_HELP = {
     },
     {
       heading: 'Navigation',
-      body: '• **Controls**: Dashboards, Beamline, Layout, SoftIOC — device monitoring, visualization, and soft IOC management\n• **Monitor**: Cameras, Instrumentation, Channels — live data and channel browsing\n• **Ops**: Kubernetes, Tickets, Files — operational management and NFS file browsing\n• **Settings**: Data source configuration and authentication',
+      body: '• **Controls**: Dashboards, Beamline, Layout, Soft IOCs — device monitoring, visualization, and soft IOC management\n• **Monitor**: Cameras, Instrumentation, Channels — live data and channel browsing\n• **Ops**: Kubernetes, Tickets, Files — operational management and NFS file browsing\n• **Settings**: Data source configuration and authentication',
     },
     {
       heading: 'Configuration',

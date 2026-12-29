@@ -30,6 +30,9 @@ Runs inside the beamline namespace and uses an in-cluster ServiceAccount to prox
 | POST | `/api/v1/opi/engine/session`, `…/act` | An open display as JSON lines, and clicks on it; needs `pv.read` |
 | GET | `/api/v1/opi/ai` | Whether displays can be drafted with AI, and the models offered |
 | POST | `/api/v1/opi/ai` | Draft or change a display; needs the `config.edit` role. Answers in JSON lines |
+| GET | `/api/v1/softioc` | Whether the soft IOC workshop and its assistant are available |
+| POST | `/api/v1/softioc/check` | Check a description or a `config.yaml`; answers with the errors or the generated files |
+| POST | `/api/v1/softioc/bench`, `/act`, `/ai` | Run one on simulated inputs, set them, draft one with AI; need the `config.edit` role |
 | GET | `/api/v1/me` | Whether this backend saves data, and the list of what the logged-in person saved |
 | GET, PUT, DELETE | `/api/v1/me/:kind/:id` | One saved item. Kinds: `dashboards`, `settings`, `chats`. A PUT is `{"data": …, "rev": …}` and answers 409 when another version was saved since `rev` |
 | DELETE | `/api/v1/me` | Delete everything the logged-in person saved |
@@ -115,6 +118,19 @@ To compare models on displays that already exist, run this from the dashboard fo
 AI_BASE_URL=https://gateway.example/v1 AI_API_KEY=... \
   node scripts/score-ai-models.mjs --site ../my-beamline --cases 8 model-a model-b
 ```
+
+### Soft IOC workshop
+
+Soft IOCs are checked, generated and tried out by the workshop of
+[epik8s-pyioc](https://github.com/infn-epics/epik8s-pyioc#the-workshop), a separate service. It needs no access to the
+control system or to Kubernetes: a network policy that lets it accept connections from this backend and open none is
+right for it. The assistant uses the `AI_*` settings above; without them descriptions can still be written by hand.
+
+| Variable | Default | Description |
+|---|---|---|
+| `PYIOC_WORKSHOP_URL` | — | `http://<workshop service>:8791`; turns it on |
+| `PYIOC_WORKSHOP_KEY` | — | The workshop's `WORKSHOP_KEY`; keep it in a Secret |
+| `PYIOC_WORKSHOP_WITHOUT_LOGIN` | `false` | Allow it while `OIDC_ISSUER` is unset; everybody is then one user |
 
 ## Local Development
 

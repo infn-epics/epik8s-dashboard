@@ -1,172 +1,77 @@
 /**
- * SoftIOCView — Main view for the SoftIOC Dashboard.
- *
- * Tabs:
- *  - Visualizer: live PV monitoring of running softiocs
- *  - Builder: step-by-step wizard for creating softioc configurations
- *  - Links: visual link connection editor
- *  - Deployment: values-softiocs.yaml management
+ * Soft IOCs of the beamline: what each one is, whether it runs, what it is connected to and what its logic does now.
+ * New ones are described in words and tried out at /softioc/new. See src/softioc/ for how they are read.
  */
-import { useState, useCallback } from 'react';
-import { useSoftIOC } from '../../context/SoftIOCContext.jsx';
-import SoftIOCVisualizer from '../softioc/SoftIOCVisualizer.jsx';
-import SoftIOCWizard from '../softioc/SoftIOCWizard.jsx';
-import LinkEditor from '../softioc/LinkEditor.jsx';
-import ValuesEditor from '../softioc/ValuesEditor.jsx';
-import Icon from '../common/Icon.jsx';
-
-const TABS = [
-  { id: 'visualizer', label: 'Visualizer', icon: 'signal' },
-  { id: 'builder',    label: 'Builder',    icon: 'wrench' },
-  { id: 'links',      label: 'Links',      icon: 'link' },
-  { id: 'deployment', label: 'Deployment', icon: 'package' },
-];
-
-function SyncButton({ syncStatus, canSync, onSync }) {
-  if (!canSync) return null;
-  const { state, lastSync, error } = syncStatus;
-  const isSyncing = state === 'syncing';
-
-  return (
-    <div className="sioc-sync-area">
-      {state === 'error' && (
-        <span className="sioc-sync-error" title={error}>
-          <Icon name="warning" /> {error.length > 60 ? error.slice(0, 60) + '…' : error}
-        </span>
-      )}
-      {state === 'ok' && lastSync && (
-        <span className="sioc-sync-ok">
-          Synced {lastSync.toLocaleTimeString()}
-        </span>
-      )}
-      {state === 'syncing' && (
-        <span className="sioc-sync-busy">Syncing…</span>
-      )}
-      <button
-        className="sioc-btn sioc-btn-secondary sioc-btn-sm"
-        onClick={onSync}
-        disabled={isSyncing}
-        title="Fetch deploy/values-softiocs.yaml from the git repository"
-      >
-        {isSyncing ? '⟳ Syncing…' : '⟳ Sync'}
-      </button>
-    </div>
-  );
-}
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Plus, Puzzle, RefreshCw } from 'lucide-react';
+import AlarmMark from '../common/AlarmMark.jsx';
+import SoftIocDetail from '../softioc/SoftIocDetail.jsx';
+import { useReadings } from '../softioc/hooks.js';
+import { stateOf, useSoftIocs } from '../softioc/useSoftIocs.js';
+import { KINDS } from '../../softioc/inventory.js';
+import '../../styles/opi.css';
+import '../../styles/softioc.css';
 
 export default function SoftIOCView() {
-  const [activeTab, setActiveTab] = useState('visualizer');
-  const {
-    valuesData,
-    taskConfigs,
-    selectedSoftioc,
-    setSelectedSoftioc,
-    showWizard,
-    openWizard,
-    closeWizard,
-    dirty,
-    syncStatus,
-    canSync,
-    syncFromGit,
-  } = useSoftIOC();
-
-  const softiocCount = valuesData.softiocs?.length || 0;
-  const configCount = Object.keys(taskConfigs).length;
-
-  const handleNewTask = useCallback(() => {
-    setActiveTab('builder');
-    openWizard();
-  }, [openWizard]);
-
-  const handleEditLinks = useCallback((name) => {
-    setSelectedSoftioc(name);
-    setActiveTab('links');
-  }, [setSelectedSoftioc]);
+  const [params, setParams] = useSearchParams();
+  const { list, files, hub, cluster, refresh, workshop, error, reload } = useSoftIocs();
+  const [query, setQuery] = useState('');
+  const [kind, setKind] = useState('');
+  const read = useReadings(hub, list.flatMap((s) => (s.kind === 'script' ? [] : s.devices.filter((d) => d.prefix).map((d) => `${d.prefix}:STATUS`))));
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = useMemo(() => list.filter((s) => (!kind || s.kind === kind) && words.every((w) => `${s.name} ${s.prefix} ${s.description} ${s.type || ''} ${s.group}`.toLowerCase().includes(w))), [list, kind, query]); // eslint-disable-line react-hooks/exhaustive-deps
+  const name = params.get('ioc');
+  const open = list.find((s) => s.name === name) || null;
+  const choose = (n) => setParams((p) => { p.set('ioc', n); return p; });
+  const others = `?${new URLSearchParams([...params].filter(([k]) => k !== 'ioc'))}`;
 
   return (
-    <div className="sioc-view">
-      {/* Header */}
-      <div className="sioc-view-header">
-        <div className="sioc-view-title">
-          <h2>SoftIOC Dashboard</h2>
-          <span className="sioc-view-stats">
-            {softiocCount} softioc{softiocCount !== 1 ? 's' : ''}
-            {configCount > 0 && ` · ${configCount} config${configCount !== 1 ? 's' : ''}`}
-            {dirty && <span className="sioc-dirty-badge">unsaved</span>}
-          </span>
-        </div>
-        <div className="sioc-view-actions">
-          <SyncButton syncStatus={syncStatus} canSync={canSync} onSync={syncFromGit} />
-          <button className="sioc-btn sioc-btn-primary" onClick={handleNewTask}>
-            + New SoftIOC
-          </button>
-        </div>
+    <div className="opi-page">
+      <div className="opi-bar-top">
+        <h1 className="opib-title">Soft IOCs</h1>
+        <span className="opib-count">{list.length} on this beamline</span>
+        <button type="button" className="ui-icon-btn" aria-label="Read again" title="Read again" onClick={reload}><RefreshCw size={16} /></button>
+        <Link className="bl-btn bl-btn--primary" to={{ pathname: '/softioc/new', search: others }}><Plus size={14} aria-hidden="true" /> New soft IOC</Link>
       </div>
-
-      {/* Tab Bar */}
-      <div className="sioc-tab-bar">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            className={`sioc-tab ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            <span className="sioc-tab-icon"><Icon name={tab.icon} /></span>
-            <span className="sioc-tab-label">{tab.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* Tab Content */}
-      <div className="sioc-tab-content">
-        {activeTab === 'visualizer' && (
-          <SoftIOCVisualizer onEditLinks={handleEditLinks} />
-        )}
-        {activeTab === 'builder' && (
-          <div className="sioc-builder-tab">
-            {showWizard ? (
-              <SoftIOCWizard onClose={closeWizard} />
-            ) : (
-              <div className="sioc-builder-empty">
-                <div className="sioc-builder-empty-icon"><Icon name="puzzle" /></div>
-                <h3>SoftIOC Builder</h3>
-                <p>
-                  Create a new softioc configuration using step-by-step templates.
-                  Choose a template to get started with pre-configured inputs, outputs,
-                  and rules.
-                </p>
-                <button className="sioc-btn sioc-btn-primary" onClick={() => openWizard()}>
-                  Start New Configuration
-                </button>
-              </div>
-            )}
+      <div className="opi-main sio-main">
+        <nav className="opib-side sio-side" aria-label="Soft IOCs">
+          <div className="sio-filter">
+            <input type="search" className="search-input" placeholder="Find a soft IOC" aria-label="Find a soft IOC" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <select className="search-input" aria-label="Kind" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All kinds</option>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v.plural}</option>)}</select>
           </div>
-        )}
-        {activeTab === 'links' && (
-          selectedSoftioc && taskConfigs[selectedSoftioc] ? (
-            <LinkEditor taskName={selectedSoftioc} onClose={() => setSelectedSoftioc(null)} />
-          ) : (
-            <div className="sioc-builder-empty">
-              <h3><Icon name="link" /> Link Editor</h3>
-              <p>Select a softioc to edit its wired input/output link connections.</p>
-              <div className="sioc-task-picker">
-                {valuesData.softiocs?.map((s) => (
-                  <button key={s.name}
-                    className={`sioc-btn ${taskConfigs[s.name] ? 'sioc-btn-primary' : 'sioc-btn-secondary'}`}
-                    disabled={!taskConfigs[s.name]}
-                    onClick={() => setSelectedSoftioc(s.name)}
-                    title={taskConfigs[s.name] ? `Edit links for ${s.name}` : 'Config not loaded — sync first'}
-                  >
-                    {s.name} {!taskConfigs[s.name] && '(no config)'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )
-        )}
-        {activeTab === 'deployment' && (
-          <ValuesEditor />
-        )}
+          <div className="sio-list">
+            {Object.entries(KINDS).map(([k, v]) => {
+              const group = shown.filter((s) => s.kind === k);
+              if (!group.length) return null;
+              return (
+                <section key={k} aria-label={v.plural}>
+                  <h2 title={v.about}>{v.plural} <small>{group.length}</small></h2>
+                  <ul>
+                    {group.map((s) => {
+                      const st = stateOf(s, cluster, read);
+                      return (
+                        <li key={s.id}>
+                          <button type="button" className="sio-row" aria-current={open?.id === s.id || undefined} onClick={() => choose(s.name)}>
+                            <span className="sio-row-name">{s.name}</span>
+                            <span className="sio-row-state"><AlarmMark severity={st.severity} />{st.text}</span>
+                            <small>{s.prefix}{s.type && s.type !== 'softioc' ? `, ${s.type}` : ''}</small>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+            {!shown.length && <p className="opi-empty">{list.length ? 'No soft IOC matches.' : 'This beamline declares no soft IOC yet.'}</p>}
+            {(error || cluster.error) && <p className="opi-empty" role="status">{error || `The state of the pods is not known: ${cluster.error}`}</p>}
+          </div>
+        </nav>
+        <div className="opi-work">
+          {open ? <SoftIocDetail key={open.id} ioc={open} state={stateOf(open, cluster, read)} hub={hub} files={files} workshop={workshop} refresh={refresh} />
+            : <div className="opi-blank"><Puzzle size={28} aria-hidden="true" /><h2>{name && list.length ? `There is no soft IOC “${name}”` : 'Choose a soft IOC'}</h2><p>You see what it reads, what its rules come to now, and what it writes.</p></div>}
+        </div>
       </div>
     </div>
   );

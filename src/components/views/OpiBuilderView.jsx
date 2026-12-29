@@ -13,11 +13,13 @@ import { useAccount } from '../../context/AccountContext.jsx';
 import { Modal, useDialogs } from '../ui/Dialogs.jsx';
 import { getAccessToken } from '../../services/oidc.js';
 import { buildBackendUrl, getBackendUrl, setBackendUrl } from '../../services/k8sApi.js';
-import { buildChannelFinderUrl, getChannel, getChannelFinderUrl, setChannelFinderUrl } from '../../services/channelFinderApi.js';
+import { buildChannelFinderUrl, getChannelFinderUrl, setChannelFinderUrl } from '../../services/channelFinderApi.js';
 import { aiStatus, askAi, opiBackend } from '../../services/opiApi.js';
 import { parseGitUrl, proposeFile } from '../../services/gitApi.js';
 import { createOpiFiles } from '../../opi/files.js';
 import PvHub from '../../opi/pvs.js';
+import DevicePicker from '../common/DevicePicker.jsx';
+import { createLookup } from '../../opi/ai/lookup.js';
 import { createCatalog, describe } from '../../opi/ai/catalog.js';
 import { assemble, devicesIn, draftDisplay } from '../../opi/ai/draft.js';
 import { readSpecOf } from '../../opi/ai/build.js';
@@ -35,70 +37,6 @@ const EXAMPLES = [
   'Motors that move the flags, with their positions and a button to open each one',
 ];
 const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'display';
-const LIVE_MS = 2500;
-
-/** Does a PV connect? Resolves true, or false when it has not within a few seconds. */
-const connects = (hub, pv) => new Promise((resolve) => {
-  let timer; let off = () => {};
-  const done = (v) => { clearTimeout(timer); off(); resolve(v); };
-  timer = setTimeout(() => done(false), LIVE_MS);
-  off = hub.subscribe(pv, () => { if (hub.peek(pv).connected) done(true); });
-  if (hub.peek(pv).connected) done(true);
-});
-
-/** Is there a PV of this name? ChannelFinder decides when it answers; a live connection always proves it. */
-function createLookup(hub) {
-  let down = !getChannelFinderUrl();
-  return async (pv) => {
-    const live = connects(hub, pv);
-    let found = null;
-    if (!down) {
-      try { await getChannel(pv.replace(/\.[A-Z0-9]+$/, '')); found = true; } catch (e) { if (/\(404\)/.test(e.message)) found = false; else down = true; }
-    }
-    return found === true || await live ? true : found;
-  };
-}
-
-// ─── Choosing devices ─────────────────────────────────────────────────────
-
-function Picker({ catalog, paths, picked, onChange }) {
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('');
-  const [zone, setZone] = useState('');
-  const zones = useMemo(() => [...new Set(catalog.devices.filter((d) => !group || d.group === group).flatMap((d) => d.zones))].filter((z) => z !== 'ALL').sort(), [catalog, group]);
-  const groups = useMemo(() => [...new Set(catalog.devices.map((d) => d.group))], [catalog]);
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const list = catalog.devices.filter((d) => (!group || d.group === group) && (!zone || d.zones.includes(zone)) && words.every((w) => `${d.name} ${d.id} ${d.type}`.toLowerCase().includes(w)));
-  const chosen = new Set(picked);
-  const toggle = (id) => onChange(chosen.has(id) ? picked.filter((x) => x !== id) : [...picked, id]);
-  return (
-    <details className="opib-picker">
-      <summary>{picked.length ? `${picked.length} device${picked.length > 1 ? 's' : ''} chosen` : 'Devices: the ones the request names'}</summary>
-      {paths.length > 0 && (
-        <label className="ui-label">Beam path
-          <select className="search-input" value="" onChange={(e) => { const p = paths.find((x) => x.id === e.target.value); if (p) onChange(p.devices); }}>
-            <option value="">Take the devices of a path…</option>
-            {paths.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.devices.length})</option>)}
-          </select>
-        </label>
-      )}
-      <div className="opib-filters">
-        <select className="search-input" aria-label="Device group" value={group} onChange={(e) => { setGroup(e.target.value); setZone(''); }}><option value="">All groups</option>{groups.map((g) => <option key={g}>{g}</option>)}</select>
-        <select className="search-input" aria-label="Zone" value={zone} onChange={(e) => setZone(e.target.value)}><option value="">All zones</option>{zones.map((z) => <option key={z}>{z}</option>)}</select>
-      </div>
-      <input type="search" className="search-input" placeholder="Find a device" aria-label="Find a device" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <ul className="opib-devices">
-        {list.slice(0, 300).map((d) => <li key={d.id}><label title={d.id}><input type="checkbox" checked={chosen.has(d.id)} onChange={() => toggle(d.id)} /> {d.name} <small>{d.group} {d.zones.filter((z) => z !== 'ALL').join(', ')}</small></label></li>)}
-        {!list.length && <li className="opi-empty">No device matches.</li>}
-      </ul>
-      <div className="opib-filters">
-        <button type="button" className="bl-btn" disabled={!list.length} onClick={() => onChange([...new Set([...picked, ...list.map((d) => d.id)])])}>Add these {list.length}</button>
-        <button type="button" className="bl-btn" disabled={!picked.length} onClick={() => onChange([])}>Clear</button>
-      </div>
-    </details>
-  );
-}
-
 // ─── Result ───────────────────────────────────────────────────────────────
 
 function Checks({ version, live }) {
@@ -411,7 +349,7 @@ export default function OpiBuilderView() {
                 {talk.map((t, i) => <p key={i} className={`opib-said opib-said--${t.who}${t.bad ? ' opib-bad' : ''}`}>{t.text}</p>)}
                 {busy && <p className="opib-said opib-said--ai" aria-busy="true"><Sparkles size={14} aria-hidden="true" /> {busy}</p>}
               </div>
-              {catalog && <Picker catalog={catalog} paths={paths} picked={picked} onChange={setPicked} />}
+              {catalog && <DevicePicker catalog={catalog} paths={paths} picked={picked} onChange={setPicked} />}
               <form className="opib-ask" onSubmit={(e) => { e.preventDefault(); send(text); }}>
                 <textarea className="search-input" rows={3} aria-label="Request" placeholder={version ? 'What should change?' : 'What should the display show?'} value={text} maxLength={4000}
                   onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />

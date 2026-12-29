@@ -2,7 +2,7 @@
  * The settings of this browser that follow a person to their account, as separate entries.
  *
  * What is personal and harmless is listed here. Everything else stays in the browser on purpose: Git and
- * login tokens, access keys, server addresses, SoftIOC drafts and what depends on this computer (microphone).
+ * login tokens, access keys, server addresses and what depends on this computer (microphone).
  *
  * An entry is named by a JSON path, ["<storage key>", ...names]. Keys that hold many named things
  * (presets, layouts) give one entry per name, so that two browsers can each add their own.

@@ -5,21 +5,11 @@
  * checks it and builds the .bob. The instructions to the model are fixed here, so this route cannot
  * be used as a general chat with the gateway, and the gateway's key never reaches the browser.
  *
- * The answer is a stream of JSON lines, so that proxies do not cut a slow model off:
- *   {"type":"progress","chars":1234}   …   {"type":"result","spec":{…},"reply":"…","model":"…"} | {"type":"error","error":"…"}
- *
- * Environment:
- *   AI_BASE_URL       OpenAI-compatible endpoint, e.g. https://gateway.example/v1   (enables the route)
- *   AI_API_KEY        its key, if it needs one
- *   AI_MODEL          model to use
- *   AI_MODELS         comma-separated models the user may choose from (default: AI_MODEL only)
- *   AI_TIMEOUT_S      longest wait for one answer (default 240)
- *   AI_WITHOUT_LOGIN  "true" to accept requests when OIDC_ISSUER is unset
+ * Settings and the form of the answer: ai.js.
  */
-import { gitHostFetch } from './git-relay.js';
+import { createAiDesk } from './ai.js';
 
 const LIMITS = { request: 4000, context: 120000, spec: 200000, problems: 40, history: 20 };
-const MAX_RUNNING = 4;
 
 /** Read by the tests with the dashboard's own reader: it must stay a valid description. */
 export const EXAMPLE = {
@@ -90,111 +80,11 @@ export function messagesFor({ request, context, spec, problems = [], history = [
   return [{ role: 'system', content: SYSTEM }, { role: 'user', content: parts.join('\n\n') }];
 }
 
-/** The JSON object in an answer that may also hold thoughts, a code fence or a sentence around it. */
-export function readJson(text) {
-  const t = text.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/^[\s\S]*<\/think>/, '');
-  const [a, b] = [t.indexOf('{'), t.lastIndexOf('}')];
-  if (a < 0 || b < a) throw new Error('The model did not answer with a display');
-  try { return JSON.parse(t.slice(a, b + 1)); } catch { throw new Error('The model\'s answer was cut off or is not valid JSON'); }
-}
-
-/** Text of a streamed (SSE) or whole chat completion. */
-async function readCompletion(res, onText) {
-  if (!/event-stream/.test(res.headers.get('content-type') || '')) {
-    const body = await res.json();
-    return { text: body.choices?.[0]?.message?.content || '', finish: body.choices?.[0]?.finish_reason, usage: body.usage };
-  }
-  let [text, finish, usage, rest] = ['', null, null, ''];
-  const decoder = new TextDecoder();
-  for await (const chunk of res.body) {
-    rest += decoder.decode(chunk, { stream: true });
-    const lines = rest.split('\n');
-    rest = lines.pop();
-    for (const line of lines) {
-      if (!line.startsWith('data:') || line.includes('[DONE]')) continue;
-      let event;
-      try { event = JSON.parse(line.slice(5)); } catch { continue; }
-      if (event.error) throw new Error(event.error.message || 'The AI gateway stopped');
-      text += event.choices?.[0]?.delta?.content || '';
-      finish = event.choices?.[0]?.finish_reason || finish;
-      usage = event.usage || usage;
-      onText(text.length);
-    }
-  }
-  return { text, finish, usage };
-}
-
-/** Ask the gateway. Options it does not know are dropped one at a time, as gateways differ. */
-export async function complete({ url, key, model, messages, signal, onText = () => {}, fetchFn = gitHostFetch }) {
-  const json = { response_format: { type: 'json_object' } };
-  const quick = { chat_template_kwargs: { enable_thinking: false } };
-  let refusal = '';
-  for (const extra of [{ ...json, ...quick }, quick, {}]) {
-    let res;
-    try {
-      res = await fetchFn(`${url.replace(/\/+$/, '')}/chat/completions`, {
-        method: 'POST', signal,
-        headers: { 'Content-Type': 'application/json', ...(key ? { Authorization: `Bearer ${key}` } : {}) },
-        body: JSON.stringify({ model, messages, temperature: 0.2, stream: true, ...extra }),
-      });
-    } catch (e) {
-      if (signal?.aborted) throw signal.reason;
-      throw new Error(`The AI gateway cannot be reached: ${e.cause?.code || e.message}`);
-    }
-    if (res.status === 400 || res.status === 422) { refusal = (await res.text()).slice(0, 200); continue; }
-    if (res.status === 401 || res.status === 403) throw new Error('The AI gateway refused the backend\'s key (AI_API_KEY)');
-    if (res.status === 429) throw new Error('The AI gateway is busy. Try again in a minute');
-    if (!res.ok) throw new Error(`The AI gateway answered ${res.status}`);
-    const answer = await readCompletion(res, onText);
-    if (answer.finish === 'length') throw new Error('The model ran out of room before finishing. Ask for a smaller display');
-    return answer;
-  }
-  throw new Error(`The AI gateway refused the request for ${model}: ${refusal}`);
-}
-
-export function mountOpiAi(app, { env, authEnabled, fetchFn, log = console.log }) {
-  const url = env.AI_BASE_URL;
-  const models = [...new Set([env.AI_MODEL, ...(env.AI_MODELS || '').split(',')].map((s) => (s || '').trim()).filter(Boolean))];
-  const seconds = Number(env.AI_TIMEOUT_S) || 240;
-  const off = !url || !models.length ? 'The AI builder is not configured (AI_BASE_URL, AI_MODEL)'
-    : !authEnabled && env.AI_WITHOUT_LOGIN !== 'true' ? 'The AI builder needs Keycloak login, which is off on this backend' : null;
-  const running = new Map();
-
-  app.get('/api/v1/opi/ai', (_req, res) => res.json({ enabled: !off, reason: off, models: off ? [] : models }));
-  app.post('/api/v1/opi/ai', async (req, res) => {
-    if (off) return res.status(503).json({ error: off });
-    const wrong = checkRequest(req.body);
+export function mountOpiAi(app, { env, authEnabled, fetchFn, log, desk = createAiDesk({ env, authEnabled, fetchFn, log }) }) {
+  app.get('/api/v1/opi/ai', (_req, res) => res.json(desk.status));
+  app.post('/api/v1/opi/ai', (req, res) => {
+    const wrong = !desk.off && checkRequest(req.body);
     if (wrong) return res.status(400).json({ error: wrong });
-    const model = req.body.model || models[0];
-    if (!models.includes(model)) return res.status(400).json({ error: 'That model is not offered here' });
-    const who = req.user?.preferred_username || req.user?.sub || 'anonymous';
-    if (req.user && running.has(who)) return res.status(429).json({ error: 'Your previous request is still running' });
-    if (running.size >= MAX_RUNNING) return res.status(429).json({ error: 'The AI builder is busy. Try again in a minute' });
-
-    const id = req.user ? who : Symbol('anonymous');
-    const stop = new AbortController();
-    const started = Date.now();
-    running.set(id, stop);
-    const limit = setTimeout(() => stop.abort(new Error(`The model did not finish within ${seconds} seconds`)), seconds * 1000);
-    res.on('close', () => stop.abort(new Error('The browser went away')));
-    res.writeHead(200, { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-    const send = (o) => { if (!res.writableEnded && !res.destroyed) res.write(`${JSON.stringify(o)}\n`); };
-    let chars = 0;
-    send({ type: 'progress', chars });
-    const beat = setInterval(() => send({ type: 'progress', chars }), 2000);
-    let outcome = 'ok';
-    try {
-      const answer = await complete({ url, key: env.AI_API_KEY, model, messages: messagesFor(req.body), signal: stop.signal, onText: (n) => { chars = n; }, fetchFn });
-      const { reply, ...spec } = readJson(answer.text);
-      send({ type: 'result', spec, reply: typeof reply === 'string' ? reply.slice(0, 2000) : '', model });
-      outcome = `ok, ${answer.usage?.total_tokens ?? '?'} tokens`;
-    } catch (e) {
-      outcome = `FAILED: ${(stop.signal.aborted ? stop.signal.reason : e).message}`;
-      send({ type: 'error', error: (stop.signal.aborted ? stop.signal.reason : e).message });
-    } finally {
-      clearTimeout(limit); clearInterval(beat); running.delete(id);
-      log(`[opi-ai] ${who} ${model} ${((Date.now() - started) / 1000).toFixed(1)}s ${outcome}`);
-      res.end();
-    }
+    return desk.answer(req, res, { name: 'opi-ai', messages: desk.off ? [] : messagesFor(req.body), read: ({ reply, ...spec }) => ({ spec, reply }) });
   });
 }
