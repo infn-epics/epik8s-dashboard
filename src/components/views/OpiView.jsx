@@ -11,7 +11,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft, ChevronRight, ExternalLink, FileX, Folder, FolderOpen, Home, Link2, LockKeyhole, LockKeyholeOpen, Maximize, NotebookPen,
-  Monitor, PanelLeft, RefreshCw, Sparkles, TriangleAlert, X, ZoomIn, ZoomOut,
+  Monitor, PanelLeft, RefreshCw, Sparkles, Star, TriangleAlert, X, ZoomIn, ZoomOut,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -19,9 +19,11 @@ import { useDialogs } from '../ui/Dialogs.jsx';
 import { getAccessToken } from '../../services/oidc.js';
 import { buildBackendUrl, getBackendUrl, setBackendUrl } from '../../services/k8sApi.js';
 import { startEntry } from '../../services/logbookApi.js';
+import { SETTINGS_EVENT } from '../../services/accountSync.js';
 import { aiStatus, dbwrUrl, engineStatus, opiBackend, pvWriteStatus, writePv } from '../../services/opiApi.js';
 import { LiveDisplay, answerTo } from '../../opi/engine.js';
 import { createOpiFiles } from '../../opi/files.js';
+import { chooseLauncher, isMine, lasting, launcherKey, readMine, writeMine } from '../../opi/launcher.js';
 import PvHub from '../../opi/pvs.js';
 import { buttonScript } from '../../opi/scripts.js';
 import { Runtime, useSize } from '../../opi/render/runtime.jsx';
@@ -226,6 +228,26 @@ export default function OpiView() {
   }, [files, isAuthenticated]);
   useEffect(() => { if (files) aiStatus().then((s) => setAi(Boolean(s?.enabled)), () => setAi(false)); }, [files, isAuthenticated]);
 
+  // ── Launcher ──
+  const mineKey = launcherKey(config);
+  const [mine, setMine] = useState(() => readMine(localStorage, mineKey));
+  useEffect(() => {
+    const read = () => setMine(readMine(localStorage, mineKey));
+    read();
+    // Another browser of this person may have changed it.
+    window.addEventListener(SETTINGS_EVENT, read);
+    return () => window.removeEventListener(SETTINGS_EVENT, read);
+  }, [mineKey]);
+  const home = useMemo(() => chooseLauncher(tree, { mine, beamline: config?.dashboard?.launcher }), [tree, mine, config]);
+  const starred = isMine(mine, tab);
+  const star = () => {
+    const choice = starred ? null : { file: tab.file, macros: lasting(tab.macros) };
+    try { writeMine(localStorage, mineKey, choice); } catch { dialogs.toast('The browser did not keep your choice', 'error'); return; }
+    setMine(choice);
+    const back = choice ? null : chooseLauncher(tree, { beamline: config?.dashboard?.launcher });
+    dialogs.toast(choice ? `${baseName(choice.file)} is now your launcher` : `Your launcher is ${back ? `${baseName(back.file)} again` : 'no longer set'}`);
+  };
+
   // ── Opening ──
   const show = useCallback((t) => { setTabs((all) => [...all, t]); setActive(t.id); }, []);
   useEffect(() => {
@@ -239,9 +261,9 @@ export default function OpiView() {
         if (all.length) return all;
         const asked = params.get('file');
         const macros = Object.fromEntries([...params].filter(([k]) => k.startsWith(RESERVED)).map(([k, v]) => [k.slice(RESERVED.length), v]));
-        const first = asked || t.files.find((f) => f === `${t.root}/Launcher.bob`) || t.files.find((f) => /launcher\.bob$/i.test(f));
-        if (!first) return all;
-        const n = newTab(first, asked ? macros : {});
+        const own = asked ? null : chooseLauncher(t, { mine: readMine(localStorage, mineKey), beamline: config?.dashboard?.launcher });
+        if (!asked && !own) return all;
+        const n = asked ? newTab(asked, macros) : newTab(own.file, own.macros);
         setActive(n.id);
         return [n];
       });
@@ -388,7 +410,8 @@ export default function OpiView() {
 
   const copy = async (text, what) => { try { await navigator.clipboard.writeText(text); dialogs.toast(`${what} copied`); } catch { dialogs.toast('The browser did not allow copying', 'error'); } };
   const reload = () => { files.reload(); setVersion((v) => v + 1); };
-  const home = tree?.files.find((f) => f === `${tree.root}/Launcher.bob`) || tree?.files.find((f) => /launcher\.bob$/i.test(f));
+  const goHome = () => (tab ? go(home.file, home.macros) : show(newTab(home.file, home.macros)));
+  const homeTitle = home ? `${home.from === 'mine' ? 'Your launcher' : 'Launcher'}: ${home.file}${home.lost ? ` (${home.lost} was not found)` : ''}` : 'No launcher';
 
   if (!files) return <div className="opi-page"><div className="opi-blank"><h2>Displays need the backend</h2><p>Set its address with <code>?backend=</code>, or give <code>namespace</code> and <code>epik8namespace</code> in the values file.</p></div></div>;
 
@@ -397,10 +420,14 @@ export default function OpiView() {
       <div className={`opi-page${control ? ' opi-page--control' : ''}`}>
         <div className="opi-bar-top">
           <button type="button" className="ui-icon-btn" aria-label="Display list" aria-pressed={side} title="Display list" onClick={() => setSide(!side)}><PanelLeft size={16} /></button>
-          <button type="button" className="ui-icon-btn" aria-label="Launcher" title="Launcher" disabled={!home} onClick={() => (tab ? go(home) : show(newTab(home)))}><Home size={16} /></button>
+          <button type="button" className="ui-icon-btn" aria-label="Launcher" title={homeTitle} disabled={!home} onClick={goHome}><Home size={16} /></button>
           <button type="button" className="ui-icon-btn" aria-label="Back" title="Back" disabled={!tab?.back.length} onClick={() => change(tab.id, (t) => ({ ...t.back[t.back.length - 1], run: nextId++, plain: false, back: t.back.slice(0, -1) }))}><ArrowLeft size={16} /></button>
           <button type="button" className="ui-icon-btn" aria-label="Reload displays" title="Read the displays again" onClick={reload}><RefreshCw size={16} /></button>
           <span className="opi-path" title={tab?.file}>{tab?.file}</span>
+          {tab && (
+            <button type="button" className="ui-icon-btn opi-star" aria-label="Use as my launcher" aria-pressed={starred} onClick={star}
+              title={starred ? 'This is your launcher. Click to go back to that of the beamline.' : 'Use as my launcher: the home button opens this display, for you only'}><Star size={16} /></button>
+          )}
           {isLive && <span className="opi-live" title="Phoebus runs this display and its scripts on the server. It reads the control system and cannot write to it."><i aria-hidden="true" /> Scripts on</span>}
           <Issues key={isLive ? 'live' : 'plain'} live={isLive} issues={isLive ? (live?.problems ? [[tab.file, live.problems]] : []) : [...issues]} dbwr={isLive ? null : dbwrUrl(config)} />
           {ai && (
@@ -436,7 +463,7 @@ export default function OpiView() {
             <div className="opi-stage" ref={stage}>
               {error && <div className="opi-blank"><h2>Cannot list the displays</h2><p>{error}</p><button type="button" className="bl-btn bl-btn--primary" onClick={reload}>Try again</button></div>}
               {!error && !tree && <div className="opi-blank" aria-busy="true"><div className="spinner" /><p>Reading the display list…</p></div>}
-              {!error && tree && !tab && <div className="opi-blank"><h2>No display open</h2><p>Pick one from the list{home ? ', or start from the launcher' : ''}.</p>{home && <button type="button" className="bl-btn bl-btn--primary" onClick={() => show(newTab(home))}>Open launcher</button>}</div>}
+              {!error && tree && !tab && <div className="opi-blank"><h2>No display open</h2><p>Pick one from the list{home ? ', or start from the launcher' : ''}.</p>{home && <button type="button" className="bl-btn bl-btn--primary" onClick={goHome}>Open launcher</button>}</div>}
               {isLive && tree && <LiveStatus live={live} file={tab.file} onAgain={() => change(tab.id, () => ({ run: nextId++ }))} onPlain={() => change(tab.id, () => ({ run: nextId++, plain: true }))} />}
               {tab && tree && engine !== null && (
                 <div style={{ width: size ? size.w * scale : '100%', height: size ? size.h * scale : '100%' }}>

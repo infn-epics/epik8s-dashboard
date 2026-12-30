@@ -8,10 +8,10 @@
  * (presets, layouts) give one entry per name, so that two browsers can each add their own.
  */
 const PLAIN = ['epik8s-theme', 'epik8s-instr-layout-mode', 'epik8s-files-root', 'epik8s-active-dashboard', 'epik8s-camera-config:current', 'epik8s-custom-glyphs'];
-const PLAIN_PREFIX = 'epik8s-layout:';
+const PLAIN_PREFIX = ['epik8s-layout:', 'epik8s-opi-launcher:'];
 /** key -> how many levels of names it has */
 const depthOf = (key) => ({ 'epik8s-camera-config:presets': 1, 'epik8s-beamline-last-layout': 1, 'epik8s-beamline-layouts': 2 }[key] ?? (key.startsWith('epik8s-presets:') ? 1 : 0));
-const isSetting = (key) => PLAIN.includes(key) || key.startsWith(PLAIN_PREFIX) || depthOf(key) > 0;
+const isSetting = (key) => PLAIN.includes(key) || PLAIN_PREFIX.some((p) => key.startsWith(p)) || depthOf(key) > 0;
 
 const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const keysOf = (storage) => Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter(isSetting).sort();
