@@ -72,6 +72,9 @@ Opens the beamline's Phoebus displays without Phoebus: macros, embedded displays
 and formula PVs. They are read by the backend from the beamline repository and its submodules.
 
 - **Read-only until asked.** Writing needs **Enable control**, a backend with `PVWS_URL` and the `pv.write` role.
+- **Launcher.** The home button opens `dashboard.launcher` from the values file, for example
+  `launcher: opi/sparc-tools/SPARCbar.bob`; without it `Launcher.bob` in the display folder. With the star each person makes the
+  open display their own launcher. The choice stays in the browser, and follows the person where the backend saves data (`DATA_DIR`).
 - **Scripts.** Where the backend has a display engine (`OPI_ENGINE_URL`), Phoebus itself runs the unmodified display on the
   server, Python scripts included, and this page draws it (`src/opi/engine.js`). That is for reading. With control enabled, or
   without an engine, displays run in the browser, where Python does not: the common ones of `epik8s-opi` that build device lists have a

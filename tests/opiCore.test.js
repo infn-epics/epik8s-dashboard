@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parseXml, escapeXml, childText } from '../src/opi/xml.js';
 import { expand, mergeMacros, unresolved } from '../src/opi/macros.js';
 import { compile } from '../src/opi/expression.js';
-import { parseDisplay, resolveProps, walk, withProp, plotTraces } from '../src/opi/display.js';
+import { DEFAULTS, parseDisplay, resolveProps, walk, withProp, plotTraces } from '../src/opi/display.js';
 import PvHub, { formatPv, numberOf, readUpdate, stringOf, valueToWrite } from '../src/opi/pvs.js';
 import { createOpiFiles, resolvePath } from '../src/opi/files.js';
 import { choicesOf, deviceRows, loadConfiguration, locSafe, locUnsafe } from '../src/opi/devices.js';
@@ -86,6 +86,10 @@ describe('displays', () => {
     const p = by('p').props;
     expect(withProp(p, 'traces[0].visible', 'false').traces[0]).toMatchObject({ y_pv: 'Y' });
     expect(p.traces[0].visible).toBeUndefined();
+  });
+  it('gives widgets without a size that of Phoebus', () => {
+    const size = Object.fromEntries(['led', 'multi_state_led', 'byte_monitor', 'action_button', 'tabs'].map((t) => [t, [DEFAULTS[t].width ?? 100, DEFAULTS[t].height ?? 20]]));
+    expect(size).toEqual({ led: [20, 20], multi_state_led: [20, 20], byte_monitor: [160, 20], action_button: [100, 30], tabs: [400, 300] });
   });
   it('refuses a file that is not a display', () => expect(() => parseDisplay('<html/>')).toThrow(/Not a display/));
 });

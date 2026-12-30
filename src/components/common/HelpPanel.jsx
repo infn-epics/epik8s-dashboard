@@ -114,7 +114,7 @@ const HELP = {
     title: 'Displays',
     icon: 'monitor',
     sections: [
-      { heading: 'Overview', body: 'The Phoebus displays of this beamline, live in the browser. Pick one from the list, or start from the launcher. Ctrl+click opens a display in a new tab.' },
+      { heading: 'Overview', body: 'The Phoebus displays of this beamline, live in the browser. Pick one from the list, or start from the launcher (the house button). The star makes the open display your own launcher; click it again to go back to that of the beamline. Ctrl+click opens a display in a new tab.' },
       { heading: 'Writing', body: 'Displays open read-only. **Enable control** lets buttons and fields write, if your account has the role. Every write is logged with your name.' },
       { heading: 'Needs Phoebus', body: 'Some displays run scripts that only Phoebus can run. The warning in the toolbar lists the parts that do not work here. The rest is live.' },
       { heading: 'PV names', body: 'Right-click a widget to copy its PV name or run one of its actions.' },
