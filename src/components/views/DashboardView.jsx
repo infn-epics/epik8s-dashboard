@@ -1,4 +1,6 @@
 import { useState, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import { useDashboard } from '../../context/DashboardContext.jsx';
 import { useApp } from '../../context/AppContext.jsx';
 import { useGitStorage } from '../../hooks/useGitStorage.js';
@@ -215,7 +217,8 @@ export default function DashboardView() {
       <div className="view-empty dashboard-empty">
         <div className="empty-icon"><Icon name="chart" /></div>
         <h2>No Dashboard Selected</h2>
-        <p>Select or create a dashboard from the sidebar.</p>
+        <p>Select or create a dashboard from the sidebar, or say what you want to see and control.</p>
+        <Link className="bl-btn" to={{ pathname: '/dashboard/ai', search: window.location.search }}><Sparkles size={14} aria-hidden="true" /> New with AI</Link>
       </div>
     );
   }
@@ -248,6 +251,9 @@ export default function DashboardView() {
           <button className="toolbar-btn toolbar-btn--accent" onClick={() => setShowPicker(true)}>
             + Add Widget
           </button>
+          <Link className="toolbar-btn" to={{ pathname: '/dashboard/ai', search: `?${new URLSearchParams([...new URLSearchParams(window.location.search), ['from', activeDashboard.id]])}` }} title="Say what to change in this dashboard">
+            <Sparkles size={14} aria-hidden="true" /> Change with AI
+          </Link>
           <button
             className="toolbar-btn"
             onClick={handleStripTextFrames}

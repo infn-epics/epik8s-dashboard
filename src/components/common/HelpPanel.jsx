@@ -17,6 +17,10 @@ const HELP = {
         body: 'Click the **Edit** toggle to enter edit mode. In edit mode you can:\n• Add widgets using the **＋ Widget** picker\n• Drag widgets to reposition them\n• Resize by pulling the bottom-right corner handle\n• Right-click a widget header for options (configure, delete)\n• Toggle **Essential / Detail** view mode per widget',
       },
       {
+        heading: 'With AI',
+        body: '• **New with AI**: say what you want to see and control; you see it with live values before saving, and the preview never writes\n• **Change with AI**: say what to change in the open dashboard, then save it as a new one or replace it\n• The model is chosen beside the request or in Settings, and remembered for you',
+      },
+      {
         heading: 'Managing dashboards',
         body: '• **Rename**: click the dashboard name in the sidebar and type a new name\n• **Import/Export**: use the sidebar footer buttons to save/load dashboard JSON files\n• **Multiple dashboards**: each beamline user can create multiple named dashboards; after login they are saved in your account and follow you to every browser. The line below the list says where they are saved\n• **Changed in two places**: when you change a dashboard in two browsers at once, both versions stay in the list',
       },

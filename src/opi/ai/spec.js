@@ -27,7 +27,7 @@ export const ITEMS = {
   text: { text: `${TEXT}!` },
 };
 /** Types that change the machine. */
-export const WRITES = new Set(['input', 'buttons']);
+export const WRITES = new Set(['input', 'buttons', 'slider', 'switch', 'choice', 'button']); // the last four: ../../dashboards/ai/spec.js
 const WIDTHS = ['full', 'half', 'third'];
 const LIMIT = { sections: 24, items: 200, text: 400 };
 
@@ -58,10 +58,10 @@ function readField(kind, value) {
 }
 
 /**
- * Read what a model answered. Unknown fields are dropped; an item that cannot be read is left out and reported.
+ * Read what a model answered. `kinds` are the items it may use (ITEMS, or those of a dashboard). Unknown fields are dropped; an item that cannot be read is left out and reported.
  * @returns {{ spec: object|null, problems: string[] }}
  */
-export function readSpec(raw) {
+export function readSpec(raw, kinds = ITEMS) {
   const problems = [];
   if (!isMap(raw)) return { spec: null, problems: ['The answer must be one JSON object with "title" and "sections".'] };
   if (!Array.isArray(raw.sections) || !raw.sections.length) return { spec: null, problems: ['"sections" must be a list with at least one section.'] };
@@ -75,8 +75,8 @@ export function readSpec(raw) {
     const items = [];
     s.items.forEach((it, j) => {
       const at = `${where}, item ${j + 1}`;
-      const fields = isMap(it) && Object.hasOwn(ITEMS, it.type) ? ITEMS[it.type] : null;
-      if (!fields) { problems.push(`${at}: "type" must be one of ${Object.keys(ITEMS).join(', ')}.`); return; }
+      const fields = isMap(it) && Object.hasOwn(kinds, it.type) ? kinds[it.type] : null;
+      if (!fields) { problems.push(`${at}: "type" must be one of ${Object.keys(kinds).join(', ')}.`); return; }
       const out = { type: it.type };
       let ok = true;
       for (const [k, kind] of Object.entries(fields)) {
@@ -118,6 +118,7 @@ export function outline(spec) {
   const say = (it) => {
     const name = it.label ? `${it.label}: ` : '';
     if (it.type === 'panel') return `panel of ${it.device}`;
+    if (it.type === 'device') return `device ${it.device}${it.view === 'detail' ? ', all details' : ''}`;
     if (it.type === 'text') return `text “${it.text}”`;
     if (it.type === 'open') return `button opening ${it.device || it.file}`;
     if (it.type === 'buttons') return `${name}buttons ${it.options.map((o) => (o.label === String(o.value) ? o.label : `${o.label} (${o.value})`)).join(' / ')} → ${it.pv}`;

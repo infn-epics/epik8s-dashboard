@@ -45,6 +45,7 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | Instrumentation | `/instrumentation` | All devices with search/filter and drag-drop layout |
 | Beamline | `/beamline` | Live state of every device by zone, with filters for alarms and lost connections |
 | **Displays** | `/opi` | Phoebus displays (`.bob`) of the beamline, live in the browser |
+| **New dashboard with AI** | `/dashboard/ai` | Say what to see and control, see it live, save it as a dashboard |
 | **New display with AI** | `/opi/new` | Describe a screen, see it live, open a merge request |
 | **Beamline Layout** | `/layout` | Graphical beamline editor — device nodes, groups, connections, SVG glyphs |
 | **Soft IOCs** | `/softioc` | See, manage and make soft IOCs and interlocks |
@@ -83,13 +84,26 @@ and formula PVs. They are read by the backend from the beamline repository and i
   listed under "needs Phoebus", with a link to DBWR when the beamline runs it.
 - **Links.** `/opi?file=<path>&m.<MACRO>=<value>` opens a display directly.
 
+### Making a dashboard with AI (`/dashboard/ai`)
+
+**New with AI** beside the dashboards, or **Change with AI** on one that exists. Say in your own words what you want to see and
+control; the assistant answers with a description (sections and items) and the page makes ordinary widgets from it. Devices and
+PVs are checked against the beamline first, and what does not exist is sent back for correction, then left out. The preview
+shows live values and never writes. The result is saved as a new dashboard, or in place of the original after a question, and
+can be edited by hand like any other. Needs the backend's AI settings.
+
+### The AI model
+
+Settings → **AI model**, or the list beside any assistant and on the ARGUS page. It shows what the AI server offers now. One choice
+holds for all assistants and is remembered per person; with an account it follows you to other browsers.
+
 ### Building a display with AI (`/opi/new`)
 
 The model describes the screen as sections and items; the dashboard checks it and builds the `.bob` (`src/opi/ai/`).
 It can only use devices, PVs and panels that exist, and its mistakes are sent back for correction up to twice. Every
 button that writes asks first. The preview never writes PVs, and nothing is saved until you download the file or open a
 merge request, which puts it in `dashboard/displays/`. A display made this way can be changed again later, unless it was
-edited by hand or saved by Phoebus. Set-up: see [k8s-backend/README.md](k8s-backend/README.md#ai-display-builder).
+edited by hand or saved by Phoebus. Set-up: see [k8s-backend/README.md](k8s-backend/README.md#ai-assistants-displays-dashboards-soft-iocs-logbook-save--restore).
 
 ## Soft IOCs (`/softioc`)
 

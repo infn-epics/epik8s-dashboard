@@ -7,7 +7,7 @@ import { useVoicePhase } from '../../hooks/useVoicePhase.js';
 import { useVoiceContent } from '../../hooks/useVoiceContent.js';
 import { useWakeWord } from '../../hooks/useWakeWord.js';
 import { buildChatFeed } from '../../voice/events.js';
-import { VoiceOrb, TextPrompt, VoiceModelSelect, ConfirmationBanner, DebugPhasePanel, visualPhaseToLabel } from './voiceConsoleUI.jsx';
+import { VoiceLight, VoiceOrb, TextPrompt, VoiceModelSelect, VoiceRetry, ConfirmationBanner, DebugPhasePanel, visualPhaseToLabel } from './voiceConsoleUI.jsx';
 import { ChatFeed } from './voiceContentUI.jsx';
 import Icon from '../common/Icon.jsx';
 
@@ -29,7 +29,7 @@ const HANDS_FREE_LS_KEY = 'epik8s-voice-handsfree';
  */
 export default function VoiceConsole({ detached, onDetach, onClose }) {
   const { voiceConfig, pvwsClient } = useApp();
-  const { connectionStatus, connect, selectedModel, setModel } = useVoice();
+  const { connectionStatus, problem, connect, models, refreshModels, selectedModel, setModel } = useVoice();
   const {
     state,
     partialTranscript,
@@ -82,12 +82,10 @@ export default function VoiceConsole({ detached, onDetach, onClose }) {
       <div className="console-header" onMouseDown={onHeaderMouseDown}>
         <span className="console-title">
           <Icon name="mic" /> Voice Assistant
-          <span className={`console-conn ${connected ? 'on' : 'off'}`} />
+          <VoiceLight status={connectionStatus} state={state} problem={problem} />
         </span>
         <div className="console-actions">
-          {connectionStatus === 'error' && (
-            <button className="console-btn" onClick={connect} title="Riconnetti">↻</button>
-          )}
+          <VoiceRetry status={connectionStatus} onRetry={connect} className="console-btn" />
           {voiceConfig?.wakeWord?.accessKey && (
             <button
               className={`console-btn ${handsFreeOn ? 'console-btn--on' : ''}`}
@@ -125,7 +123,7 @@ export default function VoiceConsole({ detached, onDetach, onClose }) {
 
       <div className="voice-console-footer">
         <span className="voice-state-label">{visualPhaseToLabel(visualPhase)}</span>
-        <VoiceModelSelect models={voiceConfig?.models} value={selectedModel} disabled={state !== 'idle'} onChange={setModel} />
+        <VoiceModelSelect models={models} value={selectedModel} disabled={!['idle', 'error'].includes(state)} onChange={setModel} onOpen={refreshModels} />
         <TextPrompt connected={connected} busy={['listening', 'thinking', 'speaking'].includes(state)} onSubmit={sendText} />
         <VoiceOrb
           visualPhase={visualPhase}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { complete, readJson } from '../k8s-backend/ai.js';
+import { complete, createAiDesk, readJson } from '../k8s-backend/ai.js';
 import { EXAMPLE, checkRequest, messagesFor, mountOpiAi } from '../k8s-backend/opi-ai.js';
 import { requiredCapability } from '../k8s-backend/auth.js';
 import { buildDisplay, readSpecOf, relativePath } from '../src/opi/ai/build.js';
@@ -210,6 +210,8 @@ describe('the backend route', () => {
     out.lines = out.text.split('\n').filter(Boolean).map((l) => JSON.parse(l));
     return out;
   };
+  /** A gateway that serves `served`, and answers a question with `chat(url, init)`. */
+  const gateway = (chat, served = ['m1', 'm2']) => async (url, init) => (url.endsWith('/models') ? Response.json({ data: served.map((id) => ({ id })) }) : chat(url, init));
   const env = { AI_BASE_URL: 'https://gw.x/v1/', AI_API_KEY: 'secret-key', AI_MODEL: 'm1', AI_MODELS: 'm1,m2' };
   const ok = { request: 'a', context: 'b' };
 
@@ -219,13 +221,13 @@ describe('the backend route', () => {
   });
   it('is off without a gateway, and without login unless allowed', async () => {
     for (const [e, authEnabled, status] of [[{}, true, 503], [env, false, 503], [{ ...env, AI_WITHOUT_LOGIN: 'true' }, false, 200]]) {
-      const a = app(); mountOpiAi(a, { env: e, authEnabled, fetchFn: async () => sse('{"title":"x"}'), log() {} });
+      const a = app(); mountOpiAi(a, { env: e, authEnabled, fetchFn: gateway(async () => sse('{"title":"x"}')), log() {} });
       expect((await call(a, ok)).status).toBe(status);
     }
   });
   it('answers with the description and never shows the key', async () => {
     const a = app(); const seen = []; const logs = [];
-    mountOpiAi(a, { env, authEnabled: true, log: (l) => logs.push(l), fetchFn: async (url, init) => { seen.push({ url, init }); return sse('<think>{no}</think>```json\n{"title":"T","reply":"done","sections":[]}\n```', { usage: { total_tokens: 7 } }); } });
+    mountOpiAi(a, { env, authEnabled: true, log: (l) => logs.push(l), fetchFn: gateway(async (url, init) => { seen.push({ url, init }); return sse('<think>{no}</think>```json\n{"title":"T","reply":"done","sections":[]}\n```', { usage: { total_tokens: 7 } }); }) });
     const out = await call(a, { ...ok, model: 'm2' }, { preferred_username: 'op' });
     expect(out.lines.at(-1)).toEqual({ type: 'result', spec: { title: 'T', sections: [] }, reply: 'done', model: 'm2' });
     expect(seen[0].url).toBe('https://gw.x/v1/chat/completions');
@@ -233,14 +235,32 @@ describe('the backend route', () => {
     expect(out.text + logs.join()).not.toContain('secret-key');
     expect(logs[0]).toMatch(/op m2 .*7 tokens/);
   });
-  it('refuses other models, long requests and a second request of the same user', async () => {
+  it('refuses long requests and a second request of the same user', async () => {
     const a = app(); let go;
-    mountOpiAi(a, { env, authEnabled: true, log() {}, fetchFn: () => new Promise((r) => { go = () => r(sse('{}')); }) });
-    expect((await call(a, { ...ok, model: 'gpt' }, { sub: 'u' })).status).toBe(400);
+    mountOpiAi(a, { env, authEnabled: true, log() {}, fetchFn: gateway(() => new Promise((r) => { go = () => r(sse('{}')); })) });
     expect((await call(a, { ...ok, request: 'x'.repeat(5000) }, { sub: 'u' })).status).toBe(400);
     const first = call(a, ok, { sub: 'u' });
+    await vi.waitFor(() => expect(go).toBeTypeOf('function'));
     expect((await call(a, ok, { sub: 'u' })).status).toBe(429);
     go(); await first;
+  });
+  it('offers what the gateway serves now, and answers with the default when the chosen model is gone', async () => {
+    let served = ['qwen4', 'm1', 'qwen3-embedding-8b', 'bge-reranker-v2-m3']; let time = 0; let down = false; let lists = 0;
+    const fetchFn = async (url) => { if (!url.endsWith('/models')) return served.includes('m1') ? sse('{}') : new Response('', { status: 404 }); lists++; if (down) throw new Error('no route'); return Response.json({ data: served.map((id) => ({ id })) }); };
+    const desk = (e = {}) => createAiDesk({ env: { ...env, AI_MODELS: '', ...e }, authEnabled: true, fetchFn, log() {}, now: () => time });
+    const d = desk();
+    expect((await d.status()).models).toEqual(['m1', 'qwen4']);
+    await Promise.all([d.models(), d.models()]); expect(lists).toBe(1);
+    down = true; time += 61000; expect(await d.models()).toEqual(['m1', 'qwen4']); // the last known list
+    expect(await desk({ AI_MODELS: 'm1,x' }).models()).toEqual(['m1', 'x']); // never answered: what is configured
+    down = false;
+    expect(await desk({ AI_MODELS: 'x,qwen4' }).models()).toEqual(['m1', 'qwen4']);
+    expect(await desk({ AI_MODEL: '', AI_MODELS: '' }).models()).toEqual(['m1', 'qwen4']);
+    const a = app(); mountOpiAi(a, { desk: d });
+    expect((await call(a, { ...ok, model: 'gone' }, { sub: 'u' })).lines.at(-1)).toMatchObject({ type: 'result', model: 'm1' });
+    served = ['qwen4']; // replaced since the list was read
+    expect((await call(a, ok, { sub: 'u' })).lines.at(-1).error).toMatch(/no longer serves m1/);
+    expect(await d.models()).toEqual(['qwen4']); // read again at once
   });
   it('drops options the gateway does not know, and reports refusals plainly', async () => {
     const bodies = [];

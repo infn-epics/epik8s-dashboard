@@ -1,12 +1,15 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { computeBackoffDelay, MAX_RECONNECT_ATTEMPTS } from '../src/voice/events.js';
 
 const roomInstances = [];
+/** Who is in a room when the browser joins it. */
+let present = [];
 
 vi.mock('livekit-client', () => {
   class MockRoom {
     constructor() {
       this._handlers = {};
+      this.remoteParticipants = new Map(present.map((p) => [p.identity, p]));
       this.localParticipant = {
         publishTrack: vi.fn(async () => {}),
         unpublishTrack: vi.fn(async () => {}),
@@ -31,13 +34,16 @@ vi.mock('livekit-client', () => {
       TrackSubscribed: 'TrackSubscribed',
       TrackUnsubscribed: 'TrackUnsubscribed',
       Disconnected: 'Disconnected',
+      ParticipantConnected: 'ParticipantConnected',
+      ParticipantDisconnected: 'ParticipantDisconnected',
     },
+    DisconnectReason: { DUPLICATE_IDENTITY: 2 },
     Track: { Kind: { Audio: 'audio', Video: 'video' } },
     createLocalAudioTrack: vi.fn(),
   };
 });
 
-import VoiceRoomClient from '../src/services/voiceRoom.js';
+import VoiceRoomClient, { listVoiceModels, modelsAddress } from '../src/services/voiceRoom.js';
 import { createLocalAudioTrack } from 'livekit-client';
 
 function makeClient(overrides = {}) {
@@ -51,6 +57,7 @@ function makeClient(overrides = {}) {
 
 beforeEach(() => {
   roomInstances.length = 0;
+  present = [{ identity: 'agent-AJ_1' }];
   createLocalAudioTrack.mockReset();
   global.fetch = vi.fn(async () => ({ ok: true, json: async () => ({ token: 'tok' }) }));
 });
@@ -87,6 +94,72 @@ describe('VoiceRoomClient.connect', () => {
     client.onData((msg) => received.push(msg));
     roomInstances[0].emit('DataReceived', new TextEncoder().encode(JSON.stringify({ type: 'highlight', device_id: 'X' })));
     expect(received).toHaveLength(1);
+  });
+});
+
+describe('whether ARGUS can answer', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('is connected only while the agent is in the room', async () => {
+    present = [{ identity: 'operator-x' }];
+    const client = makeClient();
+    await client.connect();
+    expect(client.status).toBe('waiting');
+    const [room] = roomInstances;
+    room.remoteParticipants.set('a', { identity: 'anything', isAgent: true });
+    room.emit('ParticipantConnected');
+    expect(client.status).toBe('connected');
+    room.remoteParticipants.delete('a');
+    room.emit('ParticipantDisconnected');
+    expect(client.status).toBe('waiting');
+  });
+
+  it('asks for an agent once more, then says that none comes', async () => {
+    present = [];
+    const client = makeClient();
+    await client.connect();
+    await vi.advanceTimersByTimeAsync(20000);
+    expect(roomInstances).toHaveLength(2);
+    expect(roomInstances[0].disconnect).toHaveBeenCalled();
+    roomInstances[0].emit('Disconnected'); // ours: no third room
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(roomInstances).toHaveLength(2);
+    expect(client.status).toBe('silent');
+    client.disconnect();
+    expect(client.status).toBe('idle');
+  });
+
+  it('leaves the room to another window of the same person until asked to take it back', async () => {
+    const client = makeClient();
+    await client.connect();
+    roomInstances[0].emit('Disconnected', 2);
+    await vi.advanceTimersByTimeAsync(120000);
+    expect(roomInstances).toHaveLength(1);
+    expect(client.status).toBe('replaced');
+    client.reconnectNow();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.status).toBe('connected');
+  });
+
+  it('keeps the reason of a refusal', async () => {
+    global.fetch = vi.fn(async () => ({ ok: false, status: 403 }));
+    const client = makeClient();
+    await client.connect();
+    expect([client.status, client.problem]).toEqual(['error', 'Il tuo account non può usare ARGUS su questa beamline']);
+    client.disconnect();
+  });
+});
+
+describe('the models of the voice service', () => {
+  it('are asked beside the token address', async () => {
+    expect(modelsAddress('https://v.test/token')).toBe('https://v.test/models');
+    expect(modelsAddress('https://v.test/other')).toBe('');
+    const ask = vi.fn(async () => Response.json({ models: ['a', 'b', 3], default: 'b' }));
+    expect(await listVoiceModels('https://v.test/token', ask)).toEqual({ models: ['a', 'b'], default: 'b' });
+    expect(ask.mock.calls[0][0]).toBe('https://v.test/models');
+    await expect(listVoiceModels('https://v.test/token', async () => new Response('', { status: 404 }))).rejects.toThrow(/404/);
+    await expect(listVoiceModels('https://v.test/token', async () => Response.json({ models: [] }))).rejects.toThrow();
   });
 });
 

@@ -1,4 +1,6 @@
 import { useState, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import { offerMenu } from '../../services/pageMenu.js';
 import { useDashboard } from '../../context/DashboardContext.jsx';
 import { importDashboard, exportAllDashboards } from '../../services/dashboardStorage.js';
@@ -16,6 +18,8 @@ import AccountStatus, { AccountOffer } from '../common/AccountStatus.jsx';
  */
 export default function Sidebar({ collapsed, onToggle }) {
   const { toast } = useDialogs();
+  const navigate = useNavigate();
+  const askAi = (from) => { const q = new URLSearchParams(window.location.search); if (from) q.set('from', from); navigate({ pathname: '/dashboard/ai', search: `?${q}` }); };
   const {
     dashboards,
     activeDashboard,
@@ -37,6 +41,7 @@ export default function Sidebar({ collapsed, onToggle }) {
 
   const handleContextMenu = (e, dash) => offerMenu(e, { items: [
     { label: 'Rename', run: () => handleStartRename(dash.id, dash.name) },
+    { label: 'Change with AI', run: () => askAi(dash.id) },
     { label: 'Duplicate', run: () => duplicateDashboard(dash.id) },
     { label: 'Delete', danger: true, run: () => removeDashboard(dash.id) },
   ] });
@@ -102,6 +107,9 @@ export default function Sidebar({ collapsed, onToggle }) {
       <div className="sidebar-actions">
         <button className="sidebar-btn sidebar-btn--primary" onClick={handleNew}>
           + New Dashboard
+        </button>
+        <button className="sidebar-btn" onClick={() => askAi()} title="Describe what you want to see and control">
+          <Sparkles size={14} aria-hidden="true" /> New with AI
         </button>
         <div className="sidebar-btn-group">
           <button className="sidebar-btn" onClick={() => fileRef.current?.click()} title="Import JSON">

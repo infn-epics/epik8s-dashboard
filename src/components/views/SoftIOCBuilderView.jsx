@@ -15,6 +15,7 @@ import { may } from '../../services/oidc.js';
 import { useAccount } from '../../context/AccountContext.jsx';
 import { Modal, useDialogs } from '../ui/Dialogs.jsx';
 import DevicePicker from '../common/DevicePicker.jsx';
+import AiModelSelect from '../common/AiModelSelect.jsx';
 import Bench, { Tests } from '../softioc/Bench.jsx';
 import LogicDiagram from '../softioc/LogicDiagram.jsx';
 import { useBench } from '../softioc/hooks.js';
@@ -132,7 +133,6 @@ export default function SoftIOCBuilderView() {
   const [problem, setProblem] = useState('');
   const [picked, setPicked] = useState([]);
   const [text, setText] = useState('');
-  const [model, setModel] = useState('');
   const [talk, setTalk] = useState([]);
   const [versions, setVersions] = useState([]);
   const [at, setAt] = useState(-1);
@@ -154,7 +154,6 @@ export default function SoftIOCBuilderView() {
     createCatalog({ files, config, cameras }).then((c) => on && setCatalog(c), (e) => on && setProblem(e.message));
     return () => { on = false; };
   }, [files, config, cameras, valueFiles]);
-  useEffect(() => { setModel((m) => m || workshop?.ai?.models?.[0] || ''); }, [workshop]);
 
   // An earlier conversation, or a soft IOC that exists already, becomes the first version.
   useEffect(() => {
@@ -232,7 +231,7 @@ export default function SoftIOCBuilderView() {
       const made = await draftSoftIoc({
         request: ask, description: version?.description || null, history, picked, beamline, others: list.filter((s) => s.name !== from), catalog, lookup, signal,
         check: checkDescription, bench: openBench, act: actOnBench,
-        ask: (body) => askSoftIoc({ ...body, model }, { signal, onProgress: (n) => setBusy(n ? `${what}… ${n.toLocaleString()} characters` : `${what}…`) }),
+        ask: (body) => askSoftIoc(body, { signal, onProgress: (n) => setBusy(n ? `${what}… ${n.toLocaleString()} characters` : `${what}…`) }),
         onStep: ({ step, problems, results }) => {
           if (step === 'ask' || step === 'repair') { what = step === 'repair' ? `Correcting ${count(problems.length, 'problem')}` : 'Writing the description'; setBusy(`${what}…`); setProgress(null); }
           if (step === 'check') setBusy('Generating it with epik8s-pyioc and checking its PVs…');
@@ -345,7 +344,7 @@ export default function SoftIOCBuilderView() {
                 {!mute && <textarea className="search-input" rows={4} aria-label="Request" placeholder={version ? 'What should change?' : 'What should the soft IOC do?'} value={text} maxLength={4000}
                   onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />}
                 <div className="opib-filters">
-                  {workshop?.ai?.models?.length > 1 && <select className="search-input" aria-label="AI model" value={model} onChange={(e) => setModel(e.target.value)}>{workshop.ai.models.map((m) => <option key={m}>{m}</option>)}</select>}
+                  <AiModelSelect models={workshop?.ai?.models} />
                   {busy ? <button type="button" className="bl-btn" onClick={() => run.current?.abort()}><Square size={14} aria-hidden="true" /> Stop</button>
                     : !mute && <button type="submit" className="bl-btn bl-btn--primary" disabled={!text.trim() || !catalog || !ready}><Send size={14} aria-hidden="true" /> {version ? 'Change it' : 'Make soft IOC'}</button>}
                 </div>

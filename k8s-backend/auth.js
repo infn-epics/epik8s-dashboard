@@ -74,6 +74,8 @@ export function requiredCapability(method, path, query = {}) {
   if (path === '/api/v1/pv/write') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.WRITE;
   // Drafting a display spends the AI budget and leads to a change of the configuration.
   if (path === '/api/v1/opi/ai') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.CONFIG;
+  // A dashboard is personal: whoever may look at PVs may have one drafted.
+  if (path === '/api/v1/dashboards/ai') return m === 'GET' || m === 'POST' ? CAPABILITY.READ : null;
   // Everybody manages what they saved themselves; whose data it is comes from the token (user-data.js).
   if (path === '/api/v1/me' || path.startsWith('/api/v1/me/')) return CAPABILITY.READ;
   // Displays run by the engine cannot write PVs (opi-engine.js), so using one is reading.

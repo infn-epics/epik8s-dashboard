@@ -108,7 +108,7 @@ export function mountSoftIoc(app, { env, authEnabled, fetchFn = fetch, aiFetch, 
     return guide.text;
   }
 
-  app.get('/api/v1/softioc', (_req, res) => res.json({ workshop: status, ai: status.enabled ? desk.status : { enabled: false, reason: status.reason, models: [] } }));
+  app.get('/api/v1/softioc', async (_req, res) => res.json({ workshop: status, ai: status.enabled ? await desk.status() : { enabled: false, reason: status.reason, models: [] } }));
   app.post('/api/v1/softioc/check', relay('/check', CHECK_MS));
   app.post('/api/v1/softioc/act', relay('/act', ACT_MS, (b) => (ACTIONS.has(b.do) ? null : 'Unknown request')));
 

@@ -90,6 +90,7 @@
 .opib-bad { color: var(--alarm-major-text); }
 .opib-lines { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3); }
 .opib-lines pre { font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.dashb-preview { flex: 1; min-height: 0; overflow: auto; padding: var(--space-2); }
 .opib-add { background: color-mix(in srgb, var(--alarm-ok) 18%, transparent); }
 .opib-del { background: color-mix(in srgb, var(--alarm-major) 18%, transparent); }
 @media (max-width: 900px) {

@@ -12,7 +12,8 @@ const BUILT_IN = new Set(['pv_name', 'pv_value', 'actions', 'DID', 'DNAME', 'nam
  * Devices, displays and PVs of a description that do not exist.
  * @param lookup   async (pv) => true, false, or null when nobody can tell
  * @param request  what the user wrote: PVs named there are taken at their word when nobody can tell
- * @returns {{ errors: string[], warnings: string[], usable: object }}  `usable` is the description without what cannot be built
+ * @returns {{ errors: string[], warnings: string[], usable: object, missing: Set }}  `usable` is the description without what
+ *          cannot be built; `missing` holds the PVs that are wrong, which stay in it
  */
 export async function checkReferences(spec, { catalog, known, lookup = async () => null, request = '' }) {
   const errors = [];
@@ -26,10 +27,12 @@ export async function checkReferences(spec, { catalog, known, lookup = async () 
   const answers = new Map();
   for (let i = 0; i < Math.min(ask.length, 120); i += 8) await Promise.all(ask.slice(i, i + 8).map(async (pv) => answers.set(pv, await lookup(pv).catch(() => null))));
   const unsure = [];
+  const missing = new Set();
   for (const pv of ask) {
     const answer = answers.get(pv) ?? null;
     if (answer === true) continue;
     if (answer === null && request.includes(pv)) { unsure.push(pv); continue; }
+    missing.add(pv);
     const near = closest(pv, known.keys());
     errors.push(`PV ${pv} ${answer === false ? 'does not exist' : 'is not among the known PVs and does not connect'}.${near.length ? ` Closest: ${near.join(', ')}.` : ''}`);
   }
@@ -43,7 +46,7 @@ export async function checkReferences(spec, { catalog, known, lookup = async () 
       errors.push(`Display ${it.file} does not exist.${near.length ? ` Closest: ${near.join(', ')}.` : ''}`);
       return false;
     }
-    if (it.type !== 'panel' && it.type !== 'open') return true;
+    if (!['panel', 'open', 'device'].includes(it.type)) return true;
     const d = catalog.find(it.device);
     if (!d) {
       const same = catalog.ambiguous(it.device);
@@ -55,7 +58,7 @@ export async function checkReferences(spec, { catalog, known, lookup = async () 
     if (it.type === 'open' && !d.detail) { errors.push(`${it.device} has no detailed display to open. Remove that button.`); return false; }
     return true;
   }) })).filter((s) => s.items.length) };
-  return { errors: [...new Set(errors)], warnings, usable };
+  return { errors: [...new Set(errors)], warnings, usable, missing };
 }
 
 /** Problems of a display file itself: overlaps, files and macros that are missing, writes without a question. */

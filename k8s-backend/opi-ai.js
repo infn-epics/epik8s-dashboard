@@ -62,7 +62,7 @@ ${JSON.stringify(EXAMPLE)}`;
 /** Why a request cannot be sent on, else null. */
 export function checkRequest(body) {
   const { request, context, spec, problems = [], history = [] } = body || {};
-  if (typeof request !== 'string' || !request.trim()) return 'Say what the display should show';
+  if (typeof request !== 'string' || !request.trim()) return 'Say what it should show';
   if (request.length > LIMITS.request) return `The request is longer than ${LIMITS.request} characters`;
   if (typeof context !== 'string' || context.length > LIMITS.context) return 'The device list is missing or too long: choose fewer devices';
   if (spec != null && (typeof spec !== 'object' || JSON.stringify(spec).length > LIMITS.spec)) return 'The current display is too large';
@@ -71,17 +71,17 @@ export function checkRequest(body) {
   return null;
 }
 
-export function messagesFor({ request, context, spec, problems = [], history = [] }) {
+export function messagesFor({ request, context, spec, problems = [], history = [] }, system = SYSTEM) {
   const parts = [`# Context\n${context}`];
   if (history.length) parts.push(`# Earlier requests, already done\n${history.map((h) => `- ${h}`).join('\n')}`);
   if (spec) parts.push(`# Current display\n${JSON.stringify(spec)}`);
   parts.push(`# Request\n${request}`);
   if (problems.length) parts.push(`# Problems found in the current display. Correct them\n${problems.map((p) => `- ${p}`).join('\n')}`);
-  return [{ role: 'system', content: SYSTEM }, { role: 'user', content: parts.join('\n\n') }];
+  return [{ role: 'system', content: system }, { role: 'user', content: parts.join('\n\n') }];
 }
 
 export function mountOpiAi(app, { env, authEnabled, fetchFn, log, desk = createAiDesk({ env, authEnabled, fetchFn, log }) }) {
-  app.get('/api/v1/opi/ai', (_req, res) => res.json(desk.status));
+  app.get('/api/v1/opi/ai', async (_req, res) => res.json(await desk.status()));
   app.post('/api/v1/opi/ai', (req, res) => {
     const wrong = !desk.off && checkRequest(req.body);
     if (wrong) return res.status(400).json({ error: wrong });

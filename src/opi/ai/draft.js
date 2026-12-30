@@ -40,11 +40,12 @@ export function devicesIn(spec, catalog) {
 
 /**
  * @param ask     async ({ request, context, spec, problems, history }) => { spec, reply, model }
+ * @param format  how the answer is read, checked and built, and what the model is told; a display unless given
  * @param onStep  told what is happening: { step: 'ask' | 'repair' | 'check', problems? }
  * @returns {{ spec, text, reply, errors, warnings, rounds, model }}
  */
-export async function draftDisplay({ request, spec = null, history = [], picked = [], beamline, catalog, files, lookup, path, ask, onStep = () => {}, repairs = REPAIRS }) {
-  const context = await describe(catalog, { beamline, request: [request, ...history].join('\n'), picked, keep: devicesIn(spec, catalog) });
+export async function draftDisplay({ request, spec = null, history = [], picked = [], beamline, catalog, files, lookup, path, ask, onStep = () => {}, repairs = REPAIRS, format = { read: readSpec, assemble, panels: true } }) {
+  const context = await describe(catalog, { beamline, request: [request, ...history].join('\n'), picked, keep: devicesIn(spec, catalog), panels: format.panels });
   if (!context.devices.length && !spec) throw new Error('No device of this beamline matches the request. Name the devices, their kind or their zone, or choose them from the list.');
   let best = null;
   let current = spec;
@@ -59,8 +60,8 @@ export async function draftDisplay({ request, spec = null, history = [], picked 
       break;
     }
     onStep({ step: 'check' });
-    const read = readSpec(answer.spec);
-    const made = read.spec ? await assemble(read.spec, { catalog, files, known: context.known, lookup, path, request: [request, ...history].join('\n') }) : { spec: null, text: '', errors: [], warnings: [] };
+    const read = format.read(answer.spec);
+    const made = read.spec ? await format.assemble(read.spec, { catalog, files, known: context.known, lookup, path, request: [request, ...history].join('\n') }) : { spec: null, text: '', errors: [], warnings: [] };
     const result = { ...made, errors: [...read.problems, ...made.errors], reply: answer.reply || '', model: answer.model || '', rounds: round + 1, known: context.known, devices: context.devices };
     if (!best || (!best.spec && result.spec) || (result.spec && result.errors.length < best.errors.length)) best = result;
     if (result.spec && !result.errors.length) break;

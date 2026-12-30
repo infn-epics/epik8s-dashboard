@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { appendFileSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -142,12 +142,14 @@ describe('chat history', () => {
     let t = Date.now();
     const a = createChatHistory({ dir, keepDays: 2, now: () => t }); await a.ready;
     a.add(msg('old', t, [{ name: 'a.png', dataUrl: png }]));
-    await settle();
-    expect(readdirSync(join(dir, 'chat/files'))).toHaveLength(1);
+    await vi.waitFor(() => expect(readdirSync(join(dir, 'chat/files'))).toHaveLength(1), 3000);
     t += 3 * 86400000;
-    a.add(msg('new', t)); await settle(); a.close();
-    expect(readFileSync(join(dir, 'chat/messages.jsonl'), 'utf8').trim().split('\n')).toHaveLength(1);
-    expect(readdirSync(join(dir, 'chat/files'))).toHaveLength(0);
+    a.add(msg('new', t));
+    await vi.waitFor(() => {
+      expect(readFileSync(join(dir, 'chat/messages.jsonl'), 'utf8').trim().split('\n')).toHaveLength(1);
+      expect(readdirSync(join(dir, 'chat/files'))).toHaveLength(0);
+    }, 3000);
+    a.close();
   });
   it('keeps to its size and reads past a line cut by a crash', async () => {
     const a = createChatHistory({ dir, keepMessages: 2, keepBytes: 8 }); await a.ready;

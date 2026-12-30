@@ -9,6 +9,7 @@ import {
   VoiceFabButton,
   VoiceOrb,
   VoiceModelSelect,
+  voiceLight,
   DebugPhasePanel,
   ConfirmationBanner,
   TranscriptPanel,
@@ -99,6 +100,15 @@ describe('VoiceOrb', () => {
       <VoiceOrb visualPhase="idle" connected armed={false} onPressStart={() => {}} onPressEnd={() => {}} />
     );
     expect(html).not.toContain('voice-orb--armed');
+  });
+});
+
+describe('the light of ARGUS', () => {
+  it('is green only when ARGUS can be asked and the last question was answered', () => {
+    expect(voiceLight('connected', 'idle').look).toBe('on');
+    expect(voiceLight('connected', 'error').look).toBe('warn');
+    for (const s of ['idle', 'connecting', 'waiting', 'silent', 'replaced', 'error', undefined]) expect(voiceLight(s, 'idle').look).not.toBe('on');
+    expect(voiceLight('error', 'error', 'Accedi per usare ARGUS').text).toBe('Accedi per usare ARGUS');
   });
 });
 

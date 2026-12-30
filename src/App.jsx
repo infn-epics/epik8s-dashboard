@@ -17,6 +17,7 @@ const InstrumentationView = lazy(() => import('./components/views/Instrumentatio
 const BeamlineView = lazy(() => import('./components/views/BeamlineView.jsx'));
 const BeamlineLayoutView = lazy(() => import('./components/views/BeamlineLayout.jsx'));
 const OpiView = lazy(() => import('./components/views/OpiView.jsx'));
+const DashboardBuilderView = lazy(() => import('./components/views/DashboardBuilderView.jsx'));
 const OpiBuilderView = lazy(() => import('./components/views/OpiBuilderView.jsx'));
 const SettingsView = lazy(() => import('./components/views/SettingsView.jsx'));
 const TicketsView = lazy(() => import('./components/views/TicketsView.jsx'));
@@ -124,6 +125,7 @@ function AppRoutes() {
                   <Suspense fallback={<div className="app-loading"><div className="spinner" /></div>}>
                   <Routes>
                     <Route path="/dashboard" element={<DashboardView />} />
+                    <Route path="/dashboard/ai" element={<DashboardBuilderView />} />
                     <Route path="/cameras" element={<CameraView />} />
                     <Route path="/instrumentation" element={<InstrumentationView />} />
                     <Route path="/beamline" element={<BeamlineView />} />

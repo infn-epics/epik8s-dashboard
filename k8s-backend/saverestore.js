@@ -112,7 +112,7 @@ export function mountSaveRestore(app, { env, authEnabled, fetchFn, settle = [700
     return { node, at: Date.now(), rows: compareRows(items, results || []) };
   };
 
-  app.get('/api/v1/saverestore', (_req, res) => res.json({ enabled: !off, reason: off, ai: desk.status }));
+  app.get('/api/v1/saverestore', async (_req, res) => res.json({ enabled: !off, reason: off, ai: await desk.status() }));
 
   app.all('/api/v1/saverestore/service/*', handle(async (req, res, person) => {
     const path = req.path.slice('/api/v1/saverestore/service'.length);
