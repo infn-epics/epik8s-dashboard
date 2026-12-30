@@ -505,6 +505,16 @@ body,
   background: var(--green);
 }
 
+.console-conn.warn {
+  background: var(--alarm-minor);
+}
+
+.voice-light-text {
+  font-size: var(--font-sm);
+  font-weight: 400;
+  color: var(--text-dim);
+}
+
 .console-actions {
   display: flex;
   align-items: center;

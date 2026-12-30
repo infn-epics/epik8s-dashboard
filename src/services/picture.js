@@ -56,6 +56,27 @@ function withoutOpacity(copy) {
   }
 }
 
+const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+const LIMIT = 15000;
+const inTime = (work) => { let timer; return Promise.race([work, new Promise((_, no) => { timer = setTimeout(() => no(new Error('it took too long')), LIMIT); })]).finally(() => clearTimeout(timer)); };
+
+/**
+ * The library waits without limit until each image of its copy has loaded. A camera stream without a new frame never
+ * does, so the copy gets an empty image in place of anything from another server or not loaded yet; it is filled below.
+ */
+function copiedEmpty(img, view) {
+  const src = img.currentSrc || img.src;
+  if (!src || /^(data|blob):/.test(src) || (img.complete && new URL(src, view.location.href).origin === view.location.origin)) return false;
+  img.cloneNode = () => {
+    const twin = img.ownerDocument.createElement('img');
+    for (const { name, value } of img.attributes) if (!/^(src|srcset|sizes|loading|crossorigin)$/i.test(name)) twin.setAttribute(name, value);
+    // The library puts back the address when it differs from the original's; these two do not.
+    twin.src = EMPTY;
+    return twin;
+  };
+  return true;
+}
+
 const toBlob = (canvas, type, quality) => new Promise((resolve) => { canvas.toBlob(resolve, type, quality); });
 
 /** → { file, left }. `of`: an element; without it the whole window that `doc` is in. */
@@ -69,9 +90,10 @@ export async function takePicture({ doc = document, of = null, name = 'window', 
   sliders.forEach((slider, i) => { slider.dataset.pictureSlider = i; });
   // In the copy an open dialog is no longer above the page, nor in the middle.
   const dialogs = [...root.querySelectorAll('dialog[open]')].map((dialog, i) => { dialog.dataset.pictureDialog = i; return dialog; });
+  const emptied = images.filter((img) => copiedEmpty(img, view));
   let left = 0;
   try {
-    const canvas = await html2canvas(root, {
+    const canvas = await inTime(html2canvas(root, {
       useCORS: true, logging: false, scale, imageTimeout: 4000,
       backgroundColor: view.getComputedStyle(doc.body).backgroundColor,
       ...(of ? {} : { x: view.scrollX, y: view.scrollY, width: view.innerWidth, height: view.innerHeight, windowWidth: view.innerWidth, windowHeight: view.innerHeight }),
@@ -91,24 +113,25 @@ export async function takePicture({ doc = document, of = null, name = 'window', 
         sliders.forEach((slider, i) => copy.querySelector(`input[data-picture-slider="${i}"]`)?.replaceWith(drawnSlider(copy, slider)));
         await Promise.all(images.map(async (img, i) => {
           const twin = copy.querySelector(`img[data-picture-no="${i}"]`);
-          if (!twin || !img.naturalWidth || !visible(img, view)) return;
+          if (!twin) return;
+          const size = `width:${img.offsetWidth}px;height:${img.offsetHeight}px`; // before any scaling of the page
+          if (!img.naturalWidth || !visible(img, view)) { if (emptied.includes(img)) twin.style.cssText += `;${size}`; return; }
           const now = frameOf(img) || await askAgain(img, view);
           if (now) { twin.src = now; await twin.decode?.().catch(() => {}); return; }
           left += 1;
           const box = copy.createElement('div');
-          const { width, height } = img.getBoundingClientRect();
           box.className = twin.className;
-          box.style.cssText = `${twin.style.cssText};width:${width}px;height:${height}px;display:flex;align-items:center;justify-content:center;background:#333;color:#ddd;font:13px sans-serif;text-align:center`;
+          box.style.cssText = `${twin.style.cssText};${size};display:flex;align-items:center;justify-content:center;background:#333;color:#ddd;font:13px sans-serif;text-align:center`;
           box.textContent = 'This image cannot be copied into a picture';
           twin.replaceWith(box);
         }));
       },
-    });
+    }));
     let [blob, type] = [await toBlob(canvas, 'image/png'), 'png'];
     if (blob?.size > MAX_PNG) [blob, type] = [await toBlob(canvas, 'image/jpeg', 0.88), 'jpg'];
     if (!blob) throw new Error('the browser gave no image');
     return { file: new File([blob], `${name}.${type}`, { type: blob.type }), left };
-  } finally { images.forEach((img) => { delete img.dataset.pictureNo; }); sliders.forEach((slider) => { delete slider.dataset.pictureSlider; }); dialogs.forEach((dialog) => { delete dialog.dataset.pictureDialog; }); }
+  } finally { images.forEach((img) => { delete img.dataset.pictureNo; }); emptied.forEach((img) => { delete img.cloneNode; }); sliders.forEach((slider) => { delete slider.dataset.pictureSlider; }); dialogs.forEach((dialog) => { delete dialog.dataset.pictureDialog; }); }
 }
 
 /** "2026-12-30-1012", for the name of a picture. */

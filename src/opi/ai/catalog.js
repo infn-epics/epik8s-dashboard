@@ -79,8 +79,9 @@ export function closest(name, names, n = 3) {
  * @param files    display files (../files.js)
  * @param config   beamline configuration, as loadConfiguration() gives it
  * @param cameras  [{ name, pvPrefix }] of the dashboard
+ * @param extra    [{ name, pvPrefix, group, type, zones }] devices to know besides, without panel or display
  */
-export async function createCatalog({ files, config, cameras = [] }) {
+export async function createCatalog({ files, config, cameras = [], extra = [] }) {
   const tree = await files.tree();
   const bobs = tree.files.filter((f) => f.endsWith('.bob'));
   const shortest = (list) => [...list].sort((a, b) => a.length - b.length || a.localeCompare(b))[0] || null;
@@ -103,6 +104,8 @@ export async function createCatalog({ files, config, cameras = [] }) {
     const [P, R] = [c.pvPrefix.slice(0, cut), c.pvPrefix.slice(cut + 1)];
     devices.push({ id: c.pvPrefix, name: c.name || R, group: 'cam', type: c.type || 'camera', func: 'CAM', zones: [].concat(c.zones || c.zone || 'ALL').map(String), panel: null, detail: camera, macros: { P, R, DEVICE: P, CAM: R, NAME: c.name || R }, image: `pva://${c.pvPrefix}:PVA:OUTPUT` });
   }
+
+  for (const x of extra) devices.push({ id: x.pvPrefix, name: x.name, group: x.group, type: x.type || '', func: '', zones: x.zones || [], panel: null, detail: null, macros: { R: x.name } });
 
   // Two IOCs may list the same device.
   const byId = new Map();
@@ -144,8 +147,9 @@ const MAX_SIGNALS = 45;
  * The part of the catalogue a request needs, as text for the model, and the PVs it may use.
  * @param picked  ids chosen by the user; when empty the request's own words choose
  * @param keep    ids already on the display being changed
+ * @param panels  whether to name ready-made panels and display files
  */
-export async function describe(catalog, { beamline = '', request = '', picked = [], keep = [] }) {
+export async function describe(catalog, { beamline = '', request = '', picked = [], keep = [], panels = true }) {
   const chosen = picked.length ? picked.map((id) => catalog.find(id)).filter(Boolean) : matchDevices(catalog.devices, request);
   const all = [...new Set([...keep.map((id) => catalog.find(id)).filter(Boolean), ...chosen])];
   const devices = all.slice(0, MAX_DEVICES);
@@ -157,7 +161,7 @@ export async function describe(catalog, { beamline = '', request = '', picked = 
     for (const [pv, write] of signals) known.set(pv, known.get(pv) || write);
     const text = [...signals].slice(0, MAX_SIGNALS).map(([pv, write]) => `${pv.slice(d.id.length + 1)}${write ? ' (write)' : ''}`).join(', ') || 'none known';
     if (!kinds.has(text)) kinds.set(text, `S${kinds.size + 1}`);
-    lines.push([d.name, d.id, `${d.group} ${d.type}${d.func && d.func !== d.type && !/^\d$/.test(d.func) ? ` ${d.func}` : ''}`, d.zones.join(','), d.panel ? 'yes' : 'no', d.detail ? 'yes' : 'no', kinds.get(text)].join(' | '));
+    lines.push([d.name, d.id, `${d.group} ${d.type}${d.func && d.func !== d.type && !/^\d$/.test(d.func) ? ` ${d.func}` : ''}`, d.zones.join(','), ...(panels ? [d.panel ? 'yes' : 'no', d.detail ? 'yes' : 'no'] : []), kinds.get(text)].join(' | '));
   }
   const tally = catalog.groups.map((g) => { const l = catalog.devices.filter((d) => d.group === g); const z = [...new Set(l.flatMap((d) => d.zones))].filter((x) => x !== 'ALL'); return l.length ? `${g} ${l.length}${z.length ? ` (zones ${z.slice(0, 20).join(', ')})` : ''}` : null; }).filter(Boolean);
   const words = request.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 3 && !STOP.has(w));
@@ -166,13 +170,13 @@ export async function describe(catalog, { beamline = '', request = '', picked = 
     `Beamline: ${beamline}`,
     `Device groups on it: ${tally.join('; ') || 'none'}${catalog.devices.some((d) => d.group === 'cam') ? `; cam ${catalog.devices.filter((d) => d.group === 'cam').length}` : ''}`,
     '',
-    devices.length ? 'Devices for this display, one per line: name | PV prefix | group, type, function | zones | has panel | has detailed display | signal set' : 'No device matches the request. Say so in "reply" and ask which devices are meant.',
+    devices.length ? `Devices for this ${panels ? 'display' : 'dashboard'}, one per line: name | PV prefix | group, type, function | zones | ${panels ? 'has panel | has detailed display | ' : ''}signal set` : 'No device matches the request. Say so in "reply" and ask which devices are meant.',
     ...lines,
     ...(all.length > devices.length ? [`(${all.length - devices.length} more devices match and are not listed. Say in "reply" that the request should be narrower.)`] : []),
     '',
     'Signal sets. A PV is the PV prefix, a colon, and the signal:',
     ...[...kinds].map(([k, v]) => `${v}: ${k}`),
-    ...(links.length ? ['', 'Displays that "open" may link to with "file":', ...links] : []),
+    ...(panels && links.length ? ['', 'Displays that "open" may link to with "file":', ...links] : []),
   ].join('\n');
   return { text, devices, known, omitted: all.length - devices.length };
 }

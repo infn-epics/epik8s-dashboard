@@ -30,6 +30,7 @@ import { parseGitRepo, allowedPrefixes, isAllowedGitUrl, gitAuthHeaders, gitHost
 import { opiStoreFromEnv, mountOpiRoutes } from './opi-files.js';
 import { mountPvWrite } from './pv-write.js';
 import { mountOpiAi } from './opi-ai.js';
+import { mountDashboardAi } from './dashboard-ai.js';
 import { mountOpiEngine } from './opi-engine.js';
 import { createAiDesk } from './ai.js';
 import { mountSoftIoc } from './softioc.js';
@@ -367,6 +368,7 @@ mountOpiRoutes(app, opiStoreFromEnv(process.env, gitHostFetch));
 mountPvWrite(app, { env: process.env, authEnabled: !!auth });
 const aiDesk = createAiDesk({ env: process.env, authEnabled: !!auth });
 mountOpiAi(app, { desk: aiDesk });
+mountDashboardAi(app, { desk: aiDesk });
 mountSoftIoc(app, { env: process.env, authEnabled: !!auth, desk: aiDesk });
 const actions = createActionLog();
 mountSaveRestore(app, { env: process.env, authEnabled: !!auth, desk: aiDesk, actions });

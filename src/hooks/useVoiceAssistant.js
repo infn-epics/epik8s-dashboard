@@ -210,7 +210,7 @@ export function useVoiceAssistant() {
     // One active turn at a time avoids interleaving a typed request with a
     // pressed microphone turn or a response already being spoken.
     if (!text || text.length > 4000 || connectionStatus !== 'connected'
-      || talkActiveRef.current || state !== 'idle') return false;
+      || talkActiveRef.current || !['idle', 'error'].includes(state)) return false; // a failed turn is over: ask again
 
     clearCompletionTimer();
     client.sendData({ type: EVENT_TYPES.TEXT_INPUT, text, ts: Date.now() });

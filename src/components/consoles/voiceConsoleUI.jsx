@@ -33,6 +33,38 @@ export function voiceStateToLabel(state) {
   return STATE_LABEL[state] || STATE_LABEL.idle;
 }
 
+const CONNECTION_TEXT = {
+  idle: 'Non connesso',
+  connecting: 'Connessione…',
+  waiting: 'In attesa di ARGUS…',
+  connected: 'Pronto a rispondere',
+  silent: 'ARGUS non è disponibile: il servizio vocale non risponde',
+  replaced: 'ARGUS è in uso in un’altra finestra con il tuo account',
+};
+const RETRY = { error: 'Riconnetti', silent: 'Riprova', replaced: 'Usa ARGUS qui' };
+
+/** What the light says: green only when ARGUS can be asked and the last question did not fail. */
+export function voiceLight(status, state, problem) {
+  if (status === 'connected') return state === 'error' ? { look: 'warn', text: 'L’ultima domanda è rimasta senza risposta' } : { look: 'on', text: CONNECTION_TEXT.connected };
+  if (status === 'error') return { look: 'off', text: problem || 'Connessione non riuscita' };
+  return { look: status === 'connecting' || status === 'waiting' ? 'warn' : 'off', text: CONNECTION_TEXT[status] || CONNECTION_TEXT.idle };
+}
+
+export function VoiceLight({ status, state, problem, withText = false }) {
+  const { look, text } = voiceLight(status, state, problem);
+  return (
+    <>
+      <span className={`console-conn ${look}`} title={text} role="img" aria-label={text} />
+      {(withText || look !== 'on') && <span className="voice-light-text" role="status">{text}</span>}
+    </>
+  );
+}
+
+/** The way back when ARGUS cannot be asked from here. */
+export function VoiceRetry({ status, onRetry, className }) {
+  return RETRY[status] ? <button type="button" className={className} onClick={onRetry}>↻ {RETRY[status]}</button> : null;
+}
+
 /** Press-and-hold mic control. */
 export function VoiceFabButton({ state, connected, disabled, onPressStart, onPressEnd }) {
   return (
@@ -143,12 +175,12 @@ export function TextPrompt({ connected, busy, onSubmit }) {
 }
 
 /** Selects from the server-approved LLM models for the next voice session. */
-export function VoiceModelSelect({ models, value, disabled, onChange }) {
+export function VoiceModelSelect({ models, value, disabled, onChange, onOpen }) {
   if (!models?.length) return null;
   return (
     <label className="voice-model-select">
       <span>Modello</span>
-      <select value={value || models[0]?.id} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
+      <select value={value || models[0]?.id} disabled={disabled} onFocus={onOpen} onChange={(event) => onChange(event.target.value)}>
         {models.map((model) => <option key={model.id} value={model.id}>{model.label || model.id}</option>)}
       </select>
     </label>

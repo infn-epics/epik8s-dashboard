@@ -77,7 +77,7 @@ export function mountLogbook(app, { env, authEnabled, fetchFn, actions = createA
   };
   const names = async (what) => ((await client.json(`/${what}`)) || []).filter((x) => x.state !== 'Inactive');
 
-  app.get('/api/v1/logbook', (_req, res) => res.json({ enabled: !off, reason: off, ai: desk.status }));
+  app.get('/api/v1/logbook', async (_req, res) => res.json({ enabled: !off, reason: off, ai: await desk.status() }));
 
   app.get('/api/v1/logbook/choices', handle(async (_req, res) => {
     const [logbooks, tags, levels] = await Promise.all(['logbooks', 'tags', 'levels'].map(names));

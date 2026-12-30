@@ -19,6 +19,7 @@ import { parseGitUrl, proposeFile } from '../../services/gitApi.js';
 import { createOpiFiles } from '../../opi/files.js';
 import PvHub from '../../opi/pvs.js';
 import DevicePicker from '../common/DevicePicker.jsx';
+import AiModelSelect from '../common/AiModelSelect.jsx';
 import { createLookup } from '../../opi/ai/lookup.js';
 import { createCatalog, describe } from '../../opi/ai/catalog.js';
 import { assemble, devicesIn, draftDisplay } from '../../opi/ai/draft.js';
@@ -146,7 +147,6 @@ export default function OpiBuilderView() {
   const [problem, setProblem] = useState('');
   const [picked, setPicked] = useState([]);
   const [text, setText] = useState('');
-  const [model, setModel] = useState('');
   const [talk, setTalk] = useState([]);
   const [versions, setVersions] = useState([]);
   const [at, setAt] = useState(-1);
@@ -170,7 +170,7 @@ export default function OpiBuilderView() {
       try {
         const s = await aiStatus();
         if (!on) return;
-        setStatus(s); setModel((m) => m || s.models?.[0] || '');
+        setStatus(s);
         const tree = await files.tree();
         const full = await files.config('/deploy/values.yaml', '').catch(() => config);
         const cat = await createCatalog({ files, config: full, cameras });
@@ -248,7 +248,7 @@ export default function OpiBuilderView() {
     try {
       const made = await draftDisplay({
         request: ask, spec: version?.spec || null, history, picked, beamline, catalog, files, lookup, path,
-        ask: (body) => askAi({ ...body, model }, { signal: stop.signal, onProgress: (n) => setBusy(n ? `${what}… ${n.toLocaleString()} characters` : `${what}…`) }),
+        ask: (body) => askAi(body, { signal: stop.signal, onProgress: (n) => setBusy(n ? `${what}… ${n.toLocaleString()} characters` : `${what}…`) }),
         onStep: ({ step, problems }) => { what = step === 'repair' ? `Correcting ${problems.length} problem${problems.length > 1 ? 's' : ''}` : 'Writing the display'; setBusy(step === 'check' ? 'Checking PVs, files and layout…' : `${what}…`); },
       });
       if (stop.signal.aborted) return;
@@ -354,7 +354,7 @@ export default function OpiBuilderView() {
                 <textarea className="search-input" rows={3} aria-label="Request" placeholder={version ? 'What should change?' : 'What should the display show?'} value={text} maxLength={4000}
                   onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />
                 <div className="opib-filters">
-                  {status?.models?.length > 1 && <select className="search-input" aria-label="AI model" value={model} onChange={(e) => setModel(e.target.value)}>{status.models.map((m) => <option key={m}>{m}</option>)}</select>}
+                  <AiModelSelect models={status?.models} />
                   {busy ? <button type="button" className="bl-btn" onClick={() => run.current?.abort()}><Square size={14} aria-hidden="true" /> Stop</button>
                     : <button type="submit" className="bl-btn bl-btn--primary" disabled={!text.trim() || !catalog}><Send size={14} aria-hidden="true" /> {version ? 'Change it' : 'Make display'}</button>}
                 </div>

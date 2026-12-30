@@ -6,7 +6,7 @@ import { useVoicePhase } from '../../hooks/useVoicePhase.js';
 import { useVoiceContent } from '../../hooks/useVoiceContent.js';
 import { useWakeWord } from '../../hooks/useWakeWord.js';
 import { buildChatFeed } from '../../voice/events.js';
-import { VoiceOrb, TextPrompt, VoiceModelSelect, ConfirmationBanner, DebugPhasePanel, visualPhaseToLabel } from '../consoles/voiceConsoleUI.jsx';
+import { VoiceOrb, TextPrompt, VoiceLight, VoiceModelSelect, VoiceRetry, ConfirmationBanner, DebugPhasePanel, visualPhaseToLabel } from '../consoles/voiceConsoleUI.jsx';
 import { ChatFeed } from '../consoles/voiceContentUI.jsx';
 import Icon from '../common/Icon.jsx';
 
@@ -23,7 +23,7 @@ const HANDS_FREE_LS_KEY = 'epik8s-voice-handsfree';
  */
 export default function ArgusView() {
   const { voiceConfig, pvwsClient } = useApp();
-  const { connectionStatus, connect, selectedModel, setModel } = useVoice();
+  const { connectionStatus, problem, connect, models, refreshModels, selectedModel, setModel } = useVoice();
   const {
     state,
     partialTranscript,
@@ -80,11 +80,9 @@ export default function ArgusView() {
         <div className="argus-title">
           <span className="argus-title-icon"><Icon name="mic" /></span>
           <h1>Argus</h1>
-          <span className={`console-conn ${connected ? 'on' : 'off'}`} title={connectionStatus} />
+          <VoiceLight status={connectionStatus} state={state} problem={problem} withText />
         </div>
-        {connectionStatus === 'error' && (
-          <button className="argus-reconnect-btn" onClick={connect}>↻ Riconnetti</button>
-        )}
+        <VoiceRetry status={connectionStatus} onRetry={connect} className="argus-reconnect-btn" />
         {voiceConfig?.wakeWord?.accessKey && (
           <button
             className={`console-btn ${handsFreeOn ? 'console-btn--on' : ''}`}
@@ -124,7 +122,7 @@ export default function ArgusView() {
             onPressEnd={stopTalk}
           />
           <span className="argus-state-label">{visualPhaseToLabel(visualPhase)}</span>
-          <VoiceModelSelect models={voiceConfig?.models} value={selectedModel} disabled={state !== 'idle'} onChange={setModel} />
+          <VoiceModelSelect models={models} value={selectedModel} disabled={!['idle', 'error'].includes(state)} onChange={setModel} onOpen={refreshModels} />
           <TextPrompt connected={connected} busy={['listening', 'thinking', 'speaking'].includes(state)} onSubmit={sendText} />
           <span className="argus-mic-hint">
             {armed ? 'Di’ "Argus" per parlare' : 'Tieni premuto per parlare'}

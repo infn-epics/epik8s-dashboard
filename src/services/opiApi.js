@@ -2,6 +2,7 @@
 import { getBackendUrl } from './k8sApi.js';
 import { deriveBackendUrl } from './devProxy.js';
 import { getAccessToken } from './oidc.js';
+import { chosenModel } from './aiModel.js';
 
 export const opiBackend = () => getBackendUrl() || deriveBackendUrl();
 
@@ -48,11 +49,12 @@ export async function openStream(path, body, onMessage, signal) {
   }
 }
 
-/** One question to the model behind `path`. Resolves with its result; `onProgress(chars)` while it writes. */
+/** One question to the assistant behind `path`, for the model the person chose. Resolves with its result; `onProgress(chars)` while it writes. */
 export async function askModel(path, body, { signal, onProgress = () => {} } = {}) {
   const token = getAccessToken();
+  const model = body.model || chosenModel();
   const res = await fetch(`${opiBackend()}${path}`, {
-    method: 'POST', signal, body: JSON.stringify(body),
+    method: 'POST', signal, body: JSON.stringify(model ? { ...body, model } : body),
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
   });
   if (!res.ok) throw Object.assign(new Error((await res.json().catch(() => null))?.error || `The backend answered ${res.status}`), { status: res.status });
@@ -76,6 +78,10 @@ export async function askModel(path, body, { signal, onProgress = () => {} } = {
 
 /** The same for a display: { spec, reply, model }. */
 export const askAi = (body, options) => askModel('/api/v1/opi/ai', body, options);
+
+/** The same for a dashboard of widgets, and whether this backend can. */
+export const dashboardAiStatus = () => call('/api/v1/dashboards/ai');
+export const askDashboard = (body, options) => askModel('/api/v1/dashboards/ai', body, options);
 
 /** Address of the beamline's DBWR (Display Builder Web Runtime), if it runs one. */
 export function dbwrUrl(config) {

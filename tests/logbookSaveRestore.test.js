@@ -162,7 +162,7 @@ describe('logbook', () => {
   });
   it('the assistant sees only what it needs, and invented entries are dropped', async () => {
     const asked = [];
-    const desk = { off: null, status: {}, answer: vi.fn(async (_req, res, { messages, read }) => { asked.push(messages[1].content); res.json(read({ reply: 'r', entries: [{ id: 5, why: 'same' }, { id: 99, why: 'made up' }], ticket: null })); }) };
+    const desk = { off: null, status: async () => ({}), answer: vi.fn(async (_req, res, { messages, read }) => { asked.push(messages[1].content); res.json(read({ reply: 'r', entries: [{ id: 5, why: 'same' }, { id: 99, why: 'made up' }], ticket: null })); }) };
     const b = await backend((app, o) => mountLogbook(app, { ...o, desk }), OLOG, () => [200, { hitCount: 1, logs: [{ id: 5, owner: 'x', title: 'QUA01 trip', source: 'reset', createdDate: 1 }] }]);
     const res = await b.ask('POST', '/logbook/ai', { task: 'similar', request: 'QUA01 tripped again' });
     expect(res.body.entries.map((e) => e.entry.id)).toEqual([5]);

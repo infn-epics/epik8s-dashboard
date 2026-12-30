@@ -98,17 +98,18 @@ name this backend sends, so it must not be reachable from anywhere else.
 | `OPI_ENGINE_KEY` | — | Secret shared with the engine, its `ENGINE_KEY` |
 | `OPI_ENGINE_WITHOUT_LOGIN` | `false` | `true` allows it while login is off; everybody is then one user |
 
-### AI display builder
+### AI assistants (displays, dashboards, soft IOCs, logbook, Save & Restore)
 
-Off until `AI_BASE_URL` and `AI_MODEL` are set. The key stays in this service. Names of devices and PVs, and the user's
+Off until `AI_BASE_URL` is set. The models on offer are the chat models the gateway serves at that moment (its `/models`
+list, read at most once a minute); each person's choice is remembered by the dashboard and the default answers when it is gone. The key stays in this service. Names of devices and PVs, and the user's
 request, are sent to the gateway; PV values are not.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `AI_BASE_URL` | — | OpenAI-compatible endpoint, e.g. `https://gateway.example/v1` |
 | `AI_API_KEY` | — | Its key, from a Kubernetes secret |
-| `AI_MODEL` | — | Model to use |
-| `AI_MODELS` | `AI_MODEL` | Comma-separated models the user may choose from |
+| `AI_MODEL` | first of the list | Model for whoever has not chosen one |
+| `AI_MODELS` | all chat models | Comma-separated models to offer, among those served |
 | `AI_TIMEOUT_S` | `240` | Longest wait for one answer |
 | `AI_WITHOUT_LOGIN` | `false` | `true` accepts requests while `OIDC_ISSUER` is unset |
 
@@ -233,7 +234,7 @@ A restore names PVs, never values: those come from the stored snapshot. The Save
 for a PV to take its value and can report success for a write that got lost, so the backend reads all values back
 and says which ones the machine did not take. It does not repeat them by itself, as a PV may be a command.
 
-The assistants need `AI_BASE_URL` and `AI_MODEL`; everything else works without them. They only suggest.
+The assistants need `AI_BASE_URL`; everything else works without them. They only suggest.
 
 ## Tickets in the knowledge hub
 
