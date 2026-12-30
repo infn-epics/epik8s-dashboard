@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import html2canvas from 'html2canvas';
+import html2canvas from 'html2canvas-pro';
 import { chatFile } from '../../services/accountApi.js';
 import { createBackendWs } from '../../services/backendWs.js';
 import { useAuth } from '../../context/AuthContext.jsx';

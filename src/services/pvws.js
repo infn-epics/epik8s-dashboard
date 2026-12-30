@@ -21,6 +21,7 @@ export default class PvwsClient {
     this._pendingSubscriptions = new Set();
     this._writeOnlyPvs = new Set();   // pvs auto-subscribed by put() (no callbacks)
     this._knownPvs = new Set();       // pvs PVWS has acknowledged (received >=1 update)
+    this._latest = new Map();         // the whole last state of each monitored pv, for who subscribes later
     this._reconnectTimer = null;
   }
 
@@ -88,6 +89,7 @@ export default class PvwsClient {
       this._connected = false;
       this._ws = null;
       this._knownPvs.clear();
+      this._latest.clear();
       this._emitStatus();
       this._scheduleReconnect();
     };
@@ -111,6 +113,7 @@ export default class PvwsClient {
         this._knownPvs.add(msg.pv);
         const cbs = this._listeners.get(msg.pv);
         if (cbs) {
+          this._latest.set(msg.pv, { ...this._latest.get(msg.pv), ...msg });
           for (const cb of cbs) cb(msg);
         }
       }
@@ -129,6 +132,10 @@ export default class PvwsClient {
       this._listeners.set(pv, new Set());
     }
     this._listeners.get(pv).add(callback);
+    // PVWS answers the first subscription only: a second view of a steady value would stay empty.
+    if (this._latest.has(pv)) {
+      queueMicrotask(() => { if (this._latest.has(pv) && this._listeners.get(pv)?.has(callback)) callback(this._latest.get(pv)); });
+    }
 
     if (this._connected) {
       this._sendSubscribe(pv);
@@ -143,6 +150,7 @@ export default class PvwsClient {
         cbs.delete(callback);
         if (cbs.size === 0) {
           this._listeners.delete(pv);
+          this._latest.delete(pv);
           this._sendClear(pv);
         }
       }

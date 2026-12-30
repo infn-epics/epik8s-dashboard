@@ -6,6 +6,7 @@ import { onValueScript, scriptName, buttonScript } from '../scripts.js';
 import { Instance, runAction, textCss, bg, useRules, usePv, useRuntime } from './runtime.jsx';
 import { VIEWS } from './widgets.jsx';
 import { DataBrowser, ImageView, StripChart, XYPlot } from './plots.jsx';
+import { offered, offerMenu, pvMenuItems } from '../../services/pageMenu.js';
 
 const MAX_DEPTH = 12;
 
@@ -82,8 +83,9 @@ function Frame({ p, children, scope, className = '' }) {
       className={`opi-w ${className}${alarm ? ` opi-alarm-${alarm}` : ''}`} data-name={p.name}
       style={{ left: p.x, top: p.y, width: p.width, height: p.height }} title={title}
       onContextMenu={p.pv_name || actions.length ? (e) => {
-        e.preventDefault(); e.stopPropagation();
-        rt.menu({ x: e.clientX, y: e.clientY, pv: p.pv_name, actions: actions.map((a) => ({ label: actionLabel(a), run: () => runAction(a, { rt, inst, scope, props: p, index: rt.live && actions.indexOf(a) }) })) });
+        if (offered(e)) return; // the widget inside this one was meant
+        const own = pvMenuItems(p.pv_name);
+        offerMenu(e, { about: p.pv_name && !/^(loc|sim|eq):|^=/.test(p.pv_name) ? { pv: p.pv_name } : null, items: [...actions.map((a) => ({ label: actionLabel(a), run: () => runAction(a, { rt, inst, scope, props: p, index: rt.live && actions.indexOf(a) }) })), ...own] });
       } : undefined}
     >
       {children}

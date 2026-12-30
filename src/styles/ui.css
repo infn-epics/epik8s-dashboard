@@ -267,3 +267,24 @@ button.bll-palette-title { width: 100%; border: 0; background: none; text-align:
 .account-delete { margin-left: auto; color: var(--alarm-major); }
 .chat-note { padding: 0 0 var(--space-2); color: var(--text-dim); font-size: 11px; text-align: center; }
 button.chat-attach-file { cursor: pointer; font-family: inherit; }
+
+/* ── The right-click menu of every page ── */
+.ui-menu { position: fixed; z-index: 3000; min-width: 230px; max-width: min(400px, 92vw); max-height: calc(100vh - 8px); overflow: auto; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); color: var(--text); font-size: var(--font-md); font-weight: 400; text-align: left; }
+.ui-menu > div + div { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border); }
+.ui-menu button { display: flex; align-items: flex-start; gap: var(--space-2); width: 100%; padding: 6px 10px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ui-menu button > span { flex: 1; min-width: 0; }
+.ui-menu button > svg { flex-shrink: 0; margin-top: 2px; color: var(--text-dim); }
+.ui-menu small { display: block; color: var(--text-dim); font-size: var(--font-sm); overflow-wrap: anywhere; }
+.ui-menu kbd { color: var(--text-dim); font: inherit; font-size: var(--font-sm); }
+.ui-menu button:hover, .ui-menu button:focus-visible, .ui-menu button:focus { background: var(--surface-hover); outline: none; }
+.ui-menu button:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.ui-menu button[aria-disabled='true'] { cursor: default; color: var(--text-dim); }
+.ui-menu .ui-menu-danger { color: var(--alarm-major-text); }
+.ui-busy { position: fixed; z-index: 3000; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 10px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); font-size: var(--font-md); }
+
+/* Files that go with an entry or a ticket. */
+.ui-files { display: flex; flex-wrap: wrap; gap: var(--space-3); list-style: none; font-size: var(--font-sm); }
+.ui-files li { max-width: 100%; }
+.ui-files li > span { display: flex; align-items: center; gap: 6px; }
+.ui-files img { display: block; max-width: min(360px, 100%); max-height: 210px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.ui-files small { color: var(--text-dim); }

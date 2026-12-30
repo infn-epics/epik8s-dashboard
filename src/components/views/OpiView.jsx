@@ -18,6 +18,8 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { getAccessToken } from '../../services/oidc.js';
 import { buildBackendUrl, getBackendUrl, setBackendUrl } from '../../services/k8sApi.js';
+import { offerMenu } from '../../services/pageMenu.js';
+import { takePicture } from '../../services/picture.js';
 import { startEntry } from '../../services/logbookApi.js';
 import { SETTINGS_EVENT } from '../../services/accountSync.js';
 import { aiStatus, dbwrUrl, engineStatus, opiBackend, pvWriteStatus, writePv } from '../../services/opiApi.js';
@@ -113,7 +115,8 @@ function Tree({ tree, active, onOpen }) {
   );
 }
 
-function Menu({ at, onClose, onCopy }) {
+/** The actions of a button that has more than one. */
+function Menu({ at, onClose }) {
   const ref = useRef(null);
   useEffect(() => {
     ref.current?.querySelector('button')?.focus();
@@ -132,7 +135,6 @@ function Menu({ at, onClose, onCopy }) {
   return (
     <div ref={ref} className="opi-menu" role="menu" style={{ left: Math.min(at.x, window.innerWidth - 260), top: Math.min(at.y, window.innerHeight - 40 * (at.actions.length + 2)) }}>
       {at.actions.map((a, i) => <button key={i} type="button" role="menuitem" onClick={pick(a.run)}>{a.label}</button>)}
-      {at.pv && <button type="button" role="menuitem" onClick={pick(() => onCopy(at.pv))}>Copy PV name <small>{at.pv}</small></button>}
     </div>
   );
 }
@@ -378,10 +380,7 @@ export default function OpiView() {
   const note = async () => {
     const files = [];
     try {
-      const { default: html2canvas } = await import('html2canvas');
-      const picture = await html2canvas(stage.current, { useCORS: true, scale: 1, logging: false });
-      const blob = await new Promise((r) => { picture.toBlob(r, 'image/png'); });
-      if (blob) files.push(new File([blob], `${tab.file.split('/').pop().replace(/\.[^.]*$/, '')}.png`, { type: 'image/png' }));
+      files.push((await takePicture({ of: stage.current, name: tab.file.split('/').pop().replace(/\.[^.]*$/, '') })).file);
     } catch { dialogs.toast('The picture of the display could not be taken', 'warning'); }
     navigate(startEntry({ title: '', text: `Display [${tab.file}](${window.location.href}), ${new Date().toLocaleString()}.\n\n`, facts: `Display open: ${tab.file}`, files }));
   };
@@ -460,7 +459,7 @@ export default function OpiView() {
                 ))}
               </div>
             )}
-            <div className="opi-stage" ref={stage}>
+            <div className="opi-stage" ref={stage} onContextMenu={(e) => { if (tab) offerMenu(e, { about: { display: tab.file } }); }}>
               {error && <div className="opi-blank"><h2>Cannot list the displays</h2><p>{error}</p><button type="button" className="bl-btn bl-btn--primary" onClick={reload}>Try again</button></div>}
               {!error && !tree && <div className="opi-blank" aria-busy="true"><div className="spinner" /><p>Reading the display list…</p></div>}
               {!error && tree && !tab && <div className="opi-blank"><h2>No display open</h2><p>Pick one from the list{home ? ', or start from the launcher' : ''}.</p>{home && <button type="button" className="bl-btn bl-btn--primary" onClick={goHome}>Open launcher</button>}</div>}
@@ -476,7 +475,7 @@ export default function OpiView() {
             </div>
           </div>
         </div>
-        {menu && <Menu at={menu} onClose={() => setMenu(null)} onCopy={(pv) => copy(pv, 'PV name')} />}
+        {menu && <Menu at={menu} onClose={() => setMenu(null)} />}
       </div>
     </Runtime.Provider>
   );

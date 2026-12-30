@@ -9,6 +9,7 @@ import { usePvwsStatus } from '../../hooks/usePv.js';
 import { useApp } from '../../context/AppContext.jsx';
 import UserMenu from '../common/UserMenu.jsx';
 import HelpPanel from '../common/HelpPanel.jsx';
+import PageMenu from '../common/PageMenu.jsx';
 import Sidebar from './Sidebar.jsx';
 import ChatConsole from '../consoles/ChatConsole.jsx';
 import SystemConsole from '../consoles/SystemConsole.jsx';
@@ -226,6 +227,8 @@ export default function AppShell({ children, theme, onToggleTheme }) {
     },
   ];
 
+  const PAGES = [...NAV_GROUPS.flatMap((g) => g.items.flatMap((i) => i.children || [i])).filter((i) => i.to), { to: '/settings', label: 'Settings' }];
+
   return (
     <div className="app-shell">
       <a className="ui-skip" href="#content">Skip to content</a>
@@ -361,6 +364,8 @@ export default function AppShell({ children, theme, onToggleTheme }) {
 
       {/* Help panel overlay */}
       {helpOpen && <HelpPanel onClose={() => setHelpOpen(false)} />}
+
+      <PageMenu pages={PAGES} />
     </div>
   );
 }

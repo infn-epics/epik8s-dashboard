@@ -1,14 +1,6 @@
 import { useMemo } from 'react';
 import { usePv } from '../../hooks/usePv.js';
-
-async function copyPvToClipboard(pvName) {
-  if (!pvName || !navigator?.clipboard?.writeText) return;
-  try {
-    await navigator.clipboard.writeText(pvName);
-  } catch (err) {
-    // Best-effort copy only.
-  }
-}
+import { pvMenu } from '../../services/pageMenu.js';
 
 /**
  * TableWidget — multi-PV status table.
@@ -61,11 +53,7 @@ function TableRow({ pv, client, config }) {
   return (
     <tr
       className={sevClass}
-      title={`PV: ${pv} (right-click to copy)`}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        copyPvToClipboard(pv);
-      }}
+      {...pvMenu(pv)}
     >
       <td className="table-pv-name">{pv}</td>
       <td className="table-pv-value">{display}</td>

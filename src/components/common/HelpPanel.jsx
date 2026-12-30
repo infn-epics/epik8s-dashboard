@@ -76,15 +76,15 @@ const HELP = {
     sections: [
       {
         heading: 'Overview',
-        body: 'A zone-based view of the beamline. Each zone displays either a summary card with key PV values or a detailed grid of device widgets.',
+        body: 'The live state of every device, zone by zone. A device is in alarm when its main value is; it is not connected when that value does not answer. Click a device for its values and controls.',
       },
       {
         heading: 'Zones',
-        body: 'Zones are defined in the YAML configuration or auto-derived from device parameters. Select a zone from the dropdown to focus on a specific section of the beamline.',
+        body: 'Zones are defined in the YAML configuration or auto-derived from device parameters. Choose one from the list, and filter by **In alarm** or **Not connected**. The address keeps what you chose, so it can be sent to someone.',
       },
       {
         heading: 'View modes',
-        body: '• **Summary**: compact cards showing essential device info\n• **Detail**: expanded widget grid with full controls',
+        body: '• **Summary**: the state of each device\n• **Widgets**: the full controls of each device',
       },
     ],
   },
@@ -117,7 +117,7 @@ const HELP = {
       { heading: 'Overview', body: 'The Phoebus displays of this beamline, live in the browser. Pick one from the list, or start from the launcher (the house button). The star makes the open display your own launcher; click it again to go back to that of the beamline. Ctrl+click opens a display in a new tab.' },
       { heading: 'Writing', body: 'Displays open read-only. **Enable control** lets buttons and fields write, if your account has the role. Every write is logged with your name.' },
       { heading: 'Needs Phoebus', body: 'Some displays run scripts that only Phoebus can run. The warning in the toolbar lists the parts that do not work here. The rest is live.' },
-      { heading: 'PV names', body: 'Right-click a widget to copy its PV name or run one of its actions.' },
+      { heading: 'PV names', body: 'Right-click a widget to copy its PV name, or to write a logbook entry or a ticket about it.' },
     ],
   },
   '/opi/new': {
@@ -183,15 +183,15 @@ const HELP = {
     sections: [
       {
         heading: 'Overview',
-        body: 'Browse and manage issues from the connected GitHub/GitLab repository (configured via `giturl` in values.yaml).',
+        body: 'The tickets of this beamline\'s workspace in the knowledge hub. Where no knowledge hub is set up, the issues of the beamline\'s Git repository.',
       },
       {
         heading: 'Filtering',
-        body: '• Filter by state: Open, Closed, All\n• Filter by label\n• Text search across title and body\n• Results are paginated (20 per page)',
+        body: 'Filter by state (Open, Closed, All) and search by words in the title, key, person or label.',
       },
       {
         heading: 'Creating tickets',
-        body: 'Click **New Ticket** to open the creation form. Requires a valid Personal Access Token (PAT) configured in Settings.',
+        body: 'Right-click on any page and choose **Ticket**: it comes with a picture of the window and the device you clicked. **New ticket** on this page opens an empty one. Your name goes into the text. Git issues need a Personal Access Token (PAT) in Settings.',
       },
     ],
   },
@@ -276,6 +276,10 @@ const GENERAL_HELP = {
     {
       heading: 'About',
       body: 'EPIK8s is a web-based control system dashboard for EPICS-based accelerator facilities running on Kubernetes. It provides real-time monitoring, device control, beamline visualization, and operational management.',
+    },
+    {
+      heading: 'Right mouse button',
+      body: 'On every page it offers a **Logbook entry** and a **Ticket**, each with a picture of the window as it is, and the actions of what you clicked. Text fields keep the menu of the browser; Shift + right-click shows it anywhere.',
     },
     {
       heading: 'Navigation',

@@ -1,15 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import Icon from '../../components/common/Icon.jsx';
-
-async function copyPvToClipboard(pvName) {
-  if (!pvName || !navigator?.clipboard?.writeText) return;
-  try {
-    await navigator.clipboard.writeText(pvName);
-  } catch (err) {
-    // Best-effort copy only.
-  }
-}
+import { pvMenu } from '../../services/pageMenu.js';
 
 /**
  * PlotWidget — time-series plot from EPICS Archiver.
@@ -154,12 +146,7 @@ export default function PlotWidget({ config, client }) {
       <div className="plot-footer">
         <span
           className="plot-pv"
-          title={config.pvName ? `PV: ${config.pvName} (right-click to copy)` : ''}
-          onContextMenu={(e) => {
-            if (!config.pvName) return;
-            e.preventDefault();
-            copyPvToClipboard(config.pvName);
-          }}
+          {...pvMenu(config.pvName)}
         >
           {config.pvName}
         </span>

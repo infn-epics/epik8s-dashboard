@@ -22,18 +22,17 @@ import {
 
 import { useApp } from '../../context/AppContext.jsx';
 import { useGitStorage } from '../../hooks/useGitStorage.js';
-import { deviceToWidgetType, getWidgetComponent } from '../../widgets/registry.js';
-import { deviceToWidgetConfig } from '../../models/dashboard.js';
-import WidgetFrame from '../../widgets/WidgetFrame.jsx';
 import { STATUS_COLORS } from '../glyphs/DeviceGlyphs.jsx';
-import { Modal, useDialogs } from '../ui/Dialogs.jsx';
+import { useDialogs } from '../ui/Dialogs.jsx';
 import { exportBeamModel, importBeamModel } from '../../beamModel/convert.js';
 import { flowToLayout, layoutToFlow } from '../../beamModel/layoutFile.js';
 import { absolutePosition, alignSelected, distributeSelected, removeSelected } from './layout/arrange.js';
 import { CATEGORY_COLORS, getCategoryForGlyph, GLYPH_FAMILY_MAP, resolveDevices, resolveDevicesWithCatalog } from './layout/elements.js';
 import ImportPreview from './layout/ImportPreview.jsx';
 import { sortImportFiles } from './layout/importFiles.js';
-import { ContextMenu, CustomGlyphModal, DevicePickerModal, LayoutManagerModal, NodePropsModal } from './layout/modals.jsx';
+import { offerMenu } from '../../services/pageMenu.js';
+import DeviceDialog from '../common/DeviceDetail.jsx';
+import { CustomGlyphModal, DevicePickerModal, LayoutManagerModal, NodePropsModal } from './layout/modals.jsx';
 import { nodeTypes } from './layout/nodes.jsx';
 import Palette from './layout/Palette.jsx';
 import { freeLayoutName, lastLayoutName, listLayouts, loadNamedLayout, rememberLayoutName, saveNamedLayout } from './layout/storage.js';
@@ -89,7 +88,6 @@ function LayoutEditor() {
   const [clipboard, setClipboard] = useState([]);
   const [find, setFind] = useState('');
 
-  const [contextMenu, setContextMenu] = useState(null);
   const [detailDevices, setDetailDevices] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(null);
   const [propsNode, setPropsNode] = useState(null);
@@ -515,30 +513,28 @@ function LayoutEditor() {
     markDirty();
   }, [setNodes, markDirty]);
 
-  const onNodeContextMenu = useCallback((event, node) => {
-    if (!editMode) return;
-    event.preventDefault();
+  const onNodeContextMenu = (event, node) => {
+    const about = devicesOf(node);
+    const shown = about.length === 1 ? { ...about[0], family: about[0].family } : { name: node.data.label || '' };
+    if (!editMode) { offerMenu(event, { about: shown }); return; }
     const n = selected.length > 1 ? ` (${selected.length})` : '';
-    setContextMenu({ x: event.clientX, y: event.clientY, items: [
-      { label: 'Properties', action: () => setPropsNode(node) },
-      ...(node.parentId ? [{ label: 'Take out of module', action: () => leaveModule(node.id) }] : []),
-      { separator: true },
-      { label: `Copy${n}`, shortcut: '⌘C', action: handleCopy, disabled: !selected.length },
-      { label: `Cut${n}`, shortcut: '⌘X', action: handleCut, disabled: !selected.length },
-      { label: 'Paste', shortcut: '⌘V', action: handlePaste, disabled: !clipboard.length },
-      { separator: true },
-      { label: `Delete${n}`, shortcut: '⌫', action: deleteSelected, disabled: !selected.length },
+    offerMenu(event, { about: shown, items: [
+      { label: 'Properties', run: () => setPropsNode(node) },
+      ...(node.parentId ? [{ label: 'Take out of module', run: () => leaveModule(node.id) }] : []),
+      { label: `Copy${n}`, shortcut: '⌘C', run: handleCopy, disabled: !selected.length },
+      { label: `Cut${n}`, shortcut: '⌘X', run: handleCut, disabled: !selected.length },
+      { label: 'Paste', shortcut: '⌘V', run: handlePaste, disabled: !clipboard.length },
+      { label: `Delete${n}`, shortcut: '⌫', run: deleteSelected, danger: true, disabled: !selected.length },
     ] });
-  }, [editMode, selected, clipboard, leaveModule, handleCopy, handleCut, handlePaste, deleteSelected]);
+  };
 
-  const onPaneContextMenu = useCallback((event) => {
+  const onPaneContextMenu = (event) => {
     if (!editMode) return;
-    event.preventDefault();
-    setContextMenu({ x: event.clientX, y: event.clientY, items: [
-      { label: 'Paste', shortcut: '⌘V', action: handlePaste, disabled: !clipboard.length },
-      { label: 'Select all', action: () => setNodes(nds => nds.map(n => ({ ...n, selected: true }))) },
+    offerMenu(event, { items: [
+      { label: 'Paste', shortcut: '⌘V', run: handlePaste, disabled: !clipboard.length },
+      { label: 'Select all', run: () => setNodes(nds => nds.map(n => ({ ...n, selected: true }))) },
     ] });
-  }, [editMode, clipboard, handlePaste, setNodes]);
+  };
 
   // ─── Looking ─────────────────────────────────────────────────────
 
@@ -697,7 +693,7 @@ function LayoutEditor() {
             onNodesChange={onNodesChange} onEdgesChange={applyEdgeChanges}
             onConnect={editMode ? onConnect : undefined}
             onNodeDragStop={onNodeDragStop} onNodeClick={onNodeClick} onNodeDoubleClick={onNodeDoubleClick}
-            onNodeContextMenu={onNodeContextMenu} onPaneContextMenu={onPaneContextMenu} onPaneClick={() => setContextMenu(null)}
+            onNodeContextMenu={onNodeContextMenu} onPaneContextMenu={onPaneContextMenu}
             nodesDraggable={editMode} nodesConnectable={editMode} elementsSelectable={editMode}
             selectionOnDrag={editMode} panOnDrag={editMode ? [1, 2] : true} panOnScroll={editMode} selectionMode="partial"
             fitView minZoom={0.1} snapToGrid snapGrid={[10, 10]} deleteKeyCode={null} attributionPosition="bottom-left"
@@ -737,7 +733,6 @@ function LayoutEditor() {
         </div>
       </div>
 
-      {contextMenu && <ContextMenu {...contextMenu} onClose={() => setContextMenu(null)} />}
       {layoutManagerOpen && (
         <LayoutManagerModal beamline={beamline} currentLayout={currentLayout} onLoad={handleLoadLayout} onNew={handleNewLayout}
           onRenamed={(name) => { setCurrentLayout(name); rememberLayoutName(beamline, name); }}
@@ -756,30 +751,8 @@ function LayoutEditor() {
         <ImportPreview name={importing.doc.model.name || importing.doc.model.id} fresh={importing.fresh} merged={importing.merged}
           currentLayout={currentLayout} onNew={importAsNew} onMerge={importIntoCurrent} onCancel={() => setImporting(null)} />
       )}
-      {detailDevices && (
-        <Modal wide title={detailDevices.length === 1 ? detailDevices[0].name : `${detailDevices.length} devices`} onClose={() => setDetailDevices(null)}>
-          <div className="bll-detail-devices">
-            {detailDevices.map(dev => (
-              <section key={dev.id} className="bll-detail-device-section">
-                {detailDevices.length > 1 && <h3 className="bll-detail-device-title">{dev.name}</h3>}
-                <DeviceDetail device={dev} client={pvwsClient} />
-              </section>
-            ))}
-          </div>
-        </Modal>
-      )}
+      {detailDevices && <DeviceDialog devices={detailDevices} client={pvwsClient} onClose={() => setDetailDevices(null)} />}
     </div>
-  );
-}
-
-function DeviceDetail({ device, client }) {
-  const type = deviceToWidgetType(device);
-  const Component = getWidgetComponent(type, device);
-  const config = { ...deviceToWidgetConfig(device), viewMode: 'detail' };
-  return (
-    <WidgetFrame widget={{ id: `detail-${device.id}`, type, config }} editMode={false} client={client}>
-      <Component config={config} client={client} />
-    </WidgetFrame>
   );
 }
 

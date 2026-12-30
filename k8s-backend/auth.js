@@ -68,6 +68,7 @@ export function requiredCapability(method, path, query = {}) {
   if (path === '/api/v1/logbook/entries' && m === 'POST') return CAPABILITY.TICKET;
   if (path === '/api/v1/logbook/ai') return m === 'POST' ? CAPABILITY.TICKET : null;
   if (path === '/api/v1/logbook' || path.startsWith('/api/v1/logbook/')) return m === 'GET' ? CAPABILITY.LOGBOOK : null;
+  if (path === '/api/v1/tickets' || path === '/api/v1/tickets/list') return m === 'GET' ? CAPABILITY.LOGBOOK : m === 'POST' && path === '/api/v1/tickets' ? CAPABILITY.TICKET : null;
   if (path.startsWith('/api/v1/files/')) return CAPABILITY.READ;
   // Asking whether writing is available is a read; writing needs the PV write role.
   if (path === '/api/v1/pv/write') return m === 'GET' ? CAPABILITY.READ : CAPABILITY.WRITE;

@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useDialogs } from '../components/ui/Dialogs.jsx';
+import { openPageMenu } from '../services/pageMenu.js';
 
 const THEME_LS_KEY = 'epik8s-theme'; // mirrors useTheme.js's own key
 
@@ -77,6 +78,7 @@ export function usePopoutWindow(title) {
 
     const container = win.document.createElement('div');
     win.document.body.appendChild(container);
+    win.document.addEventListener('contextmenu', openPageMenu); // its right-click menu is the dashboard's too
 
     setPopout({ win, container });
   }, [popout, title, toast]);

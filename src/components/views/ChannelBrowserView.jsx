@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { offerMenu } from '../../services/pageMenu.js';
 import { useLocation } from 'react-router-dom';
 import { useApp } from '../../context/AppContext.jsx';
 import { searchChannels, getChannelFinderUrl } from '../../services/channelFinderApi.js';
@@ -57,7 +58,6 @@ export default function ChannelBrowserView() {
 
   // Expanded channel detail
   const [expanded, setExpanded] = useState(null);
-  const [contextMenu, setContextMenu] = useState(null);
   const [selectedPv, setSelectedPv] = useState('');
   const [actionStatus, setActionStatus] = useState('');
   const [displayFormat, setDisplayFormat] = useState('decimal');
@@ -145,27 +145,6 @@ export default function ChannelBrowserView() {
     return prop?.value || '';
   };
 
-  const closeContextMenu = useCallback(() => setContextMenu(null), []);
-
-  useEffect(() => {
-    if (!contextMenu) return undefined;
-    const handleClick = () => setContextMenu(null);
-    const handleEsc = (e) => {
-      if (e.key === 'Escape') setContextMenu(null);
-    };
-    window.addEventListener('click', handleClick);
-    window.addEventListener('keydown', handleEsc);
-    return () => {
-      window.removeEventListener('click', handleClick);
-      window.removeEventListener('keydown', handleEsc);
-    };
-  }, [contextMenu]);
-
-  const handleContextMenu = useCallback((e, channel) => {
-    e.preventDefault();
-    setContextMenu({ x: e.clientX, y: e.clientY, channel });
-  }, []);
-
   const handleCopyPv = useCallback(async (pvName) => {
     if (!pvName) return;
     if (!navigator?.clipboard?.writeText) return;
@@ -204,6 +183,16 @@ export default function ChannelBrowserView() {
       setActionStatus(`Archive failed: ${err.message}`);
     }
   }, [archiverUrl]);
+
+  const offerActions = (e, channel) => {
+    const pv = resolveChannelRuntimePv(channel);
+    offerMenu(e, { about: { pv, iocName: getProperty(channel, 'iocName'), zone: getProperty(channel, 'zone') }, items: [
+      { label: 'Show its value', run: () => setSelectedPv(pv) },
+      { label: 'Copy PV name', detail: pv, run: () => handleCopyPv(pv) },
+      { label: 'Graph from the archiver', run: () => handleGraphPv(channel.name) },
+      { label: 'Archive this PV', run: () => handleArchivePv(channel.name) },
+    ] });
+  };
 
   return (
     <div className="channel-browser-view">
@@ -339,57 +328,12 @@ export default function ChannelBrowserView() {
                 expanded={expanded === ch.name}
                 onToggle={() => toggleExpand(ch)}
                 getProperty={getProperty}
-                onContextMenu={handleContextMenu}
+                onContextMenu={offerActions}
               />
             ))}
           </tbody>
         </table>
       </div>
-
-      {contextMenu && (
-        <div
-          className="cb-context-menu"
-          style={{ left: `${contextMenu.x}px`, top: `${contextMenu.y}px` }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <button
-            className="cb-context-item"
-            onClick={() => {
-              setSelectedPv(resolveChannelRuntimePv(contextMenu.channel));
-              closeContextMenu();
-            }}
-          >
-            Visualize PV
-          </button>
-          <button
-            className="cb-context-item"
-            onClick={() => {
-              handleCopyPv(resolveChannelRuntimePv(contextMenu.channel));
-              closeContextMenu();
-            }}
-          >
-            Copy PV
-          </button>
-          <button
-            className="cb-context-item"
-            onClick={() => {
-              handleGraphPv(contextMenu.channel.name);
-              closeContextMenu();
-            }}
-          >
-            Graph PV
-          </button>
-          <button
-            className="cb-context-item"
-            onClick={() => {
-              handleArchivePv(contextMenu.channel.name);
-              closeContextMenu();
-            }}
-          >
-            Archive PV
-          </button>
-        </div>
-      )}
 
       {/* Pagination */}
       {totalPages > 1 && (

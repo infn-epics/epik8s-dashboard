@@ -35,6 +35,10 @@ export function Modal({ title, onClose, children, footer, wide = false, classNam
   useEffect(() => {
     const el = ref.current;
     if (!el.open) el.showModal();
+    // A dialog starts on its first button, which is Close: go where the dialog asks for (autoFocus comes too early).
+    const first = el.querySelector('[data-autofocus]');
+    if (/^(text|search|textarea)$/.test(first?.type)) first.setSelectionRange(first.value.length, first.value.length);
+    first?.focus();
     return () => el.close();
   }, []);
   return (
@@ -91,15 +95,15 @@ function Question({ q, onDone }) {
         {q.kind === 'prompt' && (
           <>
             {q.label && <label htmlFor={inputId} className="ui-label">{q.label}</label>}
-            <input id={inputId} type={q.type || 'text'} className="settings-input ui-input" autoFocus value={value} aria-label={q.label ? undefined : q.title}
+            <input id={inputId} type={q.type || 'text'} className="settings-input ui-input" data-autofocus value={value} aria-label={q.label ? undefined : q.title}
               placeholder={q.placeholder} onChange={e => setValue(e.target.value)} onFocus={e => e.target.select()} />
           </>
         )}
         <footer className="ui-dialog-footer">
           {/* A dangerous action starts with the focus on Cancel, so Enter does not run it. */}
-          <button type="button" className="bl-btn" onClick={close} autoFocus={q.kind === 'confirm' && q.danger}>Cancel</button>
+          <button type="button" className="bl-btn" onClick={close} data-autofocus={(q.kind === 'confirm' && q.danger) || undefined}>Cancel</button>
           <button type="submit" className={`bl-btn ${q.danger ? 'ui-btn--danger' : 'bl-btn--primary'}`}
-            autoFocus={q.kind === 'confirm' && !q.danger} disabled={q.kind === 'prompt' && !q.allowEmpty && !value.trim()}>
+            data-autofocus={(q.kind === 'confirm' && !q.danger) || undefined} disabled={q.kind === 'prompt' && !q.allowEmpty && !value.trim()}>
             {q.action || 'OK'}
           </button>
         </footer>

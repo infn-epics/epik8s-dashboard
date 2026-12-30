@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react';
+import { offerMenu } from '../../services/pageMenu.js';
 import { useDashboard } from '../../context/DashboardContext.jsx';
 import { importDashboard, exportAllDashboards } from '../../services/dashboardStorage.js';
 import { generateId } from '../../models/dashboard.js';
@@ -26,7 +27,6 @@ export default function Sidebar({ collapsed, onToggle }) {
     updateDashboard,
   } = useDashboard();
 
-  const [contextMenu, setContextMenu] = useState(null); // { id, x, y }
   const [renaming, setRenaming] = useState(null); // dashboard id
   const [renameValue, setRenameValue] = useState('');
   const fileRef = useRef(null);
@@ -35,27 +35,15 @@ export default function Sidebar({ collapsed, onToggle }) {
     addDashboard('New Dashboard');
   };
 
-  const handleContextMenu = (e, id) => {
-    e.preventDefault();
-    setContextMenu({ id, x: e.clientX, y: e.clientY });
-  };
-
-  const closeMenu = () => setContextMenu(null);
-
-  const handleDuplicate = (id) => {
-    duplicateDashboard(id);
-    closeMenu();
-  };
-
-  const handleDelete = (id) => {
-    removeDashboard(id);
-    closeMenu();
-  };
+  const handleContextMenu = (e, dash) => offerMenu(e, { items: [
+    { label: 'Rename', run: () => handleStartRename(dash.id, dash.name) },
+    { label: 'Duplicate', run: () => duplicateDashboard(dash.id) },
+    { label: 'Delete', danger: true, run: () => removeDashboard(dash.id) },
+  ] });
 
   const handleStartRename = (id, name) => {
     setRenaming(id);
     setRenameValue(name);
-    closeMenu();
   };
 
   const handleConfirmRename = (id) => {
@@ -139,7 +127,7 @@ export default function Sidebar({ collapsed, onToggle }) {
               key={dash.id}
               className={`sidebar-item ${activeDashboard?.id === dash.id ? 'active' : ''}`}
               onClick={() => openDashboard(dash.id)}
-              onContextMenu={(e) => handleContextMenu(e, dash.id)}
+              onContextMenu={(e) => handleContextMenu(e, dash)}
             >
               <span className="sidebar-item-icon"><Icon name="chart" /></span>
               {renaming === dash.id ? (
@@ -163,24 +151,6 @@ export default function Sidebar({ collapsed, onToggle }) {
           ))
         )}
       </div>
-
-      {/* Context menu */}
-      {contextMenu && (
-        <>
-          <div className="context-menu-backdrop" onClick={closeMenu} />
-          <div className="context-menu" style={{ top: contextMenu.y, left: contextMenu.x }}>
-            <button onClick={() => handleStartRename(contextMenu.id, dashboards.find((d) => d.id === contextMenu.id)?.name || '')}>
-              <Icon name="edit" /> Rename
-            </button>
-            <button onClick={() => handleDuplicate(contextMenu.id)}>
-              <Icon name="list" /> Duplicate
-            </button>
-            <button className="context-menu-danger" onClick={() => handleDelete(contextMenu.id)}>
-              <Icon name="delete" /> Delete
-            </button>
-          </div>
-        </>
-      )}
 
       <div className="sidebar-footer">
         <span className="sidebar-footer-text">
