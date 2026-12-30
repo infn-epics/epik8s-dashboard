@@ -166,9 +166,12 @@ canvas.opi-img { image-rendering: pixelated; }
 .opi-tabs { display: flex; flex-direction: column; border: 1px solid rgba(0, 0, 0, 0.3); }
 .opi-tabs--side { flex-direction: row; }
 .opi-tabs > [role='tablist'] { display: flex; flex-shrink: 0; gap: 2px; padding: 2px 2px 0; background: rgba(0, 0, 0, 0.14); overflow: auto hidden; }
-.opi-tabs--side > [role='tablist'] { flex-direction: column; writing-mode: vertical-rl; transform: rotate(180deg); }
+/* The names run upwards and the first tab is at the top, as in Phoebus. "row" follows the text, so here it is the vertical. */
+.opi-tabs--side > [role='tablist'] { flex-direction: row-reverse; writing-mode: vertical-rl; transform: rotate(180deg); padding: 2px 0 2px 2px; overflow: hidden auto; }
 .opi-tabs [role='tab'] { padding: 0 12px; border: 1px solid rgba(0, 0, 0, 0.3); border-bottom: 0; border-radius: 4px 4px 0 0; background: rgba(255, 255, 255, 0.45); white-space: nowrap; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .opi-tabs [role='tab'][aria-selected='true'] { background: #fff; box-shadow: inset 0 3px 0 var(--accent); }
+.opi-tabs--side > [role='tablist'] > [role='tab'] { padding: 12px 0; border: 1px solid rgba(0, 0, 0, 0.3); border-left: 0; border-radius: 0 4px 4px 0; flex-shrink: 0; }
+.opi-tabs--side > [role='tablist'] > [role='tab'][aria-selected='true'] { box-shadow: inset -3px 0 0 var(--accent); }
 .opi-tab-body { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .opi-navtabs { display: flex; flex-direction: column; }
 .opi-navtabs--side { flex-direction: row; }
