@@ -39,7 +39,7 @@ const FIELD = { ...TEXT, format: 0, precision: -1, show_units: true, horizontal_
 const CONFIRM = { show_confirm_dialog: false, confirm_message: 'Are you sure you want to do this?', password: '' };
 const LIMITS = { limits_from_pv: true, minimum: 0, maximum: 100 };
 const SHAPE = { line_width: 3, line_color: rgb(0, 0, 255), line_style: 0, background_color: rgb(30, 144, 255), transparent: false };
-const LED = { ...PV, ...TEXT, line_color: rgb(50, 50, 50, 178), square: false };
+const LED = { ...PV, ...TEXT, width: 20, height: 20, line_color: rgb(50, 50, 50, 178), square: false };
 const PLOT = {
   ...TEXT, background_color: N.Background, title: '', title_font: FONTS['header 2'], show_toolbar: false, show_legend: true,
   traces: [], y_axes: [],
