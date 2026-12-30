@@ -234,3 +234,19 @@ for a PV to take its value and can report success for a write that got lost, so 
 and says which ones the machine did not take. It does not repeat them by itself, as a PV may be a command.
 
 The assistants need `AI_BASE_URL` and `AI_MODEL`; everything else works without them. They only suggest.
+
+## Tickets in the knowledge hub
+
+Tickets go to one workspace of the ARGUS Knowledge Hub (`tickets.js`), with a robot token of that workspace. The person's name from the
+login is sent as the author and closes the text. Reading needs `logbook.read`, opening one `logbook.write`: whoever has the first sees all
+tickets of the workspace.
+
+| Variable | Meaning |
+|---|---|
+| `HUB_URL` | address of the hub's API; turns this on |
+| `HUB_WORKSPACE` | the workspace, e.g. `sparc`; a token of another one is refused |
+| `HUB_TOKEN` | robot token with the rights read, create and modify (in the hub: Administration → Robot tokens → "Data feed (read and write)") |
+| `HUB_WEB_URL` | address of the hub's pages, for links to a ticket |
+| `HUB_WITHOUT_LOGIN` | `true` to allow it while `OIDC_ISSUER` is unset (tests only) |
+
+Without `HUB_URL` the dashboard opens issues in the beamline's Git repository, with each person's own token.

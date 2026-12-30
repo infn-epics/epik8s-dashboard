@@ -36,6 +36,7 @@ import { mountSoftIoc } from './softioc.js';
 import { createActionLog } from './service-account.js';
 import { mountSaveRestore } from './saverestore.js';
 import { mountLogbook } from './logbook.js';
+import { mountTickets } from './tickets.js';
 import { dataDirFromEnv, isPrivatePath, PRIVATE_DIR } from './data-dir.js';
 import { mountUserData } from './user-data.js';
 import { mountChatHistory } from './chat-history.js';
@@ -370,6 +371,7 @@ mountSoftIoc(app, { env: process.env, authEnabled: !!auth, desk: aiDesk });
 const actions = createActionLog();
 mountSaveRestore(app, { env: process.env, authEnabled: !!auth, desk: aiDesk, actions });
 mountLogbook(app, { env: process.env, authEnabled: !!auth, desk: aiDesk, actions });
+mountTickets(app, { env: process.env, authEnabled: !!auth, fetchFn: gitHostFetch, actions });
 mountOpiEngine(app, { env: process.env, authEnabled: !!auth });
 
 // ─── save-and-restore proxy (CORS-free REST access for browser clients) ─

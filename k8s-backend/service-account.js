@@ -26,10 +26,10 @@ export function createActionLog({ log = console.log, keep = 500, now = Date.now 
   };
 }
 
-/** Why the service cannot be used through this backend, else null. */
-export function whyOff({ label, prefix, env, authEnabled }) {
+/** Why the service cannot be used through this backend, else null. `token`: it takes a token, not a name and password. */
+export function whyOff({ label, prefix, env, authEnabled, token = false }) {
   if (!env[`${prefix}_URL`]) return `${label} is not configured on this backend (${prefix}_URL)`;
-  if (!env[`${prefix}_USERNAME`] || !env[`${prefix}_PASSWORD`]) return `${label} has no account on this backend (${prefix}_USERNAME, ${prefix}_PASSWORD)`;
+  if (token ? !env[`${prefix}_TOKEN`] : !env[`${prefix}_USERNAME`] || !env[`${prefix}_PASSWORD`]) return `${label} has no account on this backend (${token ? `${prefix}_TOKEN` : `${prefix}_USERNAME, ${prefix}_PASSWORD`})`;
   if (!authEnabled && env[`${prefix}_WITHOUT_LOGIN`] !== 'true') return `${label} needs Keycloak login, which is off on this backend`;
   return null;
 }
@@ -39,16 +39,19 @@ const fail = (status, message) => Object.assign(new Error(message), { status });
 /** ask(path, { method, query, body, timeout }) → Response; failures carry a `status` and words for the person. */
 export function serviceClient({ label, prefix, env, fetchFn = fetch }) {
   const base = (env[`${prefix}_URL`] || '').replace(/\/+$/, '');
-  const authorization = `Basic ${Buffer.from(`${env[`${prefix}_USERNAME`]}:${env[`${prefix}_PASSWORD`]}`).toString('base64')}`;
+  const authorization = env[`${prefix}_TOKEN`] ? `Bearer ${env[`${prefix}_TOKEN`]}`
+    : `Basic ${Buffer.from(`${env[`${prefix}_USERNAME`]}:${env[`${prefix}_PASSWORD`]}`).toString('base64')}`;
   async function ask(path, { method = 'GET', query, body, timeout = 20000 } = {}) {
     const q = query ? new URLSearchParams(Object.entries(query).filter(([, v]) => v !== undefined && v !== '' && v !== null)).toString() : '';
-    const form = body instanceof FormData;
+    // Written out here, because the proxy's fetch does not know this FormData.
+    const form = body instanceof FormData ? new Response(body) : null;
     let res;
     try {
+      const sent = form ? Buffer.from(await form.arrayBuffer()) : body === undefined ? undefined : JSON.stringify(body);
       res = await fetchFn(`${base}${path}${q ? `?${q}` : ''}`, {
         method, redirect: 'manual', signal: AbortSignal.timeout(timeout),
-        headers: { Accept: 'application/json, */*', Authorization: authorization, ...(body !== undefined && !form ? { 'Content-Type': 'application/json' } : {}) },
-        ...(body === undefined ? {} : { body: form ? body : JSON.stringify(body) }),
+        headers: { Accept: 'application/json, */*', Authorization: authorization, ...(sent === undefined ? {} : { 'Content-Type': form ? form.headers.get('content-type') : 'application/json' }) },
+        ...(sent === undefined ? {} : { body: sent }),
       });
     } catch (e) {
       throw e.name === 'TimeoutError' ? fail(504, `${label} did not answer in time`) : fail(502, `${label} cannot be reached`);
@@ -59,7 +62,7 @@ export function serviceClient({ label, prefix, env, fetchFn = fetch }) {
     if (res.status === 404) throw fail(404, `${label} does not have it (any more)`);
     const said = (await res.text().catch(() => '')).slice(0, 2000);
     let message = said;
-    try { const j = JSON.parse(said); message = j.message || j.detail || j.error || ''; } catch { /* plain text */ }
+    try { const j = JSON.parse(said); message = [j.message, j.detail?.error, j.detail?.[0]?.msg, j.detail, j.error].find((m) => m && typeof m === 'string') || ''; } catch { /* plain text */ }
     if (/^\s*</.test(message)) message = '';
     throw fail(res.status < 500 ? 400 : 502, `${label}: ${message.slice(0, 300) || `error ${res.status}`}`);
   }

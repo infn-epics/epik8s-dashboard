@@ -2982,13 +2982,6 @@ body,
   border-radius: var(--radius);
   background: var(--surface);
   padding: 12px 16px;
-  cursor: pointer;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-
-.zone-card:hover {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
 }
 
 .zone-card-header {
@@ -2999,10 +2992,23 @@ body,
 }
 
 .zone-card-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-size: 16px;
   font-weight: 700;
   color: var(--text);
+  cursor: pointer;
 }
+.zone-card-name:hover { color: var(--accent-text); text-decoration: underline; }
+.zone-card-states { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-left: auto; font-size: 12px; font-variant-numeric: tabular-nums; }
+.zone-state { display: inline-flex; align-items: center; gap: 5px; color: var(--text-dim); }
+.zone-state--major, .zone-state--minor, .zone-state--invalid { color: var(--text); font-weight: 600; }
+.zone-offline { padding: 12px 16px; color: var(--text-dim); }
 
 .zone-card-count {
   font-size: 12px;
@@ -3010,13 +3016,6 @@ body,
   background: var(--surface-hover);
   padding: 2px 8px;
   border-radius: 10px;
-}
-
-.zone-card-arrow {
-  margin-left: auto;
-  font-size: 20px;
-  color: var(--text-dim);
-  font-weight: 300;
 }
 
 .zone-card-families {
@@ -3052,14 +3051,25 @@ body,
 }
 
 .zone-device-pill {
-  font-size: 10px;
-  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  font-size: 11px;
+  padding: 2px 8px;
   border-radius: 3px;
   border: 1px solid var(--border);
-  color: var(--text-dim);
+  color: var(--text);
+  cursor: pointer;
   background: var(--bg);
   font-family: 'JetBrains Mono', monospace;
 }
+
+.zone-device-pill:hover { border-color: var(--accent); }
+.zone-device-pill.zone-state--major { border-color: var(--alarm-major); }
+.zone-device-pill.zone-state--minor { border-color: var(--alarm-minor); }
+.zone-device-pill.zone-state--invalid { border-color: var(--alarm-invalid); }
+.zone-device-pill.zone-state--undefined, .zone-device-pill.zone-state--none, .zone-device-pill.zone-state--awaited { color: var(--text-dim); border-style: dashed; font-weight: 400; }
 
 .zone-device-pill--more {
   border-style: dashed;

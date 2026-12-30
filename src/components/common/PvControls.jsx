@@ -1,29 +1,9 @@
 import { usePv } from '../../hooks/usePv';
 import { getPvText } from './pvText.js';
 import AlarmMark from './AlarmMark.jsx';
+import { pvMenu } from '../../services/pageMenu.js';
 
 export { getPvText };
-
-async function copyPvToClipboard(pvName) {
-  if (!pvName || !navigator?.clipboard?.writeText) return;
-  try {
-    await navigator.clipboard.writeText(pvName);
-  } catch (err) {
-    // Silent by design: right-click copy is best-effort and should never break UI interactions.
-  }
-}
-
-function withPvHint(pvName) {
-  return pvName
-    ? {
-        title: `PV: ${pvName} (right-click to copy)`,
-        onContextMenu: (e) => {
-          e.preventDefault();
-          copyPvToClipboard(pvName);
-        },
-      }
-    : {};
-}
 
 /**
  * Read-only PV value display.
@@ -84,7 +64,7 @@ export function PvDisplay({
   const sevClass = severity !== 'NONE' ? `pv-severity--${severity.toLowerCase()}` : '';
 
   return (
-    <span className={`pv-display ${sevClass} ${className || ''}`} {...withPvHint(pvName)}>
+    <span className={`pv-display ${sevClass} ${className || ''}`} {...pvMenu(pvName)}>
       {label && <span className="pv-label">{label}</span>}
       <AlarmMark severity={severity} />
       <span className="pv-value">{display}</span>
@@ -124,7 +104,7 @@ export function PvInput({ client, pvName, label, min, max, step }) {
   };
 
   return (
-    <form className="pv-input-group" onSubmit={handleSubmit} {...withPvHint(pvName)}>
+    <form className="pv-input-group" onSubmit={handleSubmit} {...pvMenu(pvName)}>
       {label && <label className="pv-label">{label}</label>}
       <input
         name="pvInput"
@@ -165,7 +145,7 @@ export function PvTextInput({ client, pvName, label, placeholder = '' }) {
   };
 
   return (
-    <form className="pv-input-group" onSubmit={handleSubmit} {...withPvHint(pvName)}>
+    <form className="pv-input-group" onSubmit={handleSubmit} {...pvMenu(pvName)}>
       {label && <label className="pv-label">{label}</label>}
       <input
         name="pvTextInput"
@@ -196,7 +176,7 @@ export function PvSlider({ client, pvName, label, min = 0, max = 100, step = 1 }
   };
 
   return (
-    <div className="pv-slider-group" {...withPvHint(pvName)}>
+    <div className="pv-slider-group" {...pvMenu(pvName)}>
       {label && <span className="pv-label">{label}</span>}
       <input
         type="range"
@@ -222,7 +202,7 @@ export function StatusIndicator({ client, pvName, label }) {
   const val = pv?.value;
 
   return (
-    <span className={`status-indicator status-indicator--${severity}`} {...withPvHint(pvName)}>
+    <span className={`status-indicator status-indicator--${severity}`} {...pvMenu(pvName)}>
       {severity === 'none' ? <span className="status-dot" /> : <AlarmMark severity={severity} />}
       {label && <span className="status-label">{label}</span>}
       {val !== null && val !== undefined && <span className="status-value">{String(val)}</span>}

@@ -18,7 +18,8 @@ function PoiControls({ pvPrefix, client, poi = [] }) {
   const liveChoices = resolveEnumChoices(poiSelPv);
   const [cachedChoices, setCachedChoices] = useState([]);
   useEffect(() => {
-    if (liveChoices.length) setCachedChoices(liveChoices);
+    // A new list on every render: only another content is news, else this renders for ever.
+    if (liveChoices.length) setCachedChoices((kept) => (kept.join('\n') === liveChoices.join('\n') ? kept : liveChoices));
   }, [liveChoices]);
   // Prefer PVWS enum strings; fall back to cached, then to config poi names
   const configChoices = poi.map((p) => p.name || String(p.value));

@@ -24,7 +24,7 @@ function RestoreDialog({ node, rows, single, busy, error, onCancel, onRestore })
     <Modal title={`Restore ${rows.length} value${rows.length > 1 ? 's' : ''} from “${node.name}”?`} wide onClose={busy ? () => {} : onCancel}
       footer={(
         <>
-          <button type="button" className="bl-btn" disabled={busy} onClick={onCancel} autoFocus>Cancel</button>
+          <button type="button" className="bl-btn" disabled={busy} onClick={onCancel} data-autofocus>Cancel</button>
           <button type="button" className="bl-btn ui-btn--danger" disabled={busy || (careful.length > 0 && !checked)} onClick={() => onRestore(keep)}>{busy ? 'Writing…' : `Write ${rows.length} value${rows.length > 1 ? 's' : ''} to the machine`}</button>
         </>
       )}>

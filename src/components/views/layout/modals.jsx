@@ -34,7 +34,7 @@ export function DevicePickerModal({ devices, familyFilter, onSelect, onSkip, onC
   return (
     <Modal title={<>Select device{familyFilter ? ` (${familyFilter})` : ''} from configuration</>} onClose={onCancel} className="bll-picker-modal">
           <input className="settings-input bll-picker-search" value={search}
-            onChange={e => setSearch(e.target.value)} placeholder="Search devices..." autoFocus />
+            onChange={e => setSearch(e.target.value)} placeholder="Search devices..." data-autofocus />
           <div className="bll-picker-list">
             {filtered.map(dev => (
               <button key={dev.id}
@@ -364,31 +364,6 @@ export function NodePropsModal({ node, allDevices, allNodes, onSave, onCancel })
             <button className="bl-btn bl-btn--sm bl-btn--primary" onClick={() => onSave(props)}><Check size={14} aria-hidden="true" /> Apply</button>
           </div>
     </Modal>
-  );
-}
-
-// ─── Right-click Context Menu ───────────────────────────────────────────
-
-export function ContextMenu({ x, y, items, onClose }) {
-  useEffect(() => {
-    const handler = () => onClose();
-    document.addEventListener('click', handler);
-    return () => document.removeEventListener('click', handler);
-  }, [onClose]);
-
-  return (
-    <div className="bll-context-menu" style={{ left: x, top: y }} onClick={e => e.stopPropagation()}>
-      {items.map((item, i) => item.separator ? (
-        <div key={i} className="bll-context-menu-sep" />
-      ) : (
-        <button key={i} className={`bll-context-menu-item${item.disabled ? ' disabled' : ''}`}
-          onClick={() => { if (!item.disabled) { item.action(); onClose(); } }}
-          disabled={item.disabled}>
-          <span className="bll-context-menu-label">{item.label}</span>
-          {item.shortcut && <span className="bll-context-menu-shortcut">{item.shortcut}</span>}
-        </button>
-      ))}
-    </div>
   );
 }
 

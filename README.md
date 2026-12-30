@@ -24,6 +24,7 @@ A modular, configuration-driven React web application that provides a **Grafana-
 - **Zone-based beamline view** — Devices grouped by zone with summary cards and expandable grids
 - **Graphical Beamline Layout editor** — React Flow canvas with device glyphs, groups/modules, shapes, connections, schematic view, and real-time PV status coloring
 - **Soft IOCs** — State, connections and live logic of soft IOCs and interlocks; new ones are described in words, generated with epik8s-pyioc and tested before a merge request
+- **Logbook entry or ticket from any page** — Right-click: both come with a picture of the window and the device that was clicked. Tickets go to the beamline's workspace in the ARGUS Knowledge Hub
 - **Channel Browser** — Paginated ChannelFinder search with metadata, live PV values, and Archiver integration
 
 ## Quick Start
@@ -42,14 +43,14 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | **Dashboard** | `/dashboard` | User-created dashboards with widget editor (default) |
 | Camera Array | `/cameras` | NxM grid of MJPEG camera streams with per-tile controls |
 | Instrumentation | `/instrumentation` | All devices with search/filter and drag-drop layout |
-| Beamline | `/beamline` | Zone-grouped device overview with summary cards |
+| Beamline | `/beamline` | Live state of every device by zone, with filters for alarms and lost connections |
 | **Displays** | `/opi` | Phoebus displays (`.bob`) of the beamline, live in the browser |
 | **New display with AI** | `/opi/new` | Describe a screen, see it live, open a merge request |
 | **Beamline Layout** | `/layout` | Graphical beamline editor — device nodes, groups, connections, SVG glyphs |
 | **Soft IOCs** | `/softioc` | See, manage and make soft IOCs and interlocks |
 | Channel Browser | `/channels` | Paginated ChannelFinder search with live PV values and metadata |
 | Kubernetes | `/k8s` | ArgoCD applications, pods, deployments, statefulsets, nodes |
-| Tickets | `/tickets` | GitHub / GitLab issue tracker integration |
+| Tickets | `/tickets` | Tickets of the workspace in the knowledge hub, or GitHub / GitLab issues where no hub is set up |
 | Settings | `/settings` | Data source URLs and Git PAT configuration |
 
 ## Configuration of the beamline
@@ -116,6 +117,13 @@ shows Pause, Resume and Clear (role `pv.write`); **Restart** and **Apply reposit
 
 An existing logic box can be changed in the same way. Set-up: see
 [k8s-backend/README.md](k8s-backend/README.md#soft-ioc-workshop).
+
+## Right-click menu
+
+The right mouse button opens the dashboard's own menu on every page and in the separate windows of widgets. It has the
+actions of what was clicked, a **Logbook entry** and a **Ticket**. Text fields keep the browser's menu, and Shift +
+right-click shows it anywhere. The picture is drawn from the page (`src/services/picture.js`); a camera image is in it only if the camera
+server sends `Access-Control-Allow-Origin`, otherwise a box says that it is missing. Set-up: `k8s-backend/README.md`.
 
 ## Channel Browser (`/channels`)
 

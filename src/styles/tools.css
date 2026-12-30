@@ -60,9 +60,10 @@
 .lb-chips legend { margin-bottom: 4px; color: var(--text-dim); }
 .lb-chips label { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 2px 10px; border: 1px solid var(--border); border-radius: 999px; cursor: pointer; }
 .lb-chips label:has(:checked) { background: var(--accent-soft); border-color: var(--accent); }
-.lb-files { list-style: none; font-size: var(--font-sm); }
-.lb-files li { display: flex; align-items: center; gap: 6px; }
-.lb-files small { color: var(--text-dim); }
+.lb-write--dialog { max-width: none; padding: 0; }
+.lb-write--dialog textarea { min-height: 130px; }
+.lb-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.lb-row .lb-field { flex: 1; min-width: 160px; max-width: 260px; }
 
 .md { display: flex; flex-direction: column; gap: var(--space-2); line-height: 1.55; overflow-wrap: anywhere; }
 .md p, .md blockquote { white-space: pre-line; }

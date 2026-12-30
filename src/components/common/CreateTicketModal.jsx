@@ -14,9 +14,10 @@
 import { useState, useMemo, useRef, useCallback, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { createIssue, buildIssueBody, uploadAttachments, ISSUE_LABELS } from '../../services/ticketApi.js';
+import { takePicture } from '../../services/picture.js';
 import Icon from './Icon.jsx';
 
-export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, initialSnapshot, initial }) {
+export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, initialFiles, initial }) {
   const { token, user, repoInfo, isAuthenticated } = useAuth();
   const fileInputRef = useRef(null);
   const dropRef = useRef(null);
@@ -33,10 +34,7 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
     if (serviceInfo) return ['service'];
     return ['beamline'];
   });
-  const [attachments, setAttachments] = useState(() => {
-    if (initialSnapshot) return [initialSnapshot];
-    return [];
-  });
+  const [attachments, setAttachments] = useState(() => initialFiles || []);
   const [dragOver, setDragOver] = useState(false);
   const [creating, setCreating] = useState(false);
   const [uploadProgress, setUploadProgress] = useState('');
@@ -76,16 +74,10 @@ export default function CreateTicketModal({ onClose, deviceInfo, serviceInfo, in
   /* ── Snapshot capture ─────────────────────── */
   const captureSnapshot = useCallback(async () => {
     try {
-      const html2canvas = (await import('html2canvas')).default;
-      const canvas = await html2canvas(document.body, { useCORS: true, scale: 1 });
-      canvas.toBlob((blob) => {
-        if (blob) {
-          const file = new File([blob], `snapshot-${Date.now()}.png`, { type: 'image/png' });
-          setAttachments(prev => [...prev, file]);
-        }
-      }, 'image/png');
+      const { file } = await takePicture({ name: `snapshot-${Date.now()}` });
+      setAttachments(prev => [...prev, file]);
     } catch {
-      // html2canvas not available — silently skip
+      // No picture: the ticket goes without it
     }
   }, []);
 

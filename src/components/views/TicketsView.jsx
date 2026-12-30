@@ -1,17 +1,99 @@
 /**
- * TicketsView — Browse, filter, and categorize tickets for the connected
- * GitHub/GitLab beamline repository.
+ * TicketsView — the beamline's tickets: in the knowledge hub, or in its GitHub/GitLab repository.
  */
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { listIssues, ISSUE_LABELS } from '../../services/ticketApi.js';
+import { hubStatus, listHubTickets } from '../../services/hubTickets.js';
+import { may } from '../../services/oidc.js';
 import CreateTicketModal from '../common/CreateTicketModal.jsx';
+import TicketDialog from '../common/TicketDialog.jsx';
 import Icon from '../common/Icon.jsx';
 
 const STATES = ['open', 'closed', 'all'];
 const PAGE_SIZE = 20;
 
+/** The beamline's workspace in the knowledge hub where there is one, else the issues of its Git repository. */
 export default function TicketsView() {
+  const { isAuthenticated } = useAuth();
+  const [status, setStatus] = useState(null);
+  useEffect(() => {
+    let current = true;
+    hubStatus().catch((e) => ({ configured: true, enabled: false, reason: e.message })).then((s) => { if (current) setStatus(s); });
+    return () => { current = false; };
+  }, [isAuthenticated]);
+  if (!status) return <div className="tickets-view"><div className="tickets-loading">Reading the tickets…</div></div>;
+  return status.configured ? <HubTickets status={status} /> : <GitTickets />;
+}
+
+const ago = (at) => {
+  const mins = Math.floor((Date.now() - at) / 60000);
+  if (mins < 60) return `${Math.max(mins, 0)} min ago`;
+  if (mins < 1440) return `${Math.floor(mins / 60)} h ago`;
+  return mins < 43200 ? `${Math.floor(mins / 1440)} days ago` : new Date(at).toLocaleDateString();
+};
+
+function HubTickets({ status }) {
+  const { user } = useAuth();
+  const [state, setState] = useState('open');
+  const [query, setQuery] = useState('');
+  const [found, setFound] = useState(null);
+  const [error, setError] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [version, setVersion] = useState(0);
+  const mayWrite = may(user, 'logbook.write');
+  useEffect(() => {
+    if (!status.enabled) return undefined;
+    const stop = new AbortController();
+    const t = setTimeout(() => {
+      listHubTickets({ state, query: query.trim() }, stop.signal).then((f) => { setFound(f); setError(''); }, (e) => { if (!stop.signal.aborted) setError(e.message); });
+    }, 250);
+    return () => { clearTimeout(t); stop.abort(); };
+  }, [status, state, query, version]);
+
+  if (!status.enabled) return <div className="tickets-view"><div className="tickets-empty"><div className="tickets-empty-icon"><Icon name="ticket" /></div><h3>Tickets are not available</h3><p>{status.reason}</p></div></div>;
+  return (
+    <div className="tickets-view">
+      <div className="tickets-header">
+        <div className="tickets-header-left">
+          <h2><Icon name="ticket" /> Tickets</h2>
+          <span className="tickets-repo">{status.link ? <a href={status.link} target="_blank" rel="noopener noreferrer">{status.workspace} in the knowledge hub</a> : `${status.workspace} in the knowledge hub`}</span>
+        </div>
+        <div className="tickets-header-right">
+          <button type="button" className="bl-btn bl-btn--sm bl-btn--primary" disabled={!mayWrite} title={mayWrite ? 'A right click on any page opens one with a picture of it' : 'Needs the role logbook.write'} onClick={() => setCreating(true)}>+ New ticket</button>
+        </div>
+      </div>
+      <div className="tickets-toolbar">
+        <div className="tickets-state-tabs" role="group" aria-label="State">
+          {STATES.map((s) => <button key={s} type="button" aria-pressed={state === s} className={`tickets-state-tab ${state === s ? 'active' : ''}`} onClick={() => setState(s)}>{s}</button>)}
+        </div>
+        <input type="search" className="settings-input tickets-search" placeholder="Words in the title, key, person or label" aria-label="Find tickets" value={query} onChange={(e) => setQuery(e.target.value)} />
+      </div>
+      {error && <div className="bl-editor-flash bl-editor-flash--err" role="alert">{error}</div>}
+      <div className="tickets-list">
+        {found?.tickets.map((t) => {
+          const Row = t.link ? 'a' : 'div';
+          return (
+            <Row key={t.id} className={`tickets-item ${t.open ? '' : 'tickets-item--closed'}`} {...(t.link ? { href: t.link, target: '_blank', rel: 'noopener noreferrer' } : {})}>
+              <div className="tickets-item-icon"><Icon name={t.open ? 'on' : 'off'} /></div>
+              <div className="tickets-item-body">
+                <div className="tickets-item-title">{t.key && <strong>{t.key} </strong>}{t.title}</div>
+                <div className="tickets-item-meta"><span>{t.state.replaceAll('_', ' ')}</span>{t.priority && <span>{t.priority} priority</span>}{t.author && <span>{t.author}</span>}{t.created && <span>{ago(t.created)}</span>}</div>
+              </div>
+              <div className="tickets-item-labels">{t.labels.map((l) => <span key={l} className="ticket-label-chip ticket-label-chip--sm" style={{ '--label-color': '#888' }}>{l}</span>)}</div>
+            </Row>
+          );
+        })}
+        {found && !found.tickets.length && <div className="tickets-empty-list">No {state === 'all' ? '' : state} ticket{query.trim() ? ` with “${query.trim()}”` : ''}.</div>}
+        {!found && !error && <div className="tickets-loading">Reading the tickets…</div>}
+        {found && found.total > found.tickets.length && <div className="tickets-empty-list">{found.total - found.tickets.length} older ones are in the knowledge hub.</div>}
+      </div>
+      {creating && <TicketDialog status={status} onClose={() => setCreating(false)} onStored={() => setVersion((v) => v + 1)} />}
+    </div>
+  );
+}
+
+function GitTickets() {
   const { token, repoInfo, isAuthenticated } = useAuth();
 
   const [issues, setIssues] = useState([]);

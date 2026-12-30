@@ -1,17 +1,19 @@
 /** Write an entry or a reply. What is typed stays in this tab until it is stored, also over a new login. */
 import { useEffect, useRef, useState } from 'react';
-import { Paperclip, Sparkles, X } from 'lucide-react';
+import { Paperclip, Sparkles } from 'lucide-react';
+import FilePictures from '../common/FilePictures.jsx';
 import Markdown from '../common/Markdown.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { askLogbook, encodeFile, keepDraft, MAX_FILES_BYTES, writeEntry } from '../../services/logbookApi.js';
 
 const EMPTY = { title: '', text: '', logbooks: [], tags: [], level: '' };
 
-export default function Composer({ choices, ai, start, replyTo, onStored, onCancel }) {
+export default function Composer({ choices, ai, start, replyTo, onStored, onCancel, inDialog = false, cancelRef = null }) {
   const dialogs = useDialogs();
   const [draft, setDraft] = useState(() => ({
     ...EMPTY, level: choices.defaultLevel, logbooks: replyTo ? replyTo.logbooks : choices.logbooks.length === 1 ? choices.logbooks : [], title: replyTo ? `Re: ${replyTo.title}`.slice(0, 250) : '', ...start?.draft,
   }));
+  const [first] = useState(draft);
   const [files, setFiles] = useState(() => start?.files || []);
   const [preview, setPreview] = useState(false);
   const [busy, setBusy] = useState('');
@@ -59,18 +61,23 @@ export default function Composer({ choices, ai, start, replyTo, onStored, onCanc
     } catch (err) { setError(err.message); } finally { setBusy(''); }
   };
   const cancel = async () => {
-    if (dirty && !await dialogs.confirm({ title: 'Throw away this entry?', message: 'What you wrote is not stored.', action: 'Throw away', danger: true })) return;
+    const own = draft.title.trim() !== first.title.trim() || draft.text.trim() !== first.text.trim() || files.length > (start?.files?.length || 0);
+    if (own && !await dialogs.confirm({ title: 'Throw away this entry?', message: 'What you wrote is not stored.', action: 'Throw away', danger: true })) return;
     keepDraft(null);
     onCancel();
   };
+  useEffect(() => { if (cancelRef) cancelRef.current = cancel; });
+  // Loaded after its dialog opened, so it takes the focus itself, behind the subject that is there already.
+  const titleField = useRef(null);
+  useEffect(() => { if (inDialog) { titleField.current.focus(); titleField.current.setSelectionRange(250, 250); } }, [inDialog]);
   const toggle = (key, name) => set({ [key]: draft[key].includes(name) ? draft[key].filter((n) => n !== name) : [...draft[key], name] });
 
   return (
-    <form className="lb-write" onSubmit={store} aria-label={replyTo ? 'Reply' : 'New entry'}
+    <form className={`lb-write${inDialog ? ' lb-write--dialog' : ''}`} onSubmit={store} aria-label={replyTo ? 'Reply' : 'New entry'}
       onPaste={(e) => { if (e.clipboardData.files.length) { e.preventDefault(); add(e.clipboardData.files); } }}
       onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); if (e.dataTransfer.files.length) add(e.dataTransfer.files); }}>
-      <h2>{replyTo ? `Reply to #${replyTo.id}` : 'New entry'}</h2>
-      <label className="lb-field">Title<input className="search-input" autoFocus={!replyTo} value={draft.title} maxLength={250} onChange={(e) => set({ title: e.target.value })} /></label>
+      {!inDialog && <h2>{replyTo ? `Reply to #${replyTo.id}` : 'New entry'}</h2>}
+      <label className="lb-field">Title<input ref={titleField} className="search-input" autoFocus={!replyTo} value={draft.title} maxLength={250} onChange={(e) => set({ title: e.target.value })} /></label>
       <div className="lb-field">
         <div className="lb-field-top">
           <label htmlFor="lb-text">Text</label>
@@ -86,7 +93,7 @@ export default function Composer({ choices, ai, start, replyTo, onStored, onCanc
       <fieldset className="lb-chips"><legend>Logbook</legend>{choices.logbooks.map((n) => <label key={n}><input type="checkbox" checked={draft.logbooks.includes(n)} onChange={() => toggle('logbooks', n)} />{n}</label>)}</fieldset>
       {choices.tags.length > 0 && <fieldset className="lb-chips"><legend>Tags</legend>{choices.tags.map((n) => <label key={n}><input type="checkbox" checked={draft.tags.includes(n)} onChange={() => toggle('tags', n)} />{n}</label>)}</fieldset>}
       {choices.levels.length > 0 && <label className="lb-field lb-field--short">Level<select className="search-input" value={draft.level} onChange={(e) => set({ level: e.target.value })}>{choices.levels.map((l) => <option key={l}>{l}</option>)}</select></label>}
-      {files.length > 0 && <ul className="lb-files">{files.map((f) => <li key={f.name}><Paperclip size={13} aria-hidden="true" /> {f.name} <small>{Math.ceil(f.size / 1024)} kB</small><button type="button" className="ui-icon-btn" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((x) => x !== f))}><X size={13} /></button></li>)}</ul>}
+      <FilePictures files={files} onRemove={(f) => setFiles(files.filter((x) => x !== f))} />
       {error && <p className="opib-bad" role="alert">{error}</p>}
       <div className="snp-actions">
         <button type="submit" className="bl-btn bl-btn--primary" disabled={Boolean(busy) || !draft.title.trim() || !draft.logbooks.length} title={!draft.title.trim() ? 'Give it a title' : !draft.logbooks.length ? 'Choose a logbook' : undefined}>{busy === 'store' ? 'Storing…' : 'Store in the logbook'}</button>

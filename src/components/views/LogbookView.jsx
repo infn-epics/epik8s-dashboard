@@ -7,7 +7,7 @@ import { useSearchParams } from 'react-router-dom';
 import { ClipboardList, Download, History, NotebookPen, Paperclip, RefreshCw, Reply, Sparkles, TicketPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import Composer from '../logbook/Composer.jsx';
-import CreateTicketModal from '../common/CreateTicketModal.jsx';
+import TicketDialog from '../common/TicketDialog.jsx';
 import Markdown from '../common/Markdown.jsx';
 import { Modal, useDialogs } from '../ui/Dialogs.jsx';
 import { askLogbook, keptDraft, logbookChoices, logbookStatus, readConversation, readFile, searchEntries, stamp, takeStarted } from '../../services/logbookApi.js';
@@ -232,7 +232,7 @@ export default function LogbookView() {
         setWriting({ start: { draft: { title: a.title, text: a.text } } });
         dialogs.toast(`Summary of ${a.read} of ${a.of} entries. ${a.reply}`, 'info');
       }} />}
-      {ticket && <CreateTicketModal initial={ticket} onClose={() => setTicket(null)} />}
+      {ticket && <TicketDialog start={{ draft: { title: ticket.title, text: ticket.description } }} onClose={() => setTicket(null)} />}
     </div>
   );
 }

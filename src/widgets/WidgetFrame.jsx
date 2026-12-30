@@ -1,11 +1,13 @@
-import { useState, useCallback, useMemo, forwardRef, cloneElement, Children } from 'react';
+import { useState, useMemo, forwardRef, cloneElement, Children } from 'react';
 import { createPortal } from 'react-dom';
 import { getWidgetType } from './registry.js';
+import { connectionPv } from '../models/deviceState.js';
 import { usePv } from '../hooks/usePv.js';
 import { usePopoutWindow } from '../hooks/usePopoutWindow.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useVoiceHighlight } from '../context/VoiceHighlightContext.jsx';
-import CreateTicketModal from '../components/common/CreateTicketModal.jsx';
+import TicketDialog from '../components/common/TicketDialog.jsx';
+import { describe, offerMenu } from '../services/pageMenu.js';
 import ChannelInfoDialog from '../components/common/ChannelInfoDialog.jsx';
 import Icon from '../components/common/Icon.jsx';
 import AlarmMark from '../components/common/AlarmMark.jsx';
@@ -16,7 +18,7 @@ import AlarmMark from '../components/common/AlarmMark.jsx';
  * Provides: drag handle, essential/detail toggle (device widgets)
  * or collapse/expand (non-device), detail modal, hide,
  * configure panel toggle, connection LED, alarm border,
- * right-click context menu with ticket creation.
+and entries for the page's right-click menu.
  */
 const WidgetFrame = forwardRef(function WidgetFrame(
   { widget, editMode, onRemove, onConfigure, onUpdateConfig, client, children, className, style, ...rest },
@@ -27,7 +29,6 @@ const WidgetFrame = forwardRef(function WidgetFrame(
   const [showTicket, setShowTicket] = useState(false);
   const [showChannelInfo, setShowChannelInfo] = useState(false);
   const [localViewMode, setLocalViewMode] = useState(widget.config?.viewMode || 'essential');
-  const [contextMenu, setContextMenu] = useState(null);
   const { isAuthenticated } = useAuth();
 
   // Derived values — must be declared before callbacks that use them
@@ -37,34 +38,6 @@ const WidgetFrame = forwardRef(function WidgetFrame(
   const icon = typeDef?.icon || 'wrench';
   const frameless = !!widget.config?.frameless && !editMode;
   const { popout, isOpen: isPoppedOut, open: openPopout } = usePopoutWindow(title);
-
-  const handleContextMenu = useCallback((e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setContextMenu({ x: e.clientX, y: e.clientY });
-  }, []);
-
-  const closeContextMenu = () => setContextMenu(null);
-
-  const handleSnapshot = useCallback(() => {
-    // Capture the widget DOM element as an image for ticket attachment
-    const el = ref?.current;
-    if (!el) return;
-    import('html2canvas').then(({ default: html2canvas }) => {
-      html2canvas(el, { backgroundColor: '#1e1e2e', scale: 2 }).then(canvas => {
-        canvas.toBlob(blob => {
-          if (blob) {
-            const file = new File([blob], `${title}-snapshot.png`, { type: 'image/png' });
-            setShowTicket({ snapshot: file });
-          }
-        });
-      });
-    }).catch(() => {
-      // html2canvas not installed — open ticket without snapshot
-      setShowTicket(true);
-    });
-    setContextMenu(null);
-  }, [ref, title]);
 
   // Does this widget type support essential/detail viewMode?
   const hasViewMode = typeDef?.properties?.some(p => p.key === 'viewMode');
@@ -87,10 +60,10 @@ const WidgetFrame = forwardRef(function WidgetFrame(
     : widget.config;
 
   // Determine the connection PV to monitor
-  const connectionPv = getConnectionPv(widget, typeDef);
+  const statusPv = connectionPv(widget.config, typeDef);
   const widgetPvs = useMemo(
-    () => extractWidgetPvs(widget, typeDef, connectionPv),
-    [widget, typeDef, connectionPv],
+    () => extractWidgetPvs(widget, typeDef, statusPv),
+    [widget, typeDef, statusPv],
   );
   const deviceInfo = useMemo(() => ({
     name: widget.config?.title || title,
@@ -109,10 +82,17 @@ const WidgetFrame = forwardRef(function WidgetFrame(
     dataSource: typeDef?.dataSource || '',
     config: widget.config || {},
   }), [widget, icon, title, subtitle, typeDef]);
-  const pvMsg = usePv(client, connectionPv);
+  const pvMsg = usePv(client, statusPv);
+  const offerActions = (e) => offerMenu(e, { about: deviceInfo, items: [
+    { label: 'Detail view', run: () => setShowDetail(true) },
+    { label: 'Open in a new window', run: openPopout },
+    { label: 'Widget info', run: () => setShowChannelInfo(true) },
+    ...(editMode && onConfigure ? [{ label: 'Configure', run: () => onConfigure(widget) }] : []),
+    ...(editMode && onRemove ? [{ label: 'Remove', danger: true, run: () => onRemove(widget.id) }] : []),
+  ] });
 
   // Connection state: null = no PV, 'connected' | 'disconnected'
-  const hasPv = !!connectionPv;
+  const hasPv = !!statusPv;
   const isConnected = hasPv && pvMsg != null;
   const severity = pvMsg?.severity || 'NONE';
 
@@ -139,14 +119,14 @@ const WidgetFrame = forwardRef(function WidgetFrame(
       ref={ref}
       className={`widget ${alarmClass} ${voiceHighlightClass} ${collapsed ? 'widget--collapsed' : ''} ${frameless ? 'widget--frameless' : ''} ${className || ''}`}
       style={style}
-      onContextMenu={handleContextMenu}
+      onContextMenu={offerActions}
       {...rest}
     >
       {/* Header with drag handle */}
       {!frameless && (
         <div className="widget-header widget-drag-handle">
           <div className="widget-title-area">
-            {hasPv && <span className={`widget-led ${ledClass}`} title={isConnected ? `Connected (${connectionPv})` : `Disconnected (${connectionPv})`} />}
+            {hasPv && <span className={`widget-led ${ledClass}`} title={isConnected ? `Connected (${statusPv})` : `Disconnected (${statusPv})`} />}
             <span className="widget-icon"><Icon name={icon} /></span>
             <span className="widget-title">{title}</span>
             <AlarmMark severity={severity} />
@@ -239,84 +219,17 @@ const WidgetFrame = forwardRef(function WidgetFrame(
           React's own portal-unmount path handles cleanup when `popout`
           goes back to null - nothing extra needed here. */}
       {popout && createPortal(
-        Children.map(children, (child) =>
-          child && typeof child === 'object'
-            ? cloneElement(child, { config: effectiveConfig, client })
-            : child
-        ),
+        // As high as the window, so that a right-click on its empty part is still about this device.
+        <div style={{ minHeight: '100vh' }}>
+          {Children.map(children, (child) =>
+            child && typeof child === 'object'
+              ? cloneElement(child, { config: effectiveConfig, client })
+              : child
+          )}
+        </div>,
         popout.container,
       )}
-      {/* Context Menu — portaled to body */}
-      {contextMenu && createPortal(
-        <div className="widget-context-backdrop" onClick={closeContextMenu}>
-          <div
-            className="bll-context-menu"
-            style={{ left: contextMenu.x, top: contextMenu.y }}
-            onClick={e => e.stopPropagation()}
-          >
-            <button className="bll-context-menu-item" onClick={() => { setShowDetail(true); closeContextMenu(); }}>
-              <span className="bll-context-menu-icon">⤢</span>
-              <span className="bll-context-menu-label">Detail View</span>
-            </button>
-            <button className="bll-context-menu-item" onClick={() => { openPopout(); closeContextMenu(); }}>
-              <span className="bll-context-menu-icon">↗</span>
-              <span className="bll-context-menu-label">Apri in nuova finestra</span>
-            </button>
-            {isAuthenticated && (
-              <>
-                <div className="bll-context-menu-sep" />
-                <button className="bll-context-menu-item" onClick={() => { setShowTicket(true); closeContextMenu(); }}>
-                  <span className="bll-context-menu-icon"><Icon name="ticket" /></span>
-                  <span className="bll-context-menu-label">Create Ticket</span>
-                </button>
-                <button className="bll-context-menu-item" onClick={handleSnapshot}>
-                  <span className="bll-context-menu-icon"><Icon name="snapshot" /></span>
-                  <span className="bll-context-menu-label">Snapshot &amp; Ticket</span>
-                </button>
-              </>
-            )}
-            <>
-              <div className="bll-context-menu-sep" />
-              <button className="bll-context-menu-item" onClick={() => { setShowChannelInfo(true); closeContextMenu(); }}>
-                <span className="bll-context-menu-icon"><Icon name="signal" /></span>
-                <span className="bll-context-menu-label">Widget Info</span>
-              </button>
-            </>
-            {editMode && onConfigure && (
-              <>
-                <div className="bll-context-menu-sep" />
-                <button className="bll-context-menu-item" onClick={() => { onConfigure(widget); closeContextMenu(); }}>
-                  <span className="bll-context-menu-icon"><Icon name="settings" /></span>
-                  <span className="bll-context-menu-label">Configure</span>
-                </button>
-              </>
-            )}
-            {editMode && onRemove && (
-              <button className="bll-context-menu-item" onClick={() => { onRemove(widget.id); closeContextMenu(); }}
-                style={{ color: '#f87171' }}>
-                <span className="bll-context-menu-icon"><Icon name="delete" /></span>
-                <span className="bll-context-menu-label">Remove</span>
-              </button>
-            )}
-          </div>
-        </div>,
-        document.body,
-      )}
-      {/* Ticket Modal — portaled to body */}
-      {showTicket && createPortal(
-        <CreateTicketModal
-          onClose={() => setShowTicket(false)}
-          deviceInfo={widget.config ? {
-            name: widget.config.title || title,
-            family: widget.config.family || widget.type,
-            iocName: widget.config.iocName || '',
-            pvPrefix: widget.config.pvPrefix || '',
-            zone: widget.config.zone || '',
-          } : null}
-          initialSnapshot={showTicket?.snapshot || null}
-        />,
-        document.body,
-      )}
+      {showTicket && <TicketDialog start={{ draft: { title: `${title}: `, text: `\n\n${describe({ page: 'Widget', address: window.location.href, about: deviceInfo })}` } }} onClose={() => setShowTicket(false)} />}
       {/* Channel Info Dialog */}
       {showChannelInfo && (
         <ChannelInfoDialog
@@ -329,24 +242,6 @@ const WidgetFrame = forwardRef(function WidgetFrame(
     </div>
   );
 });
-
-/**
- * Determine the PV to monitor for connection status.
- * - Single-PV widgets: use config.pv_name
- * - Device widgets: use pvPrefix + typeDef.connectionSuffix
- * - No PV configured: return null
- */
-function getConnectionPv(widget, typeDef) {
-  const cfg = widget.config || {};
-  // Single PV widgets (pv_name)
-  if (cfg.pv_name) return cfg.pv_name;
-  // Device widgets (pvPrefix + suffix)
-  if (cfg.pvPrefix) {
-    const suffix = typeDef?.connectionSuffix ?? '';
-    return cfg.pvPrefix + suffix;
-  }
-  return null;
-}
 
 function extractWidgetPvs(widget, typeDef, connectionPv) {
   const cfg = widget?.config || {};
