@@ -20,14 +20,14 @@ export function Tests({ tests, title = 'Tests' }) {
   );
 }
 
-function Input({ pv, now, onSet, disabled }) {
+export function Input({ pv, now, onSet, disabled }) {
   const [text, setText] = useState('');
   // Not a number field: browsers report nothing for "5e" on the way to "5e-7", and the typing is lost.
   const bad = pv.type !== 'string' && !Number.isFinite(Number(text));
   const send = (e) => { e.preventDefault(); if (text.trim() === '' || bad) return; onSet(pv.type === 'string' ? text : Number(text)); setText(''); };
   return (
     <form className="sio-input" onSubmit={send}>
-      <label htmlFor={`bench-${pv.name}`}><b>{pv.name}</b><small>{pv.link || (pv.device ? 'reading of the device' : 'setting')}</small></label>
+      <label htmlFor={`bench-${pv.name}`}><b>{pv.name}</b><small>{pv.link ? `${pv.link}${pv.writes ? ' (written)' : ''}` : pv.description || (pv.device ? 'reading of the device' : 'setting')}</small></label>
       {pv.labels || pv.type === 'bool' ? (
         <select id={`bench-${pv.name}`} className="search-input" disabled={disabled || !now?.connected} value={now?.connected ? String(now.value) : ''} onChange={(e) => onSet(Number(e.target.value))}>
           {!now?.connected && <option value="">—</option>}

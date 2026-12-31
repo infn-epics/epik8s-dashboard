@@ -118,3 +118,34 @@
   .sio-bench-main, .sio-files { flex-direction: column; }
   .sio-inputs, .sio-files > ul { width: 100%; border-right: 0; border-bottom: 1px solid var(--border); }
 }
+
+/* Procedures: the plan, its questions, and trying it. */
+.sio-planned { align-items: stretch; max-width: 1100px; gap: var(--space-4); }
+.sio-planned h3 { margin-bottom: var(--space-2); }
+.sio-planned .sio-table { margin: 0; }
+.sio-plan { list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.sio-plan-line { display: flex; gap: var(--space-2); padding: 5px 8px; border-left: 3px solid transparent; border-radius: var(--radius-sm); font-size: var(--font-md); line-height: 1.5; }
+.sio-plan-line > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.sio-plan-line code { padding: 1px 4px; border-radius: 3px; background: var(--well); font-size: 12px; }
+.sio-plan-line--now { border-left-color: var(--accent); background: var(--accent-soft); }
+.sio-plan-n { flex-shrink: 0; min-width: 30px; color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.sio-plan-n svg { vertical-align: -2px; }
+.sio-plan-writes { margin-left: 6px; vertical-align: -1px; color: var(--text-dim); }
+.sio-plan-new { margin-left: var(--space-2); border-color: var(--accent); }
+.sio-switch { display: inline-flex; align-items: center; gap: 6px; color: var(--text); cursor: pointer; }
+.sio-run { padding-top: 0; }
+.sio-run-state { color: var(--text); }
+.sio-run-state--failed { color: var(--alarm-major-text); }
+.sio-run-state--aborted, .sio-run-state--waiting, .sio-run-state--paused { color: var(--alarm-minor-text); }
+.sio-questions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); max-width: 92%; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
+.sio-questions fieldset { display: flex; flex-direction: column; gap: 6px; width: 100%; min-width: 0; border: 0; }
+.sio-questions legend { margin-bottom: 6px; font-weight: 600; }
+.sio-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.sio-options .ui-choice { width: auto; }
+.sio-options .ui-choice[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }
+.sio-approve { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.sio-approve p { flex: 1; min-width: 220px; }
+.sio-tests-changed { margin: var(--space-2) 0; padding-left: var(--space-2); border-left: 3px solid var(--alarm-minor); }
+.sio-tests-changed p { font-weight: 600; }
+.sio-plan-gone { font-size: var(--font-sm); padding-left: 18px; color: var(--text-dim); text-decoration: line-through; }
+.sio-logic-changes { flex: none; max-height: 45%; }

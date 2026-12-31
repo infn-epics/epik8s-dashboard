@@ -1,9 +1,10 @@
 /**
- * Soft IOCs made with AI: say what it should do, see its logic, let its tests run, try it by hand, then open a
- * merge request or take the project home.
+ * Soft IOCs and procedures made with AI, one step at a time: say what it should do, answer what the assistant asks,
+ * read the plan and approve it, let its tests run, try it by hand, then open a merge request or take the project home.
  *
  * The model writes a description, not a program. epik8s-pyioc generates the soft IOC from it, and the tests run
- * the real thing in the workshop, which cannot reach the beamline. See src/softioc/draft.js.
+ * the real thing in the workshop, which cannot reach the beamline. No test runs, and no correction is made after a
+ * test, before a person says so. See src/softioc/draft.js.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -18,6 +19,9 @@ import DevicePicker from '../common/DevicePicker.jsx';
 import AiModelSelect from '../common/AiModelSelect.jsx';
 import Bench, { Tests } from '../softioc/Bench.jsx';
 import LogicDiagram from '../softioc/LogicDiagram.jsx';
+import ProcedureBench from '../softioc/ProcedureBench.jsx';
+import ProcedurePlan from '../softioc/ProcedurePlan.jsx';
+import Questions from '../softioc/Questions.jsx';
 import { useBench } from '../softioc/hooks.js';
 import { useSoftIocs } from '../softioc/useSoftIocs.js';
 import { lineDiff } from '../../config/lineDiff.js';
@@ -26,13 +30,14 @@ import { createLookup } from '../../opi/ai/lookup.js';
 import { parseGitUrl, proposeFiles } from '../../services/gitApi.js';
 import { readChat, saveChat } from '../../services/savedChats.js';
 import { actOnBench, askSoftIoc, checkDescription, openBench } from '../../services/softiocApi.js';
-import { assemble, draftSoftIoc, failuresOf, runScenarios } from '../../softioc/draft.js';
+import { assemble, behaviourOf, draftSoftIoc, failuresOf, problemsOf, runScenarios, testChanges } from '../../softioc/draft.js';
 import { readLogic } from '../../softioc/logic.js';
 import { filesOf, saveAs, suggestPrefix, targetFile, validName, validPrefix, zipOf } from '../../softioc/proposal.js';
 import '../../styles/opi.css';
 import '../../styles/softioc.css';
 
 const EXAMPLES = [
+  'Procedure: scan the current of a quadrupole, measure the beam size on a camera at each point, and find the smallest',
   'Interlock: when the pressure of a gauge stays above a limit for 5 seconds, latch an alarm and close a valve',
   'Average of the last 60 readings of a temperature, with an alarm when it drifts more than 2 degrees from a setting',
   'New device: a chiller on TCP port 4001 with temperature, setpoint, on/off and an overheat alarm',
@@ -43,16 +48,30 @@ const defaultsOf = (d) => Object.fromEntries(Object.entries({ ...d.parameters, .
 const count = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 let versionId = 0;
 
-function Checks({ version }) {
+/** Where the version stands, and the one thing to decide now. */
+function Checks({ version, before, approved, busy, canAsk, onApprove, onCorrect }) {
   const { errors, warnings, tests } = version;
-  const failed = failuresOf(tests);
-  const bad = [...errors, ...failed];
+  const bad = problemsOf(version);
+  const what = version.kind === 'procedure' ? 'plan' : 'logic';
+  const changed = testChanges(before?.description, version.description);
+  const amount = (version.scenarios || version.description?.tests || []).length;
+  const correct = canAsk && <button type="button" className="bl-btn" disabled={busy} onClick={onCorrect}><Sparkles size={14} aria-hidden="true" /> Let the AI correct it</button>;
   return (
     <div className="opib-checks">
+      {!errors.length && !tests && amount > 0 && (
+        <div className="sio-approve">
+          <p>{approved ? `You have approved this ${what}. Its tests have not run since.` : `Read the ${what} below. Its ${count(amount, 'test')} run on simulated values once you approve it; nothing reaches the beamline.`}</p>
+          <button type="button" className="bl-btn bl-btn--primary" disabled={busy} onClick={onApprove}><CircleCheck size={14} aria-hidden="true" /> {approved ? 'Run the tests' : `Approve the ${what} and run the tests`}</button>
+        </div>
+      )}
+      {bad.length > 0 && <div className="sio-approve"><p>{errors.length ? 'epik8s-pyioc does not accept it yet.' : 'Not every test passed.'} {canAsk ? 'Let the AI correct it, or say yourself what to change.' : 'Correct it under “Description”.'}</p>{correct}</div>}
       {!bad.length && tests?.results.length > 0 && <p className="opib-ok"><CircleCheck size={14} aria-hidden="true" /> epik8s-pyioc accepts it, and {tests.results.length === 1 ? 'its test' : `all ${tests.results.length} tests`} passed on the running soft IOC.</p>}
-      {!bad.length && !tests?.results.length && <p><TriangleAlert size={14} className="opib-warn" aria-hidden="true" /> epik8s-pyioc accepts it, but no test has run.</p>}
+      {!bad.length && !tests?.results.length && (tests || !amount) && <p><TriangleAlert size={14} className="opib-warn" aria-hidden="true" /> epik8s-pyioc accepts it, but no test has run.</p>}
+      {changed.length > 0 && (
+        <div className="sio-tests-changed"><p>Its tests are not the same as in the version before. Check that they still ask the right thing.</p><ul>{changed.map((c) => <li key={c}>{c}</li>)}</ul></div>
+      )}
       {(bad.length > 0 || warnings.length > 0) && (
-        <details open={bad.length > 0}>
+        <details key={version.id} open={bad.length > 0 || !approved}>
           <summary>{bad.length > 0 ? <CircleAlert size={14} className="opib-bad" aria-hidden="true" /> : <TriangleAlert size={14} className="opib-warn" aria-hidden="true" />} {[bad.length && `${bad.length} to correct`, warnings.length && `${warnings.length} to look at`].filter(Boolean).join(', ')}</summary>
           <ul>{[...bad, ...warnings].map((e) => <li key={e}>{e}</li>)}</ul>
         </details>
@@ -61,18 +80,24 @@ function Checks({ version }) {
   );
 }
 
+function Changes({ from, to }) {
+  const { hunks } = from !== undefined && from !== to ? lineDiff(from, to) : { hunks: [] };
+  return hunks.length > 0 && <details open><summary>Changed from the version before</summary><pre>{hunks.flatMap((h) => h.rows).map((r, i) => <span key={i} className={r.kind === '+' ? 'opib-add' : r.kind === '-' ? 'opib-del' : undefined}>{r.kind} {r.text}{'\n'}</span>)}</pre></details>;
+}
+
+/** The logic as text, without its tests: the differences a diagram does not show. */
+const logicText = (v) => yaml.dump(JSON.parse(behaviourOf(v.description)), { lineWidth: 140, noRefs: true, flowLevel: 2 });
+
 function Files({ files, before }) {
   const names = Object.keys(files);
   const first = names.find((n) => /config\.yaml$/.test(n)) || names[0];
   const [at, setAt] = useState(first);
   const name = files[at] === undefined ? first : at;
-  const old = before?.[name];
-  const { hunks } = old !== undefined && old !== files[name] ? lineDiff(old, files[name]) : { hunks: [] };
   return (
     <div className="sio-files">
       <ul aria-label="Files">{names.map((n) => <li key={n}><button type="button" aria-current={n === name || undefined} onClick={() => setAt(n)}>{n}</button></li>)}</ul>
       <div className="opib-lines">
-        {hunks.length > 0 && <details open><summary>Changed from the version before</summary><pre>{hunks.flatMap((h) => h.rows).map((r, i) => <span key={i} className={r.kind === '+' ? 'opib-add' : r.kind === '-' ? 'opib-del' : undefined}>{r.kind} {r.text}{'\n'}</span>)}</pre></details>}
+        <Changes from={before?.[name]} to={files[name]} />
         <pre>{files[name]}</pre>
       </div>
     </div>
@@ -126,7 +151,7 @@ export default function SoftIOCBuilderView() {
   const [opening, setOpening] = useState(talkId); // an earlier conversation to load
   const { config, repo, branch, list, files, hub, workshop, valueFiles } = useSoftIocs({ states: false });
   const beamline = config?.beamline || config?.namespace || '';
-  const existing = useMemo(() => (from ? list.find((s) => s.name === from && s.kind === 'box') || null : null), [from, list]);
+  const existing = useMemo(() => (from ? list.find((s) => s.name === from && ['box', 'procedure'].includes(s.kind)) || null : null), [from, list]);
   const lookup = useMemo(() => createLookup(hub), [hub]);
 
   const [catalog, setCatalog] = useState(null);
@@ -180,7 +205,7 @@ export default function SoftIOCBuilderView() {
         loaded.current = key;
         const lost = [...(made.warnings || []), ...(made.lost || []).map((l) => `Not kept when you change it: ${l}`)];
         if (existing.program) lost.push(`Its program ${existing.program} is not changed and not tried here.`);
-        setVersions([{ id: ++versionId, description: made.description, kind: made.kind || null, files: made.files || null, entry: made.entry || null, defaults: null, errors: made.errors, warnings: lost, tests: null, log: [], saved: true }]);
+        setVersions([{ id: ++versionId, description: made.description, kind: made.kind || null, files: made.files || null, entry: made.entry || null, defaults: null, plan: made.plan || null, pvs: made.normalized?.pvs || null, scenarios: made.tests || null, errors: made.errors, warnings: lost, tests: null, log: [], saved: true }]);
         setAt(0);
       } catch (e) { if (on) setProblem(e.message); }
     })();
@@ -206,8 +231,8 @@ export default function SoftIOCBuilderView() {
   const earlier = items.filter((i) => i.kind === 'chats' && i.id.startsWith('softioc-')).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 8);
 
   useEffect(() => () => run.current?.abort(), []);
-  const { stop: stopBench } = bench;
-  const show = useCallback((all, i) => { setVersions(all); setAt(i); stopBench(); }, [stopBench]);
+  const { stop: stopBench, clear: clearBench } = bench;
+  const show = useCallback((all, i) => { setVersions(all); setAt(i); clearBench(); }, [clearBench]);
   /** One long task at a time, with a button that stops it. */
   const work = async (fn) => {
     const stop = new AbortController();
@@ -220,39 +245,44 @@ export default function SoftIOCBuilderView() {
     return false;
   };
 
-  const send = async (request) => {
+  /** One turn of the conversation. `problems` are what the assistant must correct in the version on show. */
+  const send = async (request, problems = []) => {
     const ask = request.trim();
     if (!ask || busy || !catalog) return;
-    const history = talk.filter((t) => t.who === 'user').map((t) => t.text).slice(-10);
     setTalk((t) => [...t, { who: 'user', text: ask }]);
-    setText(''); setSent(null); setBusy('Writing the description…');
-    let what = 'Writing the description';
+    setText(''); setSent(null); setBusy('Thinking about it…');
+    let what = 'Thinking about it';
     const failed = await work(async (signal) => {
       const made = await draftSoftIoc({
-        request: ask, description: version?.description || null, history, picked, beamline, others: list.filter((s) => s.name !== from), catalog, lookup, signal,
-        check: checkDescription, bench: openBench, act: actOnBench,
+        request: ask, description: version?.description || null, problems, talk, picked, beamline, others: list.filter((s) => s.name !== from), catalog, lookup, signal,
+        check: checkDescription,
         ask: (body) => askSoftIoc(body, { signal, onProgress: (n) => setBusy(n ? `${what}… ${n.toLocaleString()} characters` : `${what}…`) }),
-        onStep: ({ step, problems, results }) => {
-          if (step === 'ask' || step === 'repair') { what = step === 'repair' ? `Correcting ${count(problems.length, 'problem')}` : 'Writing the description'; setBusy(`${what}…`); setProgress(null); }
-          if (step === 'check') setBusy('Generating it with epik8s-pyioc and checking its PVs…');
-          if (step === 'test') { setBusy('Running it on simulated inputs…'); setProgress(results); }
+        onStep: ({ step, problems: found }) => {
+          if (step === 'check') { setBusy('Generating it with epik8s-pyioc and checking its PVs…'); return; }
+          what = step === 'repair' ? `Correcting ${count(found.length, 'problem')}` : 'Thinking about it';
+          setBusy(`${what}…`);
         },
       });
       if (signal.aborted) return;
-      if (!made.description) { setTalk((t) => [...t, { who: 'ai', text: made.reply || 'The model did not write a soft IOC. Say more about what it should do.' }]); return; }
+      const answer = { who: 'ai', text: made.reply || (made.description ? 'The plan is ready.' : made.questions?.length ? 'I need to know a little more.' : 'The model did not write a soft IOC. Say more about what it should do.'), ...(made.questions?.length ? { questions: made.questions } : {}) };
+      if (!made.description) { setTalk((t) => [...t, answer]); return; }
       const next = [...versions.slice(0, at + 1), { ...made, id: ++versionId }];
       show(next, next.length - 1);
       setView('logic');
-      setTalk((t) => [...t, { who: 'ai', text: made.reply || 'The soft IOC is ready.' }]);
+      setTalk((t) => [...t, answer]);
     });
     if (failed) setText(ask);
   };
 
-  /** Run the tests of the version on show again, or those of one that never ran. */
+  /** The person approves the version on show: only now its tests run. */
+  /** What nobody has approved does not run, not even by hand. One that the beamline already runs has been approved. */
+  const approvedNow = Boolean(version) && versions.slice(0, at + 1).some((v) => v.approved && behaviourOf(v.description) === behaviourOf(version.description));
+  const mayTry = approvedNow || Boolean(version?.saved) || !(version?.scenarios || version?.description?.tests || []).length;
   const test = () => {
-    setBusy('Running it on simulated inputs…');
+    setBusy('Running it on simulated values…'); setView('tests');
+    setVersions((all) => all.map((v) => (v.id === version.id ? { ...v, approved: true } : v)));
     return work(async (signal) => {
-      const tests = await runScenarios(version.description, { bench: openBench, act: actOnBench, signal, onStep: (r) => setProgress([...r]) });
+      const tests = await runScenarios(version.description, { scenarios: version.scenarios || undefined, bench: openBench, act: actOnBench, signal, onStep: (r) => setProgress([...r]) });
       setVersions((all) => all.map((v) => (v.id === version.id ? { ...v, tests, log: tests.log } : v)));
     });
   };
@@ -277,7 +307,7 @@ export default function SoftIOCBuilderView() {
 
   const gitRepo = parseGitUrl(repo);
   const target = targetFile(valueFiles);
-  const mayPropose = version?.kind !== 'box' ? 'A device IOC is a project of its own: download it, complete its driver, and build its image' : !version.files ? 'epik8s-pyioc does not accept it yet'
+  const mayPropose = version?.kind === 'procedure' ? 'Merge requests for procedures come later: download it for now' : version?.kind !== 'box' ? 'A device IOC is a project of its own: download it, complete its driver, and build its image' : !version.files ? 'epik8s-pyioc does not accept it yet'
     : !gitRepo ? 'The values file names no Git repository' : !token ? 'Log in to open a merge request' : !may(user, 'config.edit') ? 'Your account may not change the configuration'
       : !existing && !target ? 'The values files cannot be read' : version.saved ? 'Nothing has changed yet' : null;
   const propose = async ({ name, prefix, subject, notes }) => {
@@ -287,6 +317,7 @@ export default function SoftIOCBuilderView() {
     const { url } = await proposeFiles(gitRepo, {
       files: changes, base: existing?.branch || branch, branch: `softioc/${name}-${new Date().toISOString().slice(0, 19).replace(/\D/g, '')}`, title: subject,
       description: [notes, `Soft IOC \`${name}\`, ${version.model ? `drafted with AI in the dashboard (${version.model})` : 'made in the dashboard'} and generated by epik8s-pyioc.`, requests.length ? `Requests:\n${requests.join('\n')}` : '',
+        user && approvedNow ? `${user.name || 'The author'} approved its logic before the tests ran.` : '',
         version.errors.length ? `Checks not passed:\n${version.errors.map((e) => `- ${e}`).join('\n')}` : '',
         version.tests ? `Tests on simulated inputs: ${version.tests.results.filter((r) => r.state === 'passed').length} of ${version.tests.results.length} passed.${failed.length ? `\n${failed.map((e) => `- ${e}`).join('\n')}` : ''}` : 'No test has run.',
         version.warnings.length ? `To look at:\n${version.warnings.map((e) => `- ${e}`).join('\n')}` : ''].filter(Boolean).join('\n\n'),
@@ -300,12 +331,14 @@ export default function SoftIOCBuilderView() {
   const off = !files ? 'The assistant needs the dashboard backend.' : workshop && !ready ? workshop.workshop.reason
     : !may(user, 'config.edit') ? 'Your account may look at soft IOCs but not build them. It needs the role config.edit.' : problem || (from && list.length && !existing ? `There is no logic box “${from}”. Only those can be changed here.` : '');
   const mute = workshop && ready && !workshop.ai.enabled ? workshop.ai.reason : '';
-  const tests = progress || version?.tests?.results || (version?.description?.tests || []).map((t) => ({ name: t.name, state: 'waiting', why: '' }));
+  const procedure = version?.kind === 'procedure' && version.plan && version.pvs;
+  const last = talk.at(-1);
+  const tests = progress || version?.tests?.results || (version?.scenarios || version?.description?.tests || []).map((t) => ({ name: t.name, state: 'waiting', why: '' }));
   return (
     <div className="opi-page">
       <div className="opi-bar-top">
         <Link className="ui-icon-btn" to={{ pathname: '/softioc', search: back }} aria-label="Back to the soft IOCs" title="Back to the soft IOCs"><ArrowLeft size={16} /></Link>
-        <h1 className="opib-title">{version ? version.description.name : from || 'New soft IOC'}{version?.kind === 'device' && <span className="sio-tag">Device IOC</span>}</h1>
+        <h1 className="opib-title">{version ? version.description.name : from || 'New soft IOC'}{version?.kind === 'device' && <span className="sio-tag">Device IOC</span>}{version?.kind === 'procedure' && <span className="sio-tag">Procedure</span>}</h1>
         {version && (
           <>
             <button type="button" className="ui-icon-btn" aria-label="Previous version" title="Previous version" disabled={at <= 0 || !!busy} onClick={() => show(versions, at - 1)}><Undo2 size={16} /></button>
@@ -324,7 +357,7 @@ export default function SoftIOCBuilderView() {
               <div className="opib-talk" role="log" aria-live="polite">
                 {!talk.length && (
                   <div className="opib-intro">
-                    <p>{version ? 'Say what to change in this soft IOC.' : 'Say what the soft IOC should do, in your own words: what it watches, which limits, how long, and what it does then.'}</p>
+                    <p>{version ? 'Say what to change in it.' : 'Say in your own words what you want: something that always watches, or a procedure that starts, does its steps and ends. The assistant asks what is missing, and nothing runs before you approve it.'}</p>
                     {!version && EXAMPLES.map((e) => <button key={e} type="button" className="ui-choice" onClick={() => setText(e)}>{e}</button>)}
                     {!version && earlier.length > 0 && (
                       <>
@@ -334,19 +367,20 @@ export default function SoftIOCBuilderView() {
                     )}
                   </div>
                 )}
-                {talk.map((t, i) => <p key={i} className={`opib-said opib-said--${t.who}${t.bad ? ' opib-bad' : ''}`}>{t.text}</p>)}
+                {talk.map((t, i) => <p key={i} className={`opib-said opib-said--${t.who}${t.bad ? ' opib-bad' : ''}`}>{t.text}{t.questions && t !== last ? t.questions.map((q) => `\n• ${q.text}`).join('') : ''}</p>)}
+                {!busy && !mute && last?.questions && <Questions key={talk.length} questions={last.questions} busy={!!busy} onSend={send} />}
                 {busy && <p className="opib-said opib-said--ai" aria-busy="true"><Sparkles size={14} aria-hidden="true" /> {busy}</p>}
-                {busy && progress?.length > 0 && <Tests tests={progress} title="Tests" />}
+                {busy && view !== 'tests' && progress?.length > 0 && <Tests tests={progress} title="Tests" />}
               </div>
               {mute && <p className="opi-empty" role="status">{mute}. You can still write the description yourself, under “Description”.</p>}
               {!mute && catalog && <DevicePicker catalog={catalog} paths={[]} picked={picked} onChange={setPicked} />}
               <form className="opib-ask" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-                {!mute && <textarea className="search-input" rows={4} aria-label="Request" placeholder={version ? 'What should change?' : 'What should the soft IOC do?'} value={text} maxLength={4000}
+                {!mute && <textarea className="search-input" rows={4} aria-label="Request" placeholder={version ? 'What should change?' : last?.questions ? 'Or say it in your own words' : 'What should it do?'} value={text} maxLength={4000}
                   onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />}
                 <div className="opib-filters">
                   <AiModelSelect models={workshop?.ai?.models} />
                   {busy ? <button type="button" className="bl-btn" onClick={() => run.current?.abort()}><Square size={14} aria-hidden="true" /> Stop</button>
-                    : !mute && <button type="submit" className="bl-btn bl-btn--primary" disabled={!text.trim() || !catalog || !ready}><Send size={14} aria-hidden="true" /> {version ? 'Change it' : 'Make soft IOC'}</button>}
+                    : !mute && <button type="submit" className="bl-btn bl-btn--primary" disabled={!text.trim() || !catalog || !ready}><Send size={14} aria-hidden="true" /> {version ? 'Change it' : 'Send'}</button>}
                 </div>
               </form>
             </>
@@ -356,16 +390,20 @@ export default function SoftIOCBuilderView() {
           {version ? (
             <>
               <div className="opi-tabbar" role="tablist" aria-label="Result">
-                {[['logic', 'Logic'], ['tests', 'Tests'], ['try', 'Try it'], ['description', 'Description'], ['files', 'Files']].map(([id, label]) => <span key={id} className={`opi-tab${view === id ? ' opi-tab--on' : ''}`}><button type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}>{label}</button></span>)}
+                {[['logic', procedure ? 'Plan' : 'Logic'], ['tests', 'Tests'], ['try', 'Try it'], ['description', 'Description'], ['files', 'Files']].map(([id, label]) => <span key={id} className={`opi-tab${view === id ? ' opi-tab--on' : ''}`}><button type="button" role="tab" aria-selected={view === id} onClick={() => setView(id)}>{label}</button></span>)}
               </div>
-              <Checks version={version} />
+              {!busy && <Checks version={version} before={versions[at - 1]} approved={approvedNow} busy={!!busy} canAsk={!mute && Boolean(catalog)} onApprove={test}
+                onCorrect={() => send(version.errors.length ? 'Correct what epik8s-pyioc does not accept.' : 'Some tests failed. Correct it, and say what was wrong.', problemsOf(version))} />}
               <div className="sio-body">
-                {['logic', 'try'].includes(view) && !logic && <p className="opi-empty">{wrong || 'It appears here once epik8s-pyioc accepts the description.'}</p>}
-                {view === 'logic' && logic && <LogicDiagram logic={logic} />}
-                {view === 'try' && logic && <Bench key={version.id} bench={bench} body={{ description: version.description }} logic={logic} tests={version.description.tests || []} />}
+                {['logic', 'try'].includes(view) && !logic && !procedure && <p className="opi-empty">{wrong || 'It appears here once epik8s-pyioc accepts the description.'}</p>}
+                {view === 'logic' && procedure && <ProcedurePlan plan={version.plan} pvs={version.pvs} before={versions[at - 1]} />}
+                {view === 'try' && (logic || procedure) && !mayTry && <p className="opi-empty">Read and approve the {procedure ? 'plan' : 'logic'} first. Then you can run it here on simulated values.</p>}
+                {view === 'try' && procedure && mayTry && <ProcedureBench key={version.id} bench={bench} version={version} />}
+                {view === 'logic' && logic && !procedure && <>{versions[at - 1]?.description && <div className="opib-lines sio-logic-changes"><Changes from={logicText(versions[at - 1])} to={logicText(version)} /></div>}<LogicDiagram logic={logic} /></>}
+                {view === 'try' && logic && !procedure && mayTry && <Bench key={version.id} bench={bench} body={{ description: version.description }} logic={logic} tests={version.description.tests || []} />}
                 {view === 'tests' && (
                   <div className="sio-pad">
-                    <button type="button" className="bl-btn" disabled={!!busy || !version.files || !tests.length} onClick={test}>Run the tests again</button>
+                    {version.tests && <button type="button" className="bl-btn" disabled={!!busy || !version.files || !tests.length} onClick={test}>Run the tests again</button>}
                     {tests.length ? <Tests tests={tests} title={count(tests.length, 'test')} /> : <p className="opi-empty">It has no tests. Ask for them, or add them to the description.</p>}
                     {version.log?.length > 0 && <details className="sio-log"><summary>Messages of the soft IOC ({version.log.length})</summary><pre>{version.log.join('\n')}</pre></details>}
                   </div>
@@ -375,7 +413,7 @@ export default function SoftIOCBuilderView() {
               </div>
             </>
           ) : mute && !off && !from ? <DescriptionEditor description={null} busy={!!busy} onUse={edited} />
-            : <div className="opi-blank"><Puzzle size={28} aria-hidden="true" /><h2>{from && !off ? `Reading ${from}…` : 'The soft IOC appears here'}</h2><p>It is generated with epik8s-pyioc and tested on simulated inputs. Nothing reaches the beamline until a merge request is accepted.</p></div>}
+            : <div className="opi-blank"><Puzzle size={28} aria-hidden="true" /><h2>{from && !off ? `Reading ${from}…` : 'The plan appears here'}</h2><p>You read it and approve it, then epik8s-pyioc tests it on simulated values. Nothing reaches the beamline until a merge request is accepted.</p></div>}
         </div>
       </div>
       {asking && <ProposeDialog version={version} existing={existing} beamline={beamline} taken={list} target={target} onClose={() => setAsking(false)} onSend={propose} />}

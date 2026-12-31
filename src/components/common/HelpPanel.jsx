@@ -205,7 +205,7 @@ const HELP = {
     sections: [
       {
         heading: 'What is listed',
-        body: 'Everything the beamline repository declares, whatever way it is made:\n• **Logic boxes**: rules and expressions over PVs of other IOCs, such as soft interlocks (`softiocs:` in the values files)\n• **Device IOCs**: made with epik8s-pyioc, started with `pyioc-run`\n• **Scripts**: IOCs that run a program of their own\nThe mark beside each name says whether it runs, is paused, or keeps stopping.',
+        body: 'Everything the beamline repository declares, whatever way it is made:\n• **Logic boxes**: rules and expressions over PVs of other IOCs, such as soft interlocks (`softiocs:` in the values files)\n• **Device IOCs**: made with epik8s-pyioc, started with `pyioc-run`\n• **Procedures**: they wait, do their steps once when started, and end\n• **Scripts**: IOCs that run a program of their own\nThe mark beside each name says whether it runs, is paused, or keeps stopping.',
       },
       {
         heading: 'Logic',
@@ -222,20 +222,28 @@ const HELP = {
     ],
   },
   '/softioc/new': {
-    title: 'New soft IOC',
+    title: 'New soft IOC or procedure',
     icon: 'puzzle',
     sections: [
       {
         heading: 'Describe it',
-        body: 'Say what it watches, with which limits, for how long, and what it does then. Name the devices, or choose them from the list. The assistant writes a description; epik8s-pyioc generates the soft IOC from it.',
+        body: 'Say what it should do: something that always watches, or a procedure that starts, does its steps and ends. Name the devices, or choose them from the list. The assistant asks what is missing, and writes a description; epik8s-pyioc generates the soft IOC from it.',
       },
       {
-        heading: 'Checks and tests',
-        body: 'PVs that do not exist and errors in rules are sent back to the assistant. Then the soft IOC runs on simulated inputs and its tests are carried out. Read the logic and the tests before you use it: they show what the assistant understood.',
+        heading: 'Read it and approve it',
+        body: 'Nothing runs before you approve it. Read what it does, what it writes, and the limits. When you ask for a change, what is different is marked: also limits, conditions that are gone, and tests.',
+      },
+      {
+        heading: 'Tests',
+        body: 'After your approval the real soft IOC runs on simulated values, away from the beamline. If a test fails, you decide whether the assistant corrects it. A test changed until it passes proves nothing, so check the tests that changed.',
+      },
+      {
+        heading: 'Try a procedure',
+        body: '**Start** runs it on a simulated machine. **Rehearse** writes nothing and lists the writes it would make. **Step by step** waits for **Continue** before each step. Change a simulated value, such as the vacuum, to see how it stops and what it puts back.',
       },
       {
         heading: 'Using it',
-        body: 'A logic box goes into the beamline repository with **Open merge request**, and starts when someone merges it. A device IOC is a project of its own: **Download** it, complete `driver.py` for your device, and build its image.',
+        body: 'A logic box goes into the beamline repository with **Open merge request**, and starts when someone merges it. A device IOC is a project of its own: **Download** it, complete `driver.py` for your device, and build its image. A procedure can only be downloaded for now.',
       },
     ],
   },
