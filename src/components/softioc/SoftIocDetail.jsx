@@ -177,11 +177,11 @@ export default function SoftIocDetail({ ioc, state, hub, files, workshop, refres
         <dl>{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         {!ioc.disabled && (
           <div className="sio-actions">
-            {ioc.kind !== 'script' && <button type="button" className={`bl-btn opi-control${control ? ' opi-control--on' : ''}`} role="switch" aria-checked={control} onClick={enable}>{control ? <LockKeyholeOpen size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}{control ? 'Control enabled' : 'Enable control'}</button>}
+            {['box', 'device'].includes(ioc.kind) && <button type="button" className={`bl-btn opi-control${control ? ' opi-control--on' : ''}`} role="switch" aria-checked={control} onClick={enable}>{control ? <LockKeyholeOpen size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}{control ? 'Control enabled' : 'Enable control'}</button>}
             <button type="button" className="bl-btn" disabled={!mayOperate} title={mayOperate ? undefined : 'Needs the role ioc.control'} onClick={() => manage('restart')}><RotateCcw size={14} aria-hidden="true" /> Restart</button>
             <button type="button" className="bl-btn" disabled={!mayOperate} title={mayOperate ? 'Argo CD applies what the repository says' : 'Needs the role ioc.control'} onClick={() => manage('sync')}><RefreshCw size={14} aria-hidden="true" /> Apply repository</button>
             <button type="button" className="bl-btn" onClick={note}><NotebookPen size={14} aria-hidden="true" /> Write to the logbook</button>
-            {box && ioc.here && <Link className="bl-btn" to={{ pathname: '/softioc/new', search: `?${new URLSearchParams([...new URLSearchParams(window.location.search)].filter(([k]) => !['ioc', 'from', 'talk'].includes(k)).concat([['from', ioc.name]]))}` }}><Sparkles size={14} aria-hidden="true" /> Change it</Link>}
+            {(box || ioc.kind === 'procedure') && ioc.here && <Link className="bl-btn" to={{ pathname: '/softioc/new', search: `?${new URLSearchParams([...new URLSearchParams(window.location.search)].filter(([k]) => !['ioc', 'from', 'talk'].includes(k)).concat([['from', ioc.name]]))}` }}><Sparkles size={14} aria-hidden="true" /> Change it</Link>}
           </div>
         )}
         {ioc.kind !== 'script' && own.map((d) => {
