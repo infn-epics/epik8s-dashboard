@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest';
+import { connectUrl } from '../src/context/ConnectContext.jsx';
+import { mentionAt, mentioned } from '../src/components/connect/Composer.jsx';
+import { sections } from '../src/components/connect/ChannelList.jsx';
+import { announceable, toShow } from '../src/components/connect/Announcements.jsx';
+import { describe as about } from '../src/services/pageMenu.js';
+
+const config = (argusConnect) => ({ epicsConfiguration: { services: { argusConnect } } });
+
+describe('where Connect is', () => {
+  it('is what the configuration says, and nothing without it', () => {
+    expect(connectUrl(config({ url: 'https://connect.example/' }))).toBe('https://connect.example');
+    for (const off of [undefined, null, {}, { url: '' }, { url: 'javascript:alert(1)' }, { url: 'https://x', enabled: false }, { url: 'https://x', disable: true }]) expect(connectUrl(config(off))).toBeNull();
+    expect(connectUrl(null)).toBeNull();
+  });
+});
+
+describe('naming people', () => {
+  it('finds the name being written, with a space in it, and not an address', () => {
+    expect(mentionAt('ask @An', 7)).toEqual({ from: 4, q: 'An' });
+    expect(mentionAt('@Anna Bi', 8)).toEqual({ from: 0, q: 'Anna Bi' });
+    expect(mentionAt('@', 1)).toEqual({ from: 0, q: '' });
+    expect(mentionAt('anna@lnf', 8)).toBeNull();
+    expect(mentionAt('@Anna Bianchi please', 20)).toBeNull();
+  });
+  it('mentions only who is still named in the text, once', () => {
+    const [anna, bruno] = [{ id: 'a', name: 'Anna Bianchi' }, { id: 'b', name: 'Bruno Conti' }];
+    expect(mentioned('@Anna Bianchi look, @Anna Bianchi', [anna, bruno, anna])).toEqual(['a']);
+  });
+});
+
+const channel = (name, over = {}) => ({ id: name, name, kind: 'public', scope: 'btf', topic: '', archived_at: null, last_message_at: null, can: { post: true }, ...over, me: { subscribed: true, favorite: false, ...over.me } });
+const byId = (...l) => Object.fromEntries(l.map((c) => [c.id, c]));
+
+describe('the list of channels', () => {
+  const all = byId(
+    channel('btf'), channel('facility', { scope: null }), channel('sparc', { scope: 'sparc', me: { favorite: true } }), channel('laser', { me: { subscribed: false } }),
+    channel('old', { archived_at: '2026-01-01T00:00:00Z' }), channel('Bruno', { kind: 'direct', scope: null, last_message_at: '2026-12-01T00:00:00Z' }), channel('Carla', { kind: 'direct', scope: null, last_message_at: '2026-12-30T00:00:00Z' }),
+  );
+  const names = (q) => sections(all, q).map(([t, l]) => [t, l.map((c) => c.name)]);
+  it('has every channel once, the newest conversation first', () => {
+    expect(names()).toEqual([['Favorites', ['sparc']], ['BTF', ['btf']], ['Facility', ['facility']], ['Conversations', ['Carla', 'Bruno']], ['Other channels', ['laser']], ['Archived', ['old']]]);
+  });
+  it('is reduced by words', () => { expect(names('LAS')).toEqual([['Other channels', ['laser']]]); });
+});
+
+describe('announcements', () => {
+  const now = Date.parse('2026-12-31T12:00:00Z');
+  const b = (id, over = {}) => ({ id, author: { id: 'x' }, priority: 'info', ack_required: false, created_at: '2026-12-31T10:00:00Z', expires_at: null, cancelled_at: null, acknowledged_at: null, ...over });
+  const ids = (list, hidden = []) => toShow(list, 'me', hidden, now).map((x) => x.id);
+  it('shows the gravest first, and not what is over, withdrawn or confirmed', () => {
+    expect(ids([b('info'), b('emergency', { priority: 'emergency' }), b('over', { expires_at: '2026-12-31T11:00:00Z' }), b('withdrawn', { cancelled_at: 'x' }), b('done', { ack_required: true, acknowledged_at: 'x' })])).toEqual(['emergency', 'info']);
+  });
+  it('cannot be hidden when it asks for a confirmation, except by its author', () => {
+    const list = [b('plain'), b('asks', { ack_required: true }), b('mine', { ack_required: true, author: { id: 'me' } })];
+    expect(ids(list, ['plain', 'asks', 'mine'])).toEqual(['asks']);
+  });
+  it('are offered where the person may publish them', () => {
+    const state = (me) => ({ me, channels: byId(channel('btf'), channel('news', { kind: 'announcement' }), channel('sparc', { scope: 'sparc' }), channel('all', { kind: 'announcement', scope: null, can: { post: false } })) });
+    expect(announceable(state({ is_admin: false, capabilities: { btf: ['read', 'post', 'broadcast'], sparc: ['read', 'post'] } })).map((c) => c.id)).toEqual(['news', 'btf']);
+    expect(announceable(state({ is_admin: false, capabilities: { btf: ['read', 'post'] } })).map((c) => c.id)).toEqual(['news']);
+    expect(announceable({ me: null, channels: {} })).toEqual([]);
+  });
+});
+
+describe('what is discussed from a page', () => {
+  it('is said in plain words, with an address that is not broken by punctuation', () => {
+    const text = about({ page: 'Beamline', address: 'https://d.example/beamline', about: { pv: 'BTF:VAC:GUNSIP01' }, plain: true });
+    expect(text).toMatch(/^- Window: Beamline, .*: https:\/\/d\.example\/beamline$/m);
+    expect(text).toContain('- PV: BTF:VAC:GUNSIP01');
+  });
+});

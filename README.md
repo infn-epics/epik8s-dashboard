@@ -19,7 +19,8 @@ A modular, configuration-driven React web application that provides a **Grafana-
 - **Grafana-like UI** — Collapsible sidebar with dashboard list, toolbar, and grid editor
 - **Drag & drop layout** — react-grid-layout powered grids with resize, collapse, detail modals
 - **Personal accounts** — After login, dashboards, settings and assistant conversations are saved in the backend and follow you to every browser. Without login they stay in the browser. Export/import as JSON files either way
-- **Chat history** — The chat keeps its messages for people who join later
+- **ARGUS Connect** — Channels, direct and group conversations, threads, files, search, and announcements that people confirm, shared by every beamline and with ARGUS Field
+- **Chat history** — Where Connect is not configured, the beamline's own chat keeps its messages for people who join later
 - **Dark/Light theme** — Toggle between themes; preference saved
 - **Zone-based beamline view** — Devices grouped by zone with summary cards and expandable grids
 - **Graphical Beamline Layout editor** — React Flow canvas with device glyphs, groups/modules, shapes, connections, schematic view, and real-time PV status coloring
@@ -52,6 +53,7 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | Channel Browser | `/channels` | Paginated ChannelFinder search with live PV values and metadata |
 | Kubernetes | `/k8s` | ArgoCD applications, pods, deployments, statefulsets, nodes |
 | Tickets | `/tickets` | Tickets of the workspace in the knowledge hub, or GitHub / GitLab issues where no hub is set up |
+| **Connect** | `/connect` | Channels, conversations and announcements; also a panel beside every page |
 | Settings | `/settings` | Data source URLs and Git PAT configuration |
 
 ## Configuration of the beamline
@@ -67,6 +69,33 @@ reads that list (`src/config/beamlineFiles.js`) instead of guessing from file na
   lines of the entry change: comments and layout stay (`src/config/editValues.js`). Every edit is read back, and refused if
   anything else would change. All changed files go into one commit, after a look at the differences. Committing with a
   Keycloak login needs the role `config.edit` and a backend with a Git token that may write.
+
+## ARGUS Connect (`/connect`)
+
+Connect is a service of its own, from the repository `argus-connect`. The dashboard shows it when
+the beamline's configuration names it:
+
+```yaml
+epicsConfiguration:
+  services:
+    argusConnect:
+      enabled: true
+      url: https://argus-connect.example.org
+```
+
+- It needs the Keycloak login. The dashboard sends the person's access token to that address, and Connect decides by its
+  roles and beamlines what they can read and write. The address cannot be given in the page's own address.
+- Without this entry, or with `enabled: false`, the dashboard keeps its own chat. The history of that chat is not moved.
+- **Right-click, Discuss in Connect** starts a message with a picture of the window and what was clicked. The Connect panel is
+  left out of every picture, so that a private conversation does not end up in the logbook or a ticket.
+- A confirmed announcement says that a person has read it. It acknowledges no alarm: that is done in the alarm server.
+- What is written without a network waits in the page and is sent once when it is back. It is lost if the page is closed first.
+
+Messages are shown by the rules in `contracts/rendering.md` of argus-connect. The examples in `tests/fixtures/connect` are
+copies of those in `contracts/fixtures`: copy them again when they change.
+
+For development, `VITE_CONNECT_URL` and `VITE_OIDC_ISSUER` name the servers started by `python -m devtools.run` in
+argus-connect.
 
 ## Displays (`/opi`)
 

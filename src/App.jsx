@@ -3,6 +3,7 @@ import { Component, lazy, Suspense } from 'react';
 import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { AccountProvider } from './context/AccountContext.jsx';
+import { ConnectProvider } from './context/ConnectContext.jsx';
 import { DashboardProvider } from './context/DashboardContext.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import AppShell from './components/layout/AppShell.jsx';
@@ -31,6 +32,7 @@ const ArgusView = lazy(() => import('./components/views/ArgusView.jsx'));
 const MagnetArrayView = lazy(() => import('./components/views/magnets/MagnetArrayView.jsx'));
 const LogbookView = lazy(() => import('./components/views/LogbookView.jsx'));
 const SaveAndRestoreView = lazy(() => import('./components/views/magnets/SaveAndRestoreView.jsx'));
+const ConnectView = lazy(() => import('./components/views/ConnectView.jsx'));
 const MagnetPretuneView = lazy(() => import('./components/views/magnets/MagnetPretuneView.jsx'));
 const MagnetSaveView = lazy(() => import('./components/views/magnets/MagnetSaveView.jsx'));
 const MagnetRestoreView = lazy(() => import('./components/views/magnets/MagnetRestoreView.jsx'));
@@ -117,6 +119,7 @@ function AppRoutes() {
   return (
     <AuthProvider giturl={config?.giturl}>
       <AccountProvider>
+      <ConnectProvider>
       <DashboardProvider>
           <VoiceProvider>
             <VoiceHighlightProvider>
@@ -150,6 +153,7 @@ function AppRoutes() {
                     <Route path="/tools/saverestore" element={<SaveAndRestoreView />} />
                     <Route path="/tools/magnets/saveandrestore" element={<Moved to="/tools/saverestore" />} />
                     <Route path="/logbook" element={<LogbookView />} />
+                    <Route path="/connect" element={<ConnectView />} />
                     <Route path="*" element={<Navigate to="/dashboard" replace />} />
                   </Routes>
                   </Suspense>
@@ -158,6 +162,7 @@ function AppRoutes() {
             </VoiceHighlightProvider>
           </VoiceProvider>
       </DashboardProvider>
+      </ConnectProvider>
       </AccountProvider>
     </AuthProvider>
   );

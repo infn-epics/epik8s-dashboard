@@ -7,8 +7,9 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { NotebookPen, TicketPlus } from 'lucide-react';
+import { MessagesSquare, NotebookPen, TicketPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useConnect, useConnectState } from '../../context/ConnectContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { may } from '../../services/oidc.js';
 import { logbookStatus } from '../../services/logbookApi.js';
@@ -70,6 +71,8 @@ function Menu({ at, groups, onClose }) {
 export default function PageMenu({ pages }) {
   const { user, isAuthenticated, repoInfo } = useAuth();
   const dialogs = useDialogs();
+  const connect = useConnect();
+  const online = Boolean(useConnectState()?.person);
   const { pathname } = useLocation();
   const [at, setAt] = useState(null);         // { x, y, root, offer, copied, link }
   const [writing, setWriting] = useState(null); // { what, start, root }
@@ -125,6 +128,7 @@ export default function PageMenu({ pages }) {
     setBusy(null);
     const facts = describe({ page, address: window.location.href, about: offer.about, at: begun });
     const subject = offer.about.name || offer.about.pv;
+    if (what === 'connect') { connect.discuss({ text: `${subject ? `${subject}: ` : ''}\n\n${describe({ page, address: window.location.href, about: offer.about, at: begun, plain: true })}`, files }); return; }
     setWriting({ what, root: doc.body, start: { draft: { title: subject ? `${subject}: ` : '', text: `\n\n${facts}` }, facts, files, about: offer.about } });
   };
 
@@ -141,6 +145,7 @@ export default function PageMenu({ pages }) {
     ],
     [
       { label: 'Logbook entry', icon: NotebookPen, detail: note || 'With a picture of this window', disabled: Boolean(note), run: () => start('logbook', at) },
+      ...(connect.configured ? [{ label: 'Discuss in Connect', icon: MessagesSquare, detail: online ? 'With a picture of this window' : 'Sign in to use Connect', disabled: !online, run: () => start('connect', at) }] : []),
       { label: 'Ticket', icon: TicketPlus, detail: ticket || `With a picture of this window${git ? '' : `, in ${services.hub.workspace} of the knowledge hub`}`, disabled: Boolean(ticket), run: () => start('ticket', at) },
     ],
   ].filter((g) => g.length);

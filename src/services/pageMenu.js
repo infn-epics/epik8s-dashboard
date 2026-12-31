@@ -37,10 +37,10 @@ export const pvMenu = (pv) => (pv ? {
 } : {});
 
 /** The lines that say what an entry or a ticket is about. */
-export function describe({ page, address, about = {}, at = new Date() }) {
+export function describe({ page, address, about = {}, at = new Date(), plain = false }) {
   const device = about.name ? [about.name, [about.family, about.iocName && `IOC ${about.iocName}`, about.zone && `zone ${about.zone}`].filter(Boolean).join(', ')] : null;
   return [
-    `Window: [${page}](${address}), ${at.toLocaleString()}`,
+    plain ? `Window: ${page}, ${at.toLocaleString()}: ${address}` : `Window: [${page}](${address}), ${at.toLocaleString()}`,
     about.display && `Display: ${about.display}`,
     device && `Device: ${device[0]}${device[1] ? ` (${device[1]})` : ''}`,
     about.state && `State: ${about.state}`,

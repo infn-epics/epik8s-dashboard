@@ -1,0 +1,1025 @@
+[
+ {
+  "case": "words of a person",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000001",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 1,
+   "change_seq": 1,
+   "type": "chat.text",
+   "schema_version": 1,
+   "author": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Anna Bianchi",
+    "kind": "human"
+   },
+   "text": "Is the <b>pump</b> on?",
+   "payload": {},
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": null,
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "bubble",
+   "tone": "neutral",
+   "badge": null,
+   "title": null,
+   "body": "Is the <b>pump</b> on?",
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "a file without words",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000002",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 2,
+   "change_seq": 2,
+   "type": "chat.attachment",
+   "schema_version": 1,
+   "author": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Anna Bianchi",
+    "kind": "human"
+   },
+   "text": "",
+   "payload": {},
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": null,
+   "actions": [],
+   "attachments": [
+    {
+     "id": "44444444-4444-4444-8444-444444444444",
+     "name": "rack.png",
+     "media_type": "image/png",
+     "size": 1200
+    }
+   ],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "bubble",
+   "tone": "neutral",
+   "badge": null,
+   "title": null,
+   "body": null,
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "deleted",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000003",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 3,
+   "change_seq": 3,
+   "type": "chat.text",
+   "schema_version": 1,
+   "author": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Anna Bianchi",
+    "kind": "human"
+   },
+   "text": "",
+   "payload": {},
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": null,
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": "2026-12-31T10:05:00Z"
+  },
+  "card": {
+   "style": "line",
+   "tone": "neutral",
+   "badge": null,
+   "title": null,
+   "body": "This message was deleted",
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "an announcement",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000004",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 4,
+   "change_seq": 4,
+   "type": "chat.broadcast",
+   "schema_version": 1,
+   "author": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Anna Bianchi",
+    "kind": "human"
+   },
+   "text": "The shutter is closed until 16:00.",
+   "payload": {
+    "broadcast_id": "55555555-5555-4555-8555-555555555555",
+    "title": "Access at 15:00",
+    "ack_required": true
+   },
+   "severity": null,
+   "priority": "warning",
+   "refs": [],
+   "source": null,
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "warning",
+   "badge": "Announcement",
+   "title": "Access at 15:00",
+   "body": "The shutter is closed until 16:00.",
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "an emergency with a title only",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000005",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 5,
+   "change_seq": 5,
+   "type": "chat.broadcast",
+   "schema_version": 1,
+   "author": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Anna Bianchi",
+    "kind": "human"
+   },
+   "text": "Leave the hall",
+   "payload": {
+    "broadcast_id": "55555555-5555-4555-8555-555555555556",
+    "title": "Leave the hall",
+    "ack_required": false
+   },
+   "severity": null,
+   "priority": "emergency",
+   "refs": [],
+   "source": null,
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "critical",
+   "badge": "Emergency",
+   "title": "Leave the hall",
+   "body": null,
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "a withdrawn announcement",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000006",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 6,
+   "change_seq": 6,
+   "type": "chat.broadcast",
+   "schema_version": 1,
+   "author": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Anna Bianchi",
+    "kind": "human"
+   },
+   "text": "Leave the hall",
+   "payload": {
+    "broadcast_id": "55555555-5555-4555-8555-555555555557",
+    "title": "Leave the hall",
+    "ack_required": false,
+    "cancelled_at": "2026-12-31T10:10:00Z"
+   },
+   "severity": null,
+   "priority": "emergency",
+   "refs": [],
+   "source": null,
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "neutral",
+   "badge": "Withdrawn",
+   "title": "Leave the hall",
+   "body": null,
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "the machine changes state",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000007",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 7,
+   "change_seq": 7,
+   "type": "machine.status",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "state": "beam on",
+    "previous": "shutdown",
+    "details": "10 Hz"
+   },
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e7",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "info",
+   "badge": "Machine",
+   "title": "shutdown → beam on",
+   "body": "10 Hz",
+   "facts": [],
+   "live": true
+  }
+ },
+ {
+  "case": "something happened",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000008",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 8,
+   "change_seq": 8,
+   "type": "machine.event",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "title": "RF trip",
+    "kind": "trip",
+    "details": "Klystron 2",
+    "values": {
+     "power": 4.5,
+     "ready": false,
+     "note": null
+    }
+   },
+   "severity": "minor",
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e8",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "warning",
+   "badge": "Event",
+   "title": "RF trip",
+   "body": "Klystron 2",
+   "facts": [
+    [
+     "power",
+     "4.5"
+    ],
+    [
+     "ready",
+     "false"
+    ]
+   ],
+   "live": false
+  }
+ },
+ {
+  "case": "an alarm",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000009",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 9,
+   "change_seq": 9,
+   "type": "alarm.raised",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "alarm": "/BTF/VAC/GUNSIP01",
+    "pv": "BTF:VAC:GUNSIP01",
+    "severity": "major",
+    "status": "HIHI",
+    "value": "3.2e-6",
+    "message": "Pressure too high",
+    "occurred_at": "2026-12-31T10:00:00Z"
+   },
+   "severity": "major",
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e9",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "critical",
+   "badge": "MAJOR",
+   "title": "BTF:VAC:GUNSIP01",
+   "body": "Pressure too high",
+   "facts": [
+    [
+     "Status",
+     "HIHI"
+    ],
+    [
+     "Value",
+     "3.2e-6"
+    ]
+   ],
+   "live": true
+  }
+ },
+ {
+  "case": "many alarms in one",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000010",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 10,
+   "change_seq": 10,
+   "type": "alarm.updated",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "alarm": "/BTF/VAC",
+    "severity": "minor",
+    "occurred_at": "2026-12-31T10:00:00Z",
+    "count": 14
+   },
+   "severity": "minor",
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e10",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "warning",
+   "badge": "MINOR",
+   "title": "/BTF/VAC",
+   "body": null,
+   "facts": [
+    [
+     "Alarms",
+     "14"
+    ]
+   ],
+   "live": true
+  }
+ },
+ {
+  "case": "an alarm acknowledged in the alarm server",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000011",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 11,
+   "change_seq": 11,
+   "type": "alarm.acknowledged",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "alarm": "/BTF/VAC/GUNSIP01",
+    "pv": "BTF:VAC:GUNSIP01",
+    "severity": "major",
+    "status": "HIHI",
+    "value": "3.2e-6",
+    "message": "Pressure too high",
+    "occurred_at": "2026-12-31T10:00:00Z",
+    "acknowledged_by": "operator"
+   },
+   "severity": "major",
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e11",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "line",
+   "tone": "neutral",
+   "badge": "Acknowledged",
+   "title": "BTF:VAC:GUNSIP01",
+   "body": null,
+   "facts": [
+    [
+     "By",
+     "operator"
+    ]
+   ],
+   "live": true
+  }
+ },
+ {
+  "case": "an alarm is over",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000012",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 12,
+   "change_seq": 12,
+   "type": "alarm.cleared",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "alarm": "/BTF/VAC/GUNSIP01",
+    "pv": "BTF:VAC:GUNSIP01",
+    "severity": "ok",
+    "status": "NO_ALARM",
+    "occurred_at": "2026-12-31T10:00:00Z"
+   },
+   "severity": "ok",
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e12",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "ok",
+   "badge": "Cleared",
+   "title": "BTF:VAC:GUNSIP01",
+   "body": null,
+   "facts": [
+    [
+     "Status",
+     "NO_ALARM"
+    ]
+   ],
+   "live": true
+  }
+ },
+ {
+  "case": "maintenance begins",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000013",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 13,
+   "change_seq": 13,
+   "type": "maintenance.event",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "title": "Pump replaced",
+    "state": "started",
+    "ticket": "BTF-12"
+   },
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e13",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "warning",
+   "badge": "Maintenance: started",
+   "title": "Pump replaced",
+   "body": null,
+   "facts": [
+    [
+     "Ticket",
+     "BTF-12"
+    ]
+   ],
+   "live": false
+  }
+ },
+ {
+  "case": "a service is well again",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000014",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 14,
+   "change_seq": 14,
+   "type": "system.event",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "title": "IOC restarted",
+    "component": "btf/vac-ioc",
+    "state": "resolved"
+   },
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e14",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "ok",
+   "badge": "System",
+   "title": "IOC restarted",
+   "body": null,
+   "facts": [
+    [
+     "Component",
+     "btf/vac-ioc"
+    ]
+   ],
+   "live": false
+  }
+ },
+ {
+  "case": "a record of the hub",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000015",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 15,
+   "change_seq": 15,
+   "type": "asset.reference",
+   "schema_version": 1,
+   "author": {
+    "id": "11111111-1111-4111-8111-111111111111",
+    "name": "Anna Bianchi",
+    "kind": "human"
+   },
+   "text": "",
+   "payload": {
+    "note": "This one"
+   },
+   "severity": null,
+   "priority": null,
+   "refs": [
+    {
+     "kind": "beam_element",
+     "uid": "u-1",
+     "label": "QUATB101"
+    }
+   ],
+   "source": null,
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "neutral",
+   "badge": "Beam element",
+   "title": "QUATB101",
+   "body": "This one",
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "a logbook entry",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000016",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 16,
+   "change_seq": 16,
+   "type": "logbook.entry",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "entry_id": "1234",
+    "title": "Night shift",
+    "excerpt": "Quiet"
+   },
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e16",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "event",
+   "tone": "neutral",
+   "badge": "Logbook",
+   "title": "Night shift",
+   "body": "Quiet",
+   "facts": [
+    [
+     "Entry",
+     "1234"
+    ]
+   ],
+   "live": false
+  }
+ },
+ {
+  "case": "an answer of ARGUS",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000017",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 17,
+   "change_seq": 17,
+   "type": "argus.response",
+   "schema_version": 1,
+   "author": {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "name": "ARGUS",
+    "kind": "argus"
+   },
+   "text": "The **pump** was replaced in May.",
+   "payload": {
+    "state": "done",
+    "sources": []
+   },
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e17",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "bubble",
+   "tone": "neutral",
+   "badge": "ARGUS",
+   "title": null,
+   "body": "The **pump** was replaced in May.",
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "an answer that failed",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000018",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 18,
+   "change_seq": 18,
+   "type": "argus.response",
+   "schema_version": 1,
+   "author": {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "name": "ARGUS",
+    "kind": "argus"
+   },
+   "text": "The model did not answer.",
+   "payload": {
+    "state": "failed",
+    "sources": []
+   },
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e18",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "bubble",
+   "tone": "warning",
+   "badge": "ARGUS (failed)",
+   "title": null,
+   "body": "The model did not answer.",
+   "facts": [],
+   "live": false
+  }
+ },
+ {
+  "case": "something ARGUS noticed",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000019",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 19,
+   "change_seq": 19,
+   "type": "argus.insight",
+   "schema_version": 1,
+   "author": {
+    "id": "33333333-3333-4333-8333-333333333333",
+    "name": "ARGUS",
+    "kind": "argus"
+   },
+   "text": "All after the cooling alarm.",
+   "payload": {
+    "title": "Three trips in an hour",
+    "kind": "observation",
+    "sources": []
+   },
+   "severity": null,
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "example",
+    "event_id": "e19",
+    "correlation_id": null
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null
+  },
+  "card": {
+   "style": "bubble",
+   "tone": "info",
+   "badge": "ARGUS",
+   "title": "Three trips in an hour",
+   "body": "All after the cooling alarm.",
+   "facts": [],
+   "live": false
+  }
+ }
+]

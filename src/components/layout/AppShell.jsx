@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   Archive, ArchiveRestore, Atom, Boxes, Camera, ChevronDown, ChevronRight, CircleHelp, Cog, Container, FileDown, FileText, FolderOpen, Gauge,
-  LayoutDashboard, Magnet, NotebookPen, Map as MapIcon, MessageSquare, Mic, Monitor, Moon, Puzzle, Radio, Save, Search, Settings, SlidersHorizontal, SquareTerminal,
+  LayoutDashboard, Magnet, NotebookPen, Map as MapIcon, MessageSquare, MessagesSquare, Mic, Monitor, Moon, Puzzle, Radio, Save, Search, Settings, SlidersHorizontal, SquareTerminal,
   Sun, Table2, TicketCheck, Upload, Waypoints, Wrench,
 } from 'lucide-react';
 import { usePvwsStatus } from '../../hooks/usePv.js';
@@ -12,6 +12,10 @@ import HelpPanel from '../common/HelpPanel.jsx';
 import PageMenu from '../common/PageMenu.jsx';
 import Sidebar from './Sidebar.jsx';
 import ChatConsole from '../consoles/ChatConsole.jsx';
+import ConnectPanel from '../connect/ConnectPanel.jsx';
+import { Banners } from '../connect/Announcements.jsx';
+import { useConnect, useConnectState } from '../../context/ConnectContext.jsx';
+import { unreadIn } from '../../services/connect/client.js';
 import SystemConsole from '../consoles/SystemConsole.jsx';
 import VoiceConsole from '../consoles/VoiceConsole.jsx';
 import CertWarningBanner from '../common/CertWarningBanner.jsx';
@@ -76,8 +80,24 @@ function NavItems({ items }) {
 
 const MAGNET_PROCEDURE_PATHS = [
   '/tools/magnets/array', '/tools/magnets/pretune', '/tools/magnets/save', '/tools/magnets/restore',
-  '/tools/magnets/save-dataset', '/tools/magnets/load-dataset', '/tools/saverestore', '/logbook',
+  '/tools/magnets/save-dataset', '/tools/magnets/load-dataset', '/tools/saverestore', '/logbook', '/connect',
 ];
+
+/** Opens Connect, and says what is new there: a number for what is addressed to the person, a dot for the rest. */
+function ConnectButton() {
+  const { panel, setPanel } = useConnect();
+  const state = useConnectState();
+  const { pathname } = useLocation();
+  const [mine, other] = [state.unread, unreadIn(state)];
+  const news = mine ? `, ${mine} for you` : other ? ', new messages' : '';
+  return (
+    <button className={`console-toggle-btn ${panel ? 'active' : ''}`} onClick={() => setPanel((o) => !o)} disabled={pathname === '/connect'}
+      title={`Connect${news}`} aria-label={`Connect${news}`} aria-pressed={panel}>
+      <MessagesSquare size={16} aria-hidden="true" />
+      {mine > 0 ? <span className="cn-dot">{mine > 99 ? '99+' : mine}</span> : other > 0 && <span className="cn-dot cn-dot--quiet" />}
+    </button>
+  );
+}
 
 /**
  * AppShell — professional layout with grouped navbar, console panels, sidebar.
@@ -95,6 +115,7 @@ const MAGNET_PROCEDURE_PATHS = [
 export default function AppShell({ children, theme, onToggleTheme }) {
   const { pvwsClient, devices, config, voiceConfig } = useApp();
   const connected = usePvwsStatus(pvwsClient);
+  const connect = useConnect();
   const location = useLocation();
   const isDashboard = location.pathname === '/dashboard';
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -223,6 +244,7 @@ export default function AppShell({ children, theme, onToggleTheme }) {
         { to: '/tools/saverestore', icon: Boxes, label: 'Save & Restore',
           title: 'Snapshots of the machine: take, compare and restore them' },
         { to: '/logbook', icon: NotebookPen, label: 'Logbook', title: 'Read and write the electronic logbook' },
+        ...(connect.configured ? [{ to: '/connect', icon: MessagesSquare, label: 'Connect', title: 'Channels, conversations and announcements' }] : []),
       ],
     },
   ];
@@ -273,7 +295,7 @@ export default function AppShell({ children, theme, onToggleTheme }) {
         </nav>
 
         <div className="navbar-status">
-          <button
+          {connect.configured ? <ConnectButton /> : <button
             className={`console-toggle-btn ${chatOpen ? 'active' : ''}`}
             onClick={() => { setChatOpen(o => !o); setChatDetached(false); }}
             title="Chat"
@@ -281,7 +303,7 @@ export default function AppShell({ children, theme, onToggleTheme }) {
             aria-pressed={chatOpen}
           >
             <MessageSquare size={16} aria-hidden="true" />
-          </button>
+          </button>}
           <button
             className={`console-toggle-btn ${systemOpen ? 'active' : ''}`}
             onClick={() => { setSystemOpen(o => !o); setSystemDetached(false); }}
@@ -326,6 +348,7 @@ export default function AppShell({ children, theme, onToggleTheme }) {
       </header>
 
       <CertWarningBanner />
+      {connect.configured && <Banners />}
 
       <div className="app-body">
         {isDashboard && (
@@ -337,10 +360,11 @@ export default function AppShell({ children, theme, onToggleTheme }) {
         <main id="content" tabIndex={-1} className={`app-content ${isDashboard ? 'with-sidebar' : ''}`}>
           {children}
         </main>
+        {connect.configured && connect.panel && location.pathname !== '/connect' && <ConnectPanel />}
       </div>
 
       {/* Console panels — docked at bottom or detached (floating) */}
-      {chatOpen && (
+      {chatOpen && !connect.configured && (
         <ChatConsole
           detached={chatDetached}
           onDetach={() => setChatDetached(true)}

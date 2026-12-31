@@ -2,26 +2,10 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import html2canvas from 'html2canvas-pro';
 import { chatFile } from '../../services/accountApi.js';
 import { createBackendWs } from '../../services/backendWs.js';
+import { beep } from '../../services/beep.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useDraggable } from '../../hooks/useDraggable.js';
 import Icon from '../common/Icon.jsx';
-
-// Notification sound — short beep via Web Audio API
-function playNotificationSound() {
-  try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.type = 'sine';
-    osc.frequency.value = 880;
-    gain.gain.value = 0.3;
-    osc.start();
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
-    osc.stop(ctx.currentTime + 0.4);
-  } catch { /* audio not available */ }
-}
 
 function isImage(name) {
   return /\.(png|jpe?g|gif|webp|svg|bmp)$/i.test(name);
@@ -92,7 +76,7 @@ export default function ChatConsole({ detached, onDetach, onClose }) {
         return next.length > MAX_MESSAGES ? next.slice(-MAX_MESSAGES) : next;
       });
       if (msg.broadcast && msg.user !== userName) {
-        playNotificationSound();
+        beep();
       }
     });
 
