@@ -85,13 +85,13 @@ const MAGNET_PROCEDURE_PATHS = [
 
 /** Opens Connect, and says what is new there: a number for what is addressed to the person, a dot for the rest. */
 function ConnectButton() {
-  const { panel, setPanel } = useConnect();
+  const { panel, toggle } = useConnect();
   const state = useConnectState();
   const { pathname } = useLocation();
   const [mine, other] = [state.unread, unreadIn(state)];
   const news = mine ? `, ${mine} for you` : other ? ', new messages' : '';
   return (
-    <button className={`console-toggle-btn ${panel ? 'active' : ''}`} onClick={() => setPanel((o) => !o)} disabled={pathname === '/connect'}
+    <button className={`console-toggle-btn ${panel ? 'active' : ''}`} onClick={toggle} disabled={pathname === '/connect'}
       title={`Connect${news}`} aria-label={`Connect${news}`} aria-pressed={panel}>
       <MessagesSquare size={16} aria-hidden="true" />
       {mine > 0 ? <span className="cn-dot">{mine > 99 ? '99+' : mine}</span> : other > 0 && <span className="cn-dot cn-dot--quiet" />}

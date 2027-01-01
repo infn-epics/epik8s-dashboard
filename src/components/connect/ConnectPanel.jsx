@@ -1,6 +1,6 @@
 /** Connect beside the page: one thing at a time. The same parts, side by side, make the page /connect. */
 import { useState } from 'react';
-import { Bell, List, Maximize2, Megaphone, MessagesSquare, Search, Smartphone, X } from 'lucide-react';
+import { AppWindow, Bell, List, Maximize2, Megaphone, MessagesSquare, Search, Smartphone, X } from 'lucide-react';
 import { useConnect, useConnectState } from '../../context/ConnectContext.jsx';
 import { Modal } from '../ui/Dialogs.jsx';
 import { Tracking } from './Announcements.jsx';
@@ -49,19 +49,27 @@ export function Tabs() {
   );
 }
 
-export default function ConnectPanel() {
+/** Opens Connect in a window of its own. Nothing in that window. */
+export function WindowButton() {
+  const { apart, toWindow } = useConnect();
+  return apart ? null : <button type="button" className="ui-icon-btn" aria-label="Open in its own window" title="Open in its own window" onClick={toWindow}><AppWindow size={15} /></button>;
+}
+
+/** `apart`: it is the whole window, and not beside a page. */
+export default function ConnectPanel({ apart = false }) {
   const { place, go, setPanel, openPage, signedIn } = useConnect();
   const state = useConnectState();
   const channel = place.view === 'chat' ? state.channels[place.channel] : null;
   const usable = signedIn && state.status !== 'refused' && (state.person || state.status !== 'signin');
   return (
     // Not in the pictures for the logbook, a ticket or a channel: what is open here may be private.
-    <aside className="cn-panel" aria-label="ARGUS Connect" data-picture-ignore="" onKeyDown={(e) => { if (e.key === 'Escape' && !e.defaultPrevented && !e.target.closest('dialog')) setPanel(false); }}>
+    <aside className="cn-panel" aria-label="ARGUS Connect" data-picture-ignore="" onKeyDown={(e) => { if (!apart && e.key === 'Escape' && !e.defaultPrevented && !e.target.closest('dialog')) setPanel(false); }}>
       <header className="cn-bar cn-panel-bar">
         <MessagesSquare size={16} aria-hidden="true" /><strong>Connect</strong>
         <span className="cn-tabs">{usable && state.person && <Tabs />}</span>
-        <button type="button" className="ui-icon-btn" aria-label="Open as a page" title="Open as a page" onClick={openPage}><Maximize2 size={15} /></button>
-        <button type="button" className="ui-icon-btn" aria-label="Close Connect" title="Close" onClick={() => setPanel(false)}><X size={16} /></button>
+        <WindowButton />
+        {!apart && <button type="button" className="ui-icon-btn" aria-label="Open as a page" title="Open as a page" onClick={openPage}><Maximize2 size={15} /></button>}
+        {!apart && <button type="button" className="ui-icon-btn" aria-label="Close Connect" title="Close" onClick={() => setPanel(false)}><X size={16} /></button>}
       </header>
       <Status />
       {usable && state.person && (

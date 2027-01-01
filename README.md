@@ -53,7 +53,7 @@ Open http://localhost:5173. Place your `values.yaml` in `public/` or pass `?valu
 | Channel Browser | `/channels` | Paginated ChannelFinder search with live PV values and metadata |
 | Kubernetes | `/k8s` | ArgoCD applications, pods, deployments, statefulsets, nodes |
 | Tickets | `/tickets` | Tickets of the workspace in the knowledge hub, or GitHub / GitLab issues where no hub is set up |
-| **Connect** | `/connect` | Channels, conversations and announcements; also a panel beside every page |
+| **Connect** | `/connect` | Channels, conversations and announcements; also a panel beside every page, or a window of its own (`/connect/window`) |
 | Settings | `/settings` | Data source URLs and Git PAT configuration |
 
 ## Configuration of the beamline
@@ -88,6 +88,9 @@ epicsConfiguration:
 - Without this entry, or with `enabled: false`, the dashboard keeps its own chat. The history of that chat is not moved.
 - **Right-click, Discuss in Connect** starts a message with a picture of the window and what was clicked. The Connect panel is
   left out of every picture, so that a private conversation does not end up in the logbook or a ticket.
+- **Open in its own window** is in the panel and on the page, for a second screen. The window has its own connection and stays
+  when the dashboard is reloaded or closed. While it is connected it alone rings and notifies. Made narrow, it shows one thing
+  at a time.
 - A confirmed announcement says that a person has read it. It acknowledges no alarm: that is done in the alarm server.
 - What is written without a network waits in the page and is sent once when it is back. It is lost if the page is closed first.
 

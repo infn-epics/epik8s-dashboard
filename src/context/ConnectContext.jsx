@@ -8,7 +8,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from './AppContext.jsx';
 import { useAuth } from './AuthContext.jsx';
+import { useDialogs } from '../components/ui/Dialogs.jsx';
 import { createConnect } from '../services/connect/client.js';
+import { openWindow, WINDOW_PATH, windowTells } from '../services/connect/window.js';
 import { getAccessToken } from '../services/oidc.js';
 import { beep } from '../services/beep.js';
 import { version } from '../../package.json';
@@ -35,6 +37,7 @@ export function useConnectState() {
 export function ConnectProvider({ children }) {
   const { config } = useApp();
   const { user, token, provider } = useAuth();
+  const { toast } = useDialogs();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const url = useMemo(() => connectUrl(config, import.meta.env || {}), [config]);
@@ -44,6 +47,8 @@ export function ConnectProvider({ children }) {
   const [draft, setDraft] = useState(null); // { text, files }, for whichever conversation is opened next
   const [desktop, setDesktopState] = useState(() => localStorage.getItem(DESKTOP) === '1');
   const told = useRef(() => {});
+  const apart = pathname === WINDOW_PATH;
+  const own = useRef(null); // the window this page opened
 
   const client = useMemo(() => (url ? createConnect({ base: url, getToken: getAccessToken, name: `web/${version}`, onEvent: (e) => told.current(e) }) : null), [url]);
   const person = provider === 'keycloak' ? user?.id : null;
@@ -62,7 +67,7 @@ export function ConnectProvider({ children }) {
 
   const go = useCallback((to) => {
     setPlace((p) => (typeof to === 'function' ? to(p) : to));
-    if (pathname !== '/connect') setPanel(true);
+    if (!pathname.startsWith('/connect')) setPanel(true);
   }, [pathname]);
   const show = useCallback((channel, { thread = null, message = null } = {}) => go({ view: 'chat', channel, thread, message }), [go]);
   const discuss = useCallback((what) => { setDraft(what); go((p) => (p.view === 'chat' && p.channel ? { ...p, thread: null } : { view: 'list' })); }, [go]);
@@ -73,7 +78,16 @@ export function ConnectProvider({ children }) {
     return yes === on;
   }, []);
 
-  told.current = (e) => {
+  const toWindow = useCallback(() => {
+    own.current = openWindow(place);
+    if (own.current) setPanel(false);
+    else toast('The browser blocked the new window. Allow pop-ups for this site and try again.', 'warning');
+  }, [place, toast]);
+  /** The button in the bar: the window when there is one, the panel otherwise. */
+  const toggle = useCallback(() => { if (own.current && !own.current.closed) toWindow(); else setPanel((o) => !o); }, [toWindow]);
+
+  told.current = async (e) => {
+    if (!apart && await windowTells().catch(() => false)) return;
     const urgent = e.type === 'broadcast' && ['critical', 'emergency'].includes(e.broadcast.priority);
     if (urgent) beep();
     if (!desktop || document.hasFocus() || window.Notification?.permission !== 'granted') return;
@@ -89,8 +103,8 @@ export function ConnectProvider({ children }) {
   };
 
   const value = useMemo(() => ({
-    configured: Boolean(client), client, signedIn: Boolean(person), panel, setPanel, place, go, show, draft, setDraft, discuss, desktop, setDesktop,
+    configured: Boolean(client), client, signedIn: Boolean(person), panel, setPanel, toggle, apart, toWindow, place, go, show, draft, setDraft, discuss, desktop, setDesktop,
     openPage: () => { setPanel(false); navigate('/connect'); },
-  }), [client, person, panel, place, go, show, draft, discuss, desktop, setDesktop, navigate]);
+  }), [client, person, panel, toggle, apart, toWindow, place, go, show, draft, discuss, desktop, setDesktop, navigate]);
   return <ConnectContext.Provider value={value}>{children}</ConnectContext.Provider>;
 }

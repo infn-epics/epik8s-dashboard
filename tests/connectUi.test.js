@@ -3,6 +3,7 @@ import { connectUrl } from '../src/context/ConnectContext.jsx';
 import { mentionAt, mentioned } from '../src/components/connect/Composer.jsx';
 import { sections } from '../src/components/connect/ChannelList.jsx';
 import { announceable, toShow } from '../src/components/connect/Announcements.jsx';
+import { askedPlace, placeParams } from '../src/services/connect/window.js';
 import { describe as about } from '../src/services/pageMenu.js';
 
 const config = (argusConnect) => ({ epicsConfiguration: { services: { argusConnect } } });
@@ -68,5 +69,18 @@ describe('what is discussed from a page', () => {
     const text = about({ page: 'Beamline', address: 'https://d.example/beamline', about: { pv: 'BTF:VAC:GUNSIP01' }, plain: true });
     expect(text).toMatch(/^- Window: Beamline, .*: https:\/\/d\.example\/beamline$/m);
     expect(text).toContain('- PV: BTF:VAC:GUNSIP01');
+  });
+});
+
+describe('Connect in its own window', () => {
+  it('opens where the page was', () => {
+    expect(placeParams({ view: 'chat', channel: 'a', thread: null, message: 'm' })).toEqual({ c: 'a', m: 'm' });
+    for (const p of [undefined, { view: 'list' }, { view: 'news', channel: 'a' }]) expect(placeParams(p)).toEqual({});
+  });
+  it('goes only where a page of the same dashboard says', () => {
+    const place = { view: 'chat', channel: 'a' };
+    expect(askedPlace({ origin: 'https://d', data: { connect: place } }, 'https://d')).toBe(place);
+    expect(askedPlace({ origin: 'https://other', data: { connect: place } }, 'https://d')).toBeNull();
+    for (const data of [null, 'x', {}, { connect: {} }]) expect(askedPlace({ origin: 'https://d', data }, 'https://d')).toBeNull();
   });
 });

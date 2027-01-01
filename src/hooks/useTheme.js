@@ -16,8 +16,10 @@ export function useTheme() {
   // The theme chosen in another browser arrived from the account.
   useEffect(() => {
     const take = () => setTheme(localStorage.getItem(THEME_KEY) || 'dark');
+    const other = (e) => { if (e.key === THEME_KEY) take(); }; // or in another window of this browser
     window.addEventListener(SETTINGS_EVENT, take);
-    return () => window.removeEventListener(SETTINGS_EVENT, take);
+    window.addEventListener('storage', other);
+    return () => { window.removeEventListener(SETTINGS_EVENT, take); window.removeEventListener('storage', other); };
   }, []);
 
   const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));

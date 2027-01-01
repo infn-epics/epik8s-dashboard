@@ -4,6 +4,7 @@ import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { AccountProvider } from './context/AccountContext.jsx';
 import { ConnectProvider } from './context/ConnectContext.jsx';
+import { WINDOW_PATH } from './services/connect/window.js';
 import { DashboardProvider } from './context/DashboardContext.jsx';
 import { useTheme } from './hooks/useTheme.js';
 import AppShell from './components/layout/AppShell.jsx';
@@ -33,6 +34,7 @@ const MagnetArrayView = lazy(() => import('./components/views/magnets/MagnetArra
 const LogbookView = lazy(() => import('./components/views/LogbookView.jsx'));
 const SaveAndRestoreView = lazy(() => import('./components/views/magnets/SaveAndRestoreView.jsx'));
 const ConnectView = lazy(() => import('./components/views/ConnectView.jsx'));
+const ConnectWindow = lazy(() => import('./components/views/ConnectWindow.jsx'));
 const MagnetPretuneView = lazy(() => import('./components/views/magnets/MagnetPretuneView.jsx'));
 const MagnetSaveView = lazy(() => import('./components/views/magnets/MagnetSaveView.jsx'));
 const MagnetRestoreView = lazy(() => import('./components/views/magnets/MagnetRestoreView.jsx'));
@@ -77,6 +79,7 @@ function Moved({ to }) {
 function AppRoutes() {
   const { loading, error, config, resetGitConfig, gitConfig } = useApp();
   const { theme, toggleTheme } = useTheme();
+  const { pathname } = useLocation();
 
   if (loading) {
     return (
@@ -113,6 +116,18 @@ function AppRoutes() {
           </div>
         )}
       </div>
+    );
+  }
+
+  if (pathname === WINDOW_PATH) {
+    return (
+      <AuthProvider giturl={config?.giturl}>
+        <AccountProvider>
+          <ConnectProvider>
+            <Suspense fallback={<div className="app-loading"><div className="spinner" /></div>}><ConnectWindow /></Suspense>
+          </ConnectProvider>
+        </AccountProvider>
+      </AuthProvider>
     );
   }
 

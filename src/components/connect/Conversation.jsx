@@ -72,7 +72,7 @@ function List({ channel, messages, waiting, target, inThread = false, onThread, 
     const el = ref.current;
     end.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
     setAway(!end.current);
-    if (end.current) onEnd?.();
+    if (end.current && document.hasFocus()) onEnd?.(); // a new message scrolls by itself, also where nobody is looking
     if (el.scrollTop < 80 && more && !loading) onOlder?.();
   };
   // Read is what was on the screen of a window somebody is using.

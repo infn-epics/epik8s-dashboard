@@ -24,7 +24,9 @@ function Emoji({ onPick, onClose }) {
 
 /** What a service offers beside its message, as far as this dashboard can do it. */
 function Actions({ message }) {
-  const navigate = useNavigate();
+  const { apart } = useConnect();
+  const here = useNavigate();
+  const navigate = apart ? (path) => window.open(path, '_blank') : here; // Connect's own window stays what it is
   const all = [...message.actions];
   const pv = message.payload?.pv;
   if (pv && !all.some((a) => a.kind === 'live_values')) all.push({ kind: 'live_values', target: { pv } });
