@@ -142,6 +142,7 @@ Every soft IOC that the beamline repository declares, with its state:
 |------|------------|
 | **Logic box** | Rules and expressions over PVs of other IOCs, such as a soft interlock: an entry of `softiocs:` and its `config.yaml` |
 | **Device IOC** | A project made with [epik8s-pyioc](https://github.com/infn-epics/epik8s-pyioc), started with `pyioc-run` |
+| **Procedure** | A soft IOC with a start and an end, such as a scan: it waits, `START` runs its steps once, and it puts back what it moved |
 | **Script** | An IOC that runs a program of its own |
 
 For a logic box the page draws what it reads, works out and writes, with live values. The parts of a condition that are
@@ -150,15 +151,20 @@ shows Pause, Resume and Clear (role `pv.write`); **Restart** and **Apply reposit
 
 ### Making one with AI (`/softioc/new`)
 
-1. Say what it should do. The model writes a *description*: names, links and expressions, never a program.
-2. epik8s-pyioc checks the description and generates the soft IOC. PVs that do not exist are sent back to the model.
-3. The soft IOC runs on simulated inputs, cut off from the beamline, and its tests are carried out. A test that fails
-   goes back to the model too.
-4. Read the logic, and try it by hand under **Try it**. The description can also be written or changed by hand.
-5. A logic box goes into the repository with a merge request. A device IOC is downloaded: its `driver.py` has to be
-   completed for the device.
+1. Say what it should do. The assistant asks what is missing: which device, which limits, what must stop it.
+2. The model writes a *description*: names, links, steps and expressions, never a program. epik8s-pyioc checks it, and
+   errors and PVs that do not exist go back to the model.
+3. Read the plan of a procedure, or the logic of a box, with everything it writes and the limits. **Nothing runs before
+   you approve it.** What a later version changes is marked, also limits, conditions that are gone and tests.
+4. epik8s-pyioc generates it and runs its tests on simulated values, cut off from the beamline. When a test fails you
+   decide whether the assistant corrects it. A new plan needs a new approval; a corrected test alone does not.
+5. **Try it** by hand. A procedure has the buttons its operator will have, a rehearsal that writes nothing, a run step by
+   step, and a report of every write.
+6. A logic box goes into the repository with a merge request. A device IOC is downloaded: its `driver.py` has to be
+   completed for the device. A procedure can only be downloaded for now.
 
-An existing logic box can be changed in the same way. Set-up: see
+An existing logic box or procedure can be changed in the same way. Procedures need a workshop with epik8s-pyioc newer
+than 0.4.0. They do not replace an interlock. Set-up: see
 [k8s-backend/README.md](k8s-backend/README.md#soft-ioc-workshop).
 
 ## Right-click menu

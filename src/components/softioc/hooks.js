@@ -39,6 +39,8 @@ export function useBench() {
     setBench((b) => (b.state === 'idle' ? b : { ...b, state: 'ended', why: b.why || 'Stopped' }));
   }, []);
   useEffect(() => () => { run.current?.stop.abort(); run.current = null; }, []);
+  /** Stop and forget: for another version, whose plan these values do not belong to. */
+  const clear = useCallback(() => { run.current?.stop.abort(); run.current = null; setBench(NOTHING); }, []);
 
   const start = useCallback(async (body, scenarios = []) => {
     run.current?.stop.abort();
@@ -79,5 +81,5 @@ export function useBench() {
     try { await actOnBench(id, action); } catch (e) { setBench((b) => ({ ...b, refused: { name: action.name || '', why: e.message } })); }
   }, []);
 
-  return useMemo(() => ({ ...bench, start, stop, act }), [bench, start, stop, act]);
+  return useMemo(() => ({ ...bench, start, stop, clear, act }), [bench, start, stop, clear, act]);
 }

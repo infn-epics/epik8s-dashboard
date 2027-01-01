@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import yaml from 'js-yaml';
-import { INSTRUCTIONS, checkRequest, messagesFor, mountSoftIoc } from '../k8s-backend/softioc.js';
+import { INSTRUCTIONS, checkRequest, messagesFor, mountSoftIoc, questionsOf } from '../k8s-backend/softioc.js';
 import { requiredCapability } from '../k8s-backend/auth.js';
 import { readUpdate } from '../src/opi/pvs.js';
 import { proposeFiles } from '../src/services/gitApi.js';
 import { createCatalog } from '../src/opi/ai/catalog.js';
-import { assemble, checkLinks, draftSoftIoc, failuresOf, runScenarios } from '../src/softioc/draft.js';
+import { goneFrom, termsOf } from '../src/components/softioc/ProcedurePlan.jsx';
+import { answersText } from '../src/components/softioc/Questions.jsx';
+import { assemble, behaviourOf, checkLinks, draftSoftIoc, failuresOf, outsideOf, runScenarios, testChanges } from '../src/softioc/draft.js';
 import { evaluate, explain, parse } from '../src/softioc/expression.js';
 import { addressOf, listSoftIocs } from '../src/softioc/inventory.js';
 import { edgesOf, follow, linksOf, readLogic } from '../src/softioc/logic.js';
@@ -90,6 +92,10 @@ describe('the soft IOCs of a beamline', () => {
     expect(by('other')).toMatchObject({ here: false, program: null });
     expect([by('chl').devices[0].prefix, addressOf(by('chl').devices[0])]).toEqual(['LAB:CHL:C1', '10.0.0.1:4001']);
   });
+  it('tells a procedure from a logic box', () => {
+    const [one] = listSoftIocs({ beamline: 'LAB', softiocs: [{ name: 'scan', iocprefix: 'LAB:PROC:SCAN', softiocType: 'procedure', module: 'procedure', className: 'Procedure' }] });
+    expect([one.kind, one.app]).toEqual(['procedure', 'lab-scan-softioc']);
+  });
   it('says plainly how one is doing', () => {
     const pod = (c, phase = 'Running') => ({ pods: new Map([['lock-0', { status: { phase, containerStatuses: [c] } }]]), apps: new Map([['lab-lock-softioc', {}]]) });
     const say = (cluster, status) => stateOf(by('Lock'), cluster, () => (status === undefined ? { connected: false } : { connected: true, value: status })).text;
@@ -134,13 +140,58 @@ describe('drafting with a model', () => {
     const broken = await runScenarios(description('LAB:VAC:P'), { ...tools, bench: async () => { throw new Error('busy'); } });
     expect(failuresOf(broken)).toEqual(['Test “bad” did not run', 'The bench stopped: busy']);
   });
-  it('gives the model its mistakes until the tests pass', async () => {
-    const answers = [description('LAB:VAC:PRESS'), description('LAB:VAC:P', 1), description('LAB:VAC:P')];
+  const none = () => createCatalog({ files: { tree: async () => ({ root: 'opi', files: [], missing: [] }) }, config: {}, cameras: [] });
+  it('gives the model its mistakes, but runs nothing by itself', async () => {
+    const answers = [description('LAB:VAC:PRESS'), description('LAB:VAC:P', 1)];
     const asked = [];
-    const made = await draftSoftIoc({ ...tools, request: 'close it', catalog: await createCatalog({ files: { tree: async () => ({ root: 'opi', files: [], missing: [] }) }, config: {}, cameras: [] }), ask: async (b) => { asked.push(b.problems); return { description: answers[asked.length - 1], reply: 'ok', model: 'm' }; } });
-    expect(asked).toEqual([[], [expect.stringMatching(/does not exist/)], [expect.stringMatching(/expected 1/)]]);
-    expect(made).toMatchObject({ rounds: 3, errors: [], reply: 'ok' });
-    expect(failuresOf(made.tests)).toEqual([]);
+    const made = await draftSoftIoc({ check, lookup, request: 'close it', catalog: await none(), ask: async (b) => { asked.push(b.problems); return { description: answers[asked.length - 1], reply: 'ok', model: 'm' }; }, bench: () => { throw new Error('nobody approved this'); } });
+    expect(asked).toEqual([[], [expect.stringMatching(/does not exist/)]]);
+    expect(made).toMatchObject({ rounds: 2, errors: [], tests: null, reply: 'ok' });
+  });
+  it('lets the model ask, with the conversation so far', async () => {
+    const talk = [{ who: 'user', text: 'scan a magnet' }, { who: 'ai', text: 'Which one?', questions: [{ text: 'Which magnet, LAB:MAG:Q9:SP?', options: [] }] }, { who: 'ai', bad: true, text: 'The gateway is busy' }];
+    let seen;
+    const made = await draftSoftIoc({ check, lookup: async () => false, request: 'the first', talk, catalog: await none(), ask: async (b) => { seen = b; return { description: null, questions: [{ text: 'How far?', options: ['1 A'] }], reply: 'Good' }; } });
+    expect(seen.history).toEqual(['Person: scan a magnet', 'You: Which one?\n- Which magnet, LAB:MAG:Q9:SP?']);
+    expect(made).toMatchObject({ description: null, questions: [{ text: 'How far?' }] });
+    // A PV that only the model wrote is not one the person named.
+    const invented = await draftSoftIoc({ check, lookup: async () => false, request: 'go', talk, repairs: 0, catalog: await none(), ask: async () => ({ description: description('LAB:MAG:Q9:SP'), reply: '' }) });
+    expect(invented.errors[0]).toMatch(/LAB:MAG:Q9:SP does not exist/);
+  });
+  it('corrects failed tests when asked, and knows an approved behaviour again', async () => {
+    let seen;
+    await draftSoftIoc({ check, lookup, request: 'correct it', description: description('LAB:VAC:P', 1), problems: ['Test “bad” failed: S is 0, expected 1'], catalog: await none(), ask: async (b) => { seen = b; return { description: description('LAB:VAC:P'), reply: '' }; } });
+    expect(seen.problems).toEqual(['Test “bad” failed: S is 0, expected 1']);
+    expect(behaviourOf(description('LAB:VAC:P', 1))).toBe(behaviourOf(description('LAB:VAC:P')));
+    expect(behaviourOf(description('LAB:VAC:P'))).not.toBe(behaviourOf(description('LAB:VAC:Q')));
+  });
+  it('knows what a procedure writes, and runs the tests the workshop adds', async () => {
+    const scan = { name: 'scan', pvs: [{ name: 'C', access: 'rw', source: { link: 'LAB:MAG:SP' } }, { name: 'R', source: { link: 'LAB:MAG:RB' } }, { name: 'N', access: 'rw', source: 'soft' }], steps: [{ do: 'set', pv: 'C', to: 1 }], tests: [{ name: 'well', expect: { STATE: 'DONE' } }] };
+    expect([...outsideOf(scan)]).toEqual([['LAB:MAG:SP', true], ['LAB:MAG:RB', false]]);
+    const run = await runScenarios(scan, { act: async () => {}, scenarios: [{ name: 'starts idle', auto: true }, ...scan.tests], bench: async (_b, say) => { say({ t: 'ready' }); [0, 1].forEach((i) => say({ t: 'test', i, state: 'passed' })); say({ t: 'tested' }); } });
+    expect(run.results.map((r) => [r.name, r.state])).toEqual([['starts idle', 'passed'], ['well', 'passed']]);
+  });
+  it('says when a correction changed a test instead of the logic', () => {
+    const d = (tests, simulate) => ({ steps: [1], tests, simulate });
+    const before = d([{ name: 'best', expect: { Best: 2, ROWS: 9 } }, { name: 'vacuum', do: [1] }, { name: 'gone' }]);
+    expect(testChanges(before, before)).toEqual([]);
+    expect(testChanges(null, before)).toEqual([]);
+    expect(testChanges(before, d([{ name: 'best', expect: { Best: 1 } }, { name: 'vacuum', do: [2] }, { name: 'more' }], { A: 1 }))).toEqual([
+      'Test “best” now expects Best 1 (was 2), ROWS not checked (was 9)', 'Test “vacuum” now does something else', 'Test “gone” was removed', 'Test “more” is new', 'The simulated machine behaves differently',
+    ]);
+  });
+  it('shows a limit that was widened and a condition that is gone', () => {
+    const pv = (limits, extra) => ({ name: 'C', access: 'rw', limits, choices: [], unit: 'A', default: 1, source: { kind: 'link', link: 'LAB:MAG:SP' }, ...extra });
+    expect(termsOf(pv([-5, 5]))).not.toBe(termsOf(pv([-50, 50])));
+    expect(termsOf(pv([-5, 5]))).toBe(termsOf(pv([-5, 5], { default: 2, description: 'x' })));
+    const before = { plan: [{ text: 'Needs vacuum' }, { text: 'Set C' }], pvs: [pv([-5, 5]), pv(null, { name: 'V', source: { kind: 'link', link: 'LAB:VAC:P' } })] };
+    expect(goneFrom(before, [{ text: 'Set C' }], [pv([-5, 5])])).toEqual(['Needs vacuum', '**V** (`LAB:VAC:P`)']);
+    expect(goneFrom(undefined, [], [])).toEqual([]);
+  });
+  it('sends answers as one message', () => {
+    const q = [{ text: 'Which magnet?', options: ['Q1'] }, { text: 'How many points?', options: [] }];
+    expect(answersText(q, { 0: 'Q1', 1: ' 9 ' })).toBe('Which magnet? → Q1\nHow many points? → 9');
+    expect(answersText(q, { 1: '  ' })).toBe('');
   });
 });
 
@@ -218,6 +269,24 @@ describe('the backend', () => {
     const [system, user] = messagesFor({ request: 'R', context: 'C', problems: ['bad'] }, 'GUIDE');
     expect(system.content).toBe(`${INSTRUCTIONS}\n\nGUIDE`);
     expect(user.content).toMatch(/# Context\nC[\s\S]*# Request\nR[\s\S]*- bad/);
+  });
+  it('shows only questions it can show', () => {
+    expect(questionsOf([{ text: ' Which? ', options: ['a', 2, '', null, 'c', 'd', 'e'] }, 'Plain?', { options: ['x'] }, null, { text: 'Third' }, { text: 'Fourth' }])).toEqual([{ text: 'Which?', options: ['a', '2', 'c', 'd'] }, { text: 'Plain?', options: [] }, { text: 'Third', options: [] }]);
+    expect(questionsOf('no')).toEqual([]);
+  });
+  it('gives the model the guide of procedures too, and passes its questions on', async () => {
+    const sent = [];
+    const say = { questions: [{ text: 'Which magnet?', options: ['Q1'] }], reply: 'One thing', description: null };
+    const routes = mount({
+      fetchFn: async (url) => Response.json(url.endsWith('/guide') ? { text: 'BOXES', procedure: 'STEPS' } : {}),
+      aiFetch: async (url, init) => { if (url.endsWith('/models')) return Response.json({ data: [{ id: 'm' }] }); sent.push(JSON.parse(init.body)); return Response.json({ choices: [{ message: { content: JSON.stringify(say) }, finish_reason: 'stop' }] }); },
+    });
+    const lines = [];
+    const res = { headersSent: false, status() { return res; }, json(b) { lines.push(b); }, on() {}, writeHead() {}, write(l) { lines.push(JSON.parse(l)); }, end() {} };
+    await routes['POST /api/v1/softioc/ai']({ body: { request: 'scan', context: 'c', history: ['Person: hello'] }, user: { sub: 'u1' }, path: 'ai' }, res);
+    expect(sent[0].messages[0].content).toMatch(/BOXES\n\nSTEPS$/);
+    expect(sent[0].messages[1].content).toMatch(/# Conversation so far\nPerson: hello/);
+    expect(lines.at(-1)).toMatchObject({ type: 'result', description: null, questions: say.questions, reply: 'One thing' });
   });
   it('needs the right role', () => {
     const need = (m, p) => requiredCapability(m, p);

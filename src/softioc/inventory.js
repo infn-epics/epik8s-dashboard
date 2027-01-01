@@ -1,6 +1,7 @@
 /**
  * The soft IOCs of a beamline, whatever way they are declared:
  *   box     `softiocs:`: logic over PVs of other IOCs, in the shared soft IOC image
+ *   procedure  `softiocs:` too: steps with a start and an end, made with epik8s-pyioc
  *   device  an IOC started with `pyioc-run`: one made with epik8s-pyioc for a device
  *   script  an IOC that runs a program of its own (devtype softioc, or the Python image)
  */
@@ -9,6 +10,7 @@ import { iocsToList } from '../models/iocs.js';
 
 export const KINDS = {
   box: { label: 'Logic', plural: 'Logic boxes', about: 'Rules and expressions over PVs of other IOCs' },
+  procedure: { label: 'Procedure', plural: 'Procedures', about: 'Steps that run once when they are started, such as a scan' },
   device: { label: 'Device', plural: 'Device IOCs', about: 'A device driven by an epik8s-pyioc project' },
   script: { label: 'Script', plural: 'Scripts', about: 'A program of its own; its logic is in its code' },
 };
@@ -42,7 +44,7 @@ export function listSoftIocs(config, { files = [], repo = '' } = {}) {
     const name = String(e.name).toLowerCase();
     const git = e.gitRepoConfig || {};
     out.push({
-      id: `box/${e.name}`, kind: 'box', name: e.name, prefix: e.iocprefix || '', description: e.description || '', group: e.devgroup || '', image: imageOf(e),
+      id: `box/${e.name}`, kind: e.softiocType === 'procedure' || e.module === 'procedure' ? 'procedure' : 'box', name: e.name, prefix: e.iocprefix || '', description: e.description || '', group: e.devgroup || '', image: imageOf(e),
       disabled: off(e.disable), app: `${beamline}-${name}-softioc`, pod: `${name}-0`, entry: raw, merged: e,
       files: whereIs(files, (d) => inList(d?.softiocs, e.name)),
       folder: String(git.path || e.gitpath || `config/softiocs/${name}`).replace(/^\/+|\/+$/g, ''), repo: git.url || repo, branch: git.branch || git.revision || '',
