@@ -12,6 +12,7 @@ import {
 } from './MagnetParts.jsx';
 import SaveAndRestoreBrowser from './SaveAndRestoreBrowser.jsx';
 import { useDialogs } from '../../ui/Dialogs.jsx';
+import { useWriteAccess } from '../../../context/writeAccess.js';
 
 const toNumber = (text) => (text.trim() === '' ? NaN : Number(text));
 
@@ -85,6 +86,7 @@ export default function MagnetRestoreView({ simple = false }) {
     setMessage({ tone: 'info', text: `Loaded ${srRows.length} devices from "${label}"${skippedText}` });
   };
 
+  const { allowed, reason } = useWriteAccess();
   const view = rows.map((r) => {
     const nowSet = pvNumber(live.get(`${r.base}:CURRENT_SP`));
     const rb = pvNumber(live.get(`${r.base}:CURRENT_RB`));
@@ -135,7 +137,7 @@ export default function MagnetRestoreView({ simple = false }) {
     }
   };
 
-  const canAct = !!pvwsClient && !busy && rows.length > 0;
+  const canAct = !!pvwsClient && allowed && !busy && rows.length > 0;
 
   return (
     <ProcedureFrame
@@ -185,7 +187,7 @@ export default function MagnetRestoreView({ simple = false }) {
         <SaveAndRestoreBrowser onLoad={loadFromSaveAndRestore} onClose={() => setSarOpen(false)} />
       )}
 
-      <StatusBox message={message} busy={busy} />
+      <StatusBox message={message || (reason ? { tone: 'info', text: `${reason}.` } : null)} busy={busy} />
 
       {rows.length > 0 && (
         <div className="mag-proc-table-wrap">

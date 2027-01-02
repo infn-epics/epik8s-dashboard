@@ -1,24 +1,29 @@
 /** React Flow nodes of the layout editor. */
 import { Handle } from '@xyflow/react';
 import { useApp } from '../../../context/AppContext.jsx';
-import { usePv } from '../../../hooks/usePv.js';
+import { useLivePvs } from '../../../hooks/useLivePvs.js';
+import { STATE_ORDER, statePvs, worstState } from '../../../models/deviceState.js';
+import { deviceToWidgetType, getWidgetType } from '../../../widgets/registry.js';
+import AlarmMark from '../../common/AlarmMark.jsx';
 import { getGlyph } from '../../glyphs/DeviceGlyphs.jsx';
-import { CATEGORY_COLORS, getCategoryForGlyph, resolveDevices, resolveHandlePositions } from './elements.js';
+import { CATEGORY_COLORS, getCategoryForGlyph, resolveDevices, resolveDevicesWithCatalog, resolveHandlePositions } from './elements.js';
 import { customGlyphs } from './storage.js';
-import Icon from '../../common/Icon.jsx';
+
+const STATE_WORDS = { ok: 'in order', minor: 'minor alarm', major: 'major alarm', invalid: 'invalid value', undefined: 'not connected', none: 'no known state' };
+/** State of a device → how its element looks. */
+const LAYOUT_STATUS = { ok: 'ok', minor: 'warning', major: 'alarm', invalid: 'invalid', undefined: 'disconnected', none: 'unknown' };
 
 // ─── Device Node Component ──────────────────────────────────────────────
 
 function DeviceNode({ data }) {
-  const { pvwsClient } = useApp();
-  const devices = resolveDevices(data);
-  const statusPv = devices[0]?.pvPrefix ? `${devices[0].pvPrefix}:STATUS` : null;
-  const pvVal = usePv(pvwsClient, statusPv);
-
-  let status = 'ok';
-  if (!pvVal && statusPv) status = 'disconnected';
-  else if (pvVal?.severity === 2) status = 'alarm';
-  else if (pvVal?.severity === 1) status = 'warning';
+  const { pvwsClient, devices: catalog } = useApp();
+  // An element of the drawing may stand for several devices: it shows the worst of them.
+  const devices = resolveDevicesWithCatalog(resolveDevices(data), catalog || []);
+  const perDevice = devices.map((d) => statePvs(d, getWidgetType(deviceToWidgetType(d)))).filter((pvs) => pvs.length);
+  const { get } = useLivePvs(pvwsClient, perDevice.flat());
+  const states = perDevice.map((pvs) => worstState(pvs.map(get)));
+  const state = STATE_ORDER.find((s) => states.includes(s)) || 'none';
+  const status = LAYOUT_STATUS[state];
 
   const isCustom = data.glyphType?.startsWith('custom-');
   const GlyphComp = isCustom ? null : getGlyph(data.glyphType || data.family || 'generic');
@@ -31,6 +36,7 @@ function DeviceNode({ data }) {
   const cat = getCategoryForGlyph(data.glyphType);
   const catColors = CATEGORY_COLORS[cat] || CATEGORY_COLORS.infra;
   const showBorder = data.showBorder !== false;
+  const calm = status === 'ok' || status === 'unknown';
 
   const renderGlyph = () => {
     if (isCustom) {
@@ -55,10 +61,10 @@ function DeviceNode({ data }) {
         minHeight: showBorder ? (data.height || 56) : undefined,
         transform: boxRotation ? `rotate(${boxRotation}deg)` : undefined,
         transformOrigin: 'center center',
-        borderColor: showBorder ? (status === 'ok' ? catColors.border : undefined) : 'transparent',
-        background: showBorder ? (status === 'ok' ? catColors.bg : undefined) : 'transparent',
+        borderColor: showBorder ? (calm ? catColors.border : undefined) : 'transparent',
+        background: showBorder ? (calm ? catColors.bg : undefined) : 'transparent',
       }}
-      title={devices.map(d => d.name || d.pvPrefix).join(', ') || data.label}
+      title={`${devices.map(d => d.name || d.pvPrefix).join(', ') || data.label}: ${STATE_WORDS[state]}`}
     >
       <Handle type="target" position={targetHandlePosition} className="bll-handle" />
       <div
@@ -78,7 +84,7 @@ function DeviceNode({ data }) {
         {data.sublabel && <span className="bll-node-sublabel">{data.sublabel}</span>}
         {devices.length > 1 && <span className="bll-node-sublabel">{devices.length} devices</span>}
       </div>
-      {status === 'alarm' && <span className="bll-node-alarm-badge"><Icon name="warning" /></span>}
+      {!calm && <span className="bll-node-state"><AlarmMark severity={state} /></span>}
       <Handle type="source" position={sourceHandlePosition} className="bll-handle" />
     </div>
   );

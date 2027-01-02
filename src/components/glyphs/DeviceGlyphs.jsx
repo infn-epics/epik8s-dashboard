@@ -6,15 +6,6 @@
  * Status is indicated by the DeviceNode container; glyphs dim for disconnected/disabled.
  */
 
-// ─── Status colors (used by layout nodes for border/background) ─────────
-export const STATUS_COLORS = {
-  ok:           '#22c55e',
-  warning:      '#eab308',
-  alarm:        '#ef4444',
-  disconnected: '#6b7280',
-  disabled:     '#374151',
-};
-
 // ─── SVG icon wrapper ───────────────────────────────────────────────────
 function SvgIcon({ svg, size = 48, status = 'ok' }) {
   const dim = status === 'disconnected' || status === 'disabled';

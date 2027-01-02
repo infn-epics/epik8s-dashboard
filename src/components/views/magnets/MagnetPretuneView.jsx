@@ -10,6 +10,7 @@ import {
   ProcedureFrame, FilePicker, StatusBox, StateCell, DeltaCell, NumberInput,
   useMagnets, fmt,
 } from './MagnetParts.jsx';
+import { useWriteAccess } from '../../../context/writeAccess.js';
 
 const toNumber = (text) => (text.trim() === '' ? NaN : Number(text));
 
@@ -94,6 +95,7 @@ export default function MagnetPretuneView() {
     }
   };
 
+  const { allowed, reason } = useWriteAccess();
   const view = rows.map((r) => {
     const i0 = baselines[r.base];
     const i1 = toNumber(r.target);
@@ -174,6 +176,7 @@ export default function MagnetPretuneView() {
   };
 
   const ready = !!pvwsClient && !busy && rows.length > 0;
+  const mayPush = ready && allowed;
 
   return (
     <ProcedureFrame
@@ -201,18 +204,18 @@ export default function MagnetPretuneView() {
       </div>
 
       <div className="mag-proc-toolbar">
-        <button type="button" className="mag-proc-btn" disabled={!ready || counter <= 0}
+        <button type="button" className="mag-proc-btn" disabled={!mayPush || counter <= 0}
           onClick={() => runStep('prev', { delta: -1 })}
           title="Push the previous step (CURRENT PREV SET) of the checked power supplies">
           &lt; Step down
         </button>
         <span className="mag-proc-count">Step {counter} / {n}</span>
-        <button type="button" className="mag-proc-btn mag-proc-btn--primary" disabled={!ready || counter >= n}
+        <button type="button" className="mag-proc-btn mag-proc-btn--primary" disabled={!mayPush || counter >= n}
           onClick={() => runStep('next', { delta: 1 })}
           title="Push the next step (CURRENT NEXT SET) of the checked power supplies">
           Step up &gt;
         </button>
-        <button type="button" className="mag-proc-btn" disabled={!ready}
+        <button type="button" className="mag-proc-btn" disabled={!mayPush}
           onClick={() => runStep('set', { retry: true })}
           title="Redo the current step for the checked power supplies that have not reached it: state first, then current">
           Retry
@@ -223,13 +226,13 @@ export default function MagnetPretuneView() {
         </button>
         <span className="mag-proc-spacer" />
         <span className="mag-proc-count">{checkedCount}/{rows.length} checked</span>
-        <button type="button" className="mag-proc-btn" disabled={!ready} onClick={setStates}
+        <button type="button" className="mag-proc-btn" disabled={!mayPush} onClick={setStates}
           title="Push the desired state of every checked power supply">
           Set Selected States
         </button>
       </div>
 
-      <StatusBox message={message} busy={busy} />
+      <StatusBox message={message || (reason ? { tone: 'info', text: `${reason}.` } : null)} busy={busy} />
 
       {rows.length > 0 && (
         <div className="mag-proc-table-wrap">

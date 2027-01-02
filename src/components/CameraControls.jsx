@@ -1,4 +1,6 @@
 import { useCameraPvs } from '../hooks/usePv';
+import { WriteButton } from './common/WriteControls.jsx';
+import { useWriteAccess } from '../context/writeAccess.js';
 
 export default function CameraControls({ client, pvPrefix }) {
   const { acquire, acquireTime, gain } = useCameraPvs(client, pvPrefix);
@@ -28,23 +30,26 @@ export default function CameraControls({ client, pvPrefix }) {
     }
   };
 
+  const { allowed, reason } = useWriteAccess();
   const exposureVal = acquireTime?.value ?? 1;
   const gainVal = gain?.value ?? 0;
 
   return (
     <div className="camera-controls">
-      <button
+      <WriteButton
         className={`acquire-btn ${isAcquiring ? 'active' : ''}`}
         onClick={toggleAcquire}
         title={isAcquiring ? 'Stop acquisition' : 'Start acquisition'}
       >
         {isAcquiring ? '⏹ Stop' : '▶ Start'}
-      </button>
+      </WriteButton>
 
       <label className="control-row">
         <span>Exposure</span>
         <input
           type="range"
+          disabled={!allowed}
+          title={reason || undefined}
           min="0.001"
           max="10"
           step="0.001"
@@ -60,6 +65,8 @@ export default function CameraControls({ client, pvPrefix }) {
         <span>Gain</span>
         <input
           type="range"
+          disabled={!allowed}
+          title={reason || undefined}
           min="0"
           max="500"
           step="1"

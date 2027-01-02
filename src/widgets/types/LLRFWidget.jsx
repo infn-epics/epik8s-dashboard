@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { usePv } from '../../hooks/usePv.js';
 import { PvDisplay, PvInput } from '../../components/common/PvControls.jsx';
 import Icon from '../../components/common/Icon.jsx';
+import { WriteButton } from '../../components/common/WriteControls.jsx';
 
 /**
  * LLRFWidget — Libera Low-Level RF control panel.
@@ -48,9 +49,9 @@ function LLRFEssential({ pvPrefix, client, config }) {
     <div className="llrf-widget-body llrf-essential">
       {/* Status bar */}
       <div className="llrf-status-bar">
-        <button className={`widget-action-btn ${rfOn ? 'on' : 'off'}`} onClick={toggleRF}>
+        <WriteButton className={`widget-action-btn ${rfOn ? 'on' : 'off'}`} onClick={toggleRF}>
           {rfOn ? <><Icon name="on" /> RF ON</> : <><Icon name="off" /> RF OFF</>}
-        </button>
+        </WriteButton>
         <span className={`llrf-intlk-badge ${intlkOk ? 'ok' : 'trip'}`}>
           {intlkOk ? <><Icon name="check" /> Interlock OK</> : <><Icon name="warning" /> INTERLOCK</>}
         </span>
@@ -113,9 +114,9 @@ function LLRFDetail({ pvPrefix, client, config }) {
     <div className="llrf-widget-body llrf-detail">
       {/* Status bar */}
       <div className="llrf-status-bar">
-        <button className={`widget-action-btn ${rfOn ? 'on' : 'off'}`} onClick={toggleRF}>
+        <WriteButton className={`widget-action-btn ${rfOn ? 'on' : 'off'}`} onClick={toggleRF}>
           {rfOn ? <><Icon name="on" /> RF ON</> : <><Icon name="off" /> RF OFF</>}
-        </button>
+        </WriteButton>
         <span className={`llrf-intlk-badge ${intlkOk ? 'ok' : 'trip'}`}>
           {intlkOk ? <><Icon name="check" /> Interlock OK</> : <><Icon name="warning" /> INTERLOCK</>}
         </span>

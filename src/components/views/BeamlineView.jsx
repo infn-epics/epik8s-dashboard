@@ -8,7 +8,7 @@ import { getWidgetComponent as getWidgetComp, deviceToWidgetType, getWidgetType 
 import WidgetFrame from '../../widgets/WidgetFrame.jsx';
 import { deviceToWidgetConfig } from '../../models/dashboard.js';
 import { groupDevicesBy } from '../../models/device.js';
-import { isAlarm, mainPv, stateOf, STATE_ORDER } from '../../models/deviceState.js';
+import { isAlarm, statePvs, STATE_ORDER, worstState } from '../../models/deviceState.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useLivePvs } from '../../hooks/useLivePvs.js';
 import { usePvwsStatus } from '../../hooks/usePv.js';
@@ -30,10 +30,10 @@ const WAIT_MS = 6000;
 const STATE_TEXT = { major: 'major alarm', minor: 'minor alarm', invalid: 'invalid', undefined: 'not connected', ok: 'OK', none: 'without a known state' };
 const PICKS = [['', 'All'], ['alarm', 'In alarm'], ['undefined', 'Not connected']];
 
-/** State of every device, from its main value. Until the first answers are in, a silent device counts as awaited. */
+/** State of every device. Until the first answers are in, a silent device counts as awaited. */
 function useDeviceStates(client, devices) {
-  const pvs = useMemo(() => new Map(devices.map((d) => [d.id, mainPv(d, getWidgetType(deviceToWidgetType(d)))])), [devices]);
-  const names = useMemo(() => [...pvs.values()].filter(Boolean), [pvs]);
+  const pvs = useMemo(() => new Map(devices.map((d) => [d.id, statePvs(d, getWidgetType(deviceToWidgetType(d)))])), [devices]);
+  const names = useMemo(() => [...pvs.values()].flat(), [pvs]);
   const { get, version } = useLivePvs(client, names);
   const connected = usePvwsStatus(client);
   const [waited, setWaited] = useState(false);
@@ -45,8 +45,8 @@ function useDeviceStates(client, devices) {
   }, [connected, names]);
   return useMemo(() => {
     const states = new Map();
-    for (const [id, pv] of pvs) {
-      const state = pv ? stateOf(get(pv)) : 'none';
+    for (const [id, names] of pvs) {
+      const state = worstState(names.map(get));
       states.set(id, state !== 'none' && (!connected || (state === 'undefined' && !waited)) ? 'awaited' : state);
     }
     return { states, connected };

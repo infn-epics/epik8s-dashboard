@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { mergeUpdate } from '../services/pvws.js';
 
 /**
  * Hook to subscribe to a PV via a PvwsClient instance.
- * Returns the latest update message (or null).
+ * Returns the latest update message, or null while the PV does not answer: an old value
+ * must not look like a live one.
  */
 export function usePv(client, pvName) {
   const [value, setValue] = useState(null);
@@ -12,13 +14,10 @@ export function usePv(client, pvName) {
     // Reset state when the PV changes so we don't merge metadata across PVs.
     setValue(null);
     const unsub = client.subscribe(pvName, (msg) => {
-      // PVWS sends full metadata (labels, units, precision, vtype, ...) only
-      // with the first update. Subsequent updates only carry the changed
-      // fields (value/text/severity/seconds/nanos). Merge them so consumers
-      // always see the complete view including enum labels for mbbi/mbbo.
-      setValue((prev) => (prev ? { ...prev, ...msg } : msg));
+      setValue((prev) => mergeUpdate(prev, msg));
     });
-    return unsub;
+    const offStatus = client.onStatusChange?.((up) => { if (!up) setValue(null); });
+    return () => { unsub(); offStatus?.(); };
   }, [client, pvName]);
 
   return value;

@@ -80,7 +80,7 @@ const HELP = {
     sections: [
       {
         heading: 'Overview',
-        body: 'The live state of every device, zone by zone. A device is in alarm when its main value is; it is not connected when that value does not answer. Click a device for its values and controls.',
+        body: 'The live state of every device, zone by zone. A device is in alarm when its main value is, or the state of its power supply; it is not connected when none of them answers. To control devices, sign in with an account that may write. Click a device for its values and controls.',
       },
       {
         heading: 'Zones',

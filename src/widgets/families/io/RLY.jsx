@@ -1,4 +1,5 @@
 import { usePv } from '../../../hooks/usePv.js';
+import { WriteButton } from '../../../components/common/WriteControls.jsx';
 
 /**
  * RLY widget — relay/switch with separate readback and setpoint PVs.
@@ -39,14 +40,14 @@ export default function RLYWidget({ config, client }) {
         }}
       />
       {/* Setpoint toggle */}
-      <button
+      <WriteButton
         className={`rly-btn${spIsOn ? ' rly-btn--on' : ''}`}
         onClick={toggle}
         disabled={!pvPrefix}
         title={`RLY_SP: ${spVal ?? '—'}`}
       >
         {spIsOn ? onLabel : offLabel}
-      </button>
+      </WriteButton>
     </div>
   );
 }

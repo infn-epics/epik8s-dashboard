@@ -1708,10 +1708,15 @@ body,
   box-shadow: 0 0 4px #34d399;
 }
 
+/* Empty, as the mark of "not connected": red is for alarms. */
 .widget-led--disconnected {
-  background: #ef4444;
-  animation: blink 1s infinite;
+  background: none;
+  border: 1.5px dashed var(--text-dim);
 }
+
+.widget-led--minor { background: var(--alarm-minor); }
+.widget-led--major { background: var(--alarm-major); }
+.widget-led--invalid { background: var(--alarm-invalid); }
 
 .widget-status-dot {
   width: 8px;
@@ -2985,6 +2990,8 @@ body,
   flex-direction: column;
   gap: 12px;
 }
+/* They scroll: squeezed into the window, the widgets of a zone would be a strip. */
+.beamline-zones > * { flex-shrink: 0; }
 
 /* --- Zone Summary Card --- */
 .zone-card {
@@ -4667,9 +4674,19 @@ body,
     gap: 8px;
   }
 
+  /* Nothing may be pushed off the screen, least of all the way to sign in. */
+  .navbar-status {
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+  .navbar-status .device-count,
+  .navbar-version { display: none; }
+
   .navbar-nav {
     order: 3;
-    width: 100%;
+    flex: 1 0 100%;
     justify-content: center;
   }
 
@@ -6882,7 +6899,7 @@ body,
 }
 
 .bll-canvas .react-flow__background {
-  background: #0e0e1a !important;
+  background: var(--bg) !important;
 }
 
 /* ─── Device Node ────────────────────────────────────────────── */
@@ -6909,7 +6926,9 @@ body,
 .bll-node--warning { border-color: var(--alarm-minor); box-shadow: 0 0 8px rgba(234, 179, 8, 0.3); }
 .bll-node--alarm { border-color: var(--alarm-major); box-shadow: 0 0 10px rgba(239, 68, 68, 0.4); animation: bll-pulse-alarm 1.5s ease-in-out infinite; }
 .bll-node--disconnected { border-color: #6b7280; opacity: 0.7; }
-.bll-node--disabled { border-color: #374151; opacity: 0.5; }
+.bll-node--invalid { border-color: var(--alarm-invalid); }
+.bll-node--unknown { border-style: dashed; }
+.bll-container--schematic .bll-node--unknown { opacity: 0.55; }
 
 @keyframes bll-pulse-alarm {
   0%, 100% { box-shadow: 0 0 6px rgba(239, 68, 68, 0.3); }
@@ -6944,20 +6963,20 @@ body,
   color: var(--text-dim);
 }
 
-.bll-node-alarm-badge {
+.bll-node-state {
   position: absolute;
-  top: -6px;
-  right: -6px;
-  font-size: 12px;
-  background: #ef4444;
+  top: -9px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
-  width: 16px;
-  height: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 10px;
+  background: var(--surface);
+  border: 1px solid currentColor;
+  font-size: 13px;
+  line-height: 1;
+  z-index: 2;
 }
 
 .bll-handle {
@@ -6995,7 +7014,7 @@ body,
   left: 12px;
   font-size: 11px;
   color: var(--text-dim);
-  background: #0e0e1a;
+  background: var(--bg);
   padding: 0 6px;
   display: flex;
   align-items: center;
@@ -7015,7 +7034,8 @@ body,
   display: flex;
   gap: 10px;
   padding: 4px 8px;
-  background: rgba(0,0,0,0.7);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 6px;
   font-size: 11px;
   color: var(--text-dim);
@@ -7027,10 +7047,11 @@ body,
   gap: 4px;
 }
 
-.bll-legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+.bll-legend-unknown {
+  width: 12px;
+  height: 9px;
+  border: 1.5px dashed currentColor;
+  border-radius: 2px;
 }
 
 /* ─── Detail Modal (layout specific) ─────────────────────────── */
@@ -7555,7 +7576,6 @@ body,
 }
 .bll-container--schematic .bll-node-sublabel { display: none; }
 .bll-container--schematic .bll-node-label { font-size: 9px; opacity: 0.7; }
-.bll-container--schematic .bll-node-alarm-badge { display: none; }
 .bll-container--schematic .bll-group {
   border-color: rgba(85,85,85,0.3) !important;
 }

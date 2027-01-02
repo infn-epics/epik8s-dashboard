@@ -7,12 +7,14 @@ import { useNavigate } from 'react-router-dom';
 import { LogIn, LogOut, User } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { ROLES } from '../../services/auth.js';
+import { useSignIn } from './SignInPrompt.jsx';
 
 export default function UserMenu() {
   const { user, provider, role, isAuthenticated, logout, authLoading } = useAuth();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const navigate = useNavigate();
+  const signIn = useSignIn();
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -31,8 +33,8 @@ export default function UserMenu() {
   if (!isAuthenticated) {
     return (
       <div className="user-menu-login" ref={ref}>
-        <button className="user-menu-login-btn" onClick={() => navigate('/settings')}>
-          <LogIn size={15} aria-hidden="true" /> Login
+        <button className="user-menu-login-btn" onClick={signIn}>
+          <LogIn size={15} aria-hidden="true" /> Sign in
         </button>
       </div>
     );

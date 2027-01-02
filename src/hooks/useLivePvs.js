@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { mergeUpdate } from '../services/pvws.js';
 
 const FLUSH_MS = 100;
 
@@ -33,13 +34,21 @@ export function useLivePvs(client, pvNames) {
       setVersion((v) => v + 1);
     };
     const unsubs = names.map((pv) => client.subscribe(pv, (msg) => {
-      store.current.set(pv, { ...store.current.get(pv), ...msg });
+      const now = mergeUpdate(store.current.get(pv), msg);
+      if (now) store.current.set(pv, now); else store.current.delete(pv);
       if (timer === null) timer = setTimeout(flush, FLUSH_MS);
     }));
+    // Without the connection nothing is known: an old value must not look like a live one.
+    const offStatus = client.onStatusChange?.((up) => {
+      if (up) return;
+      store.current.clear();
+      if (timer === null) timer = setTimeout(flush, FLUSH_MS);
+    });
 
     return () => {
       if (timer !== null) clearTimeout(timer);
       unsubs.forEach((unsub) => unsub());
+      offStatus?.();
     };
   }, [client, key]);
 

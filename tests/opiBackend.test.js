@@ -91,9 +91,9 @@ describe('displays from a checkout', () => {
 
 describe('PV writes', () => {
   /** The routes of mountPvWrite, called without a server. */
-  const setup = (env, authEnabled = true, write = vi.fn(async () => {})) => {
+  const setup = (env, authEnabled = true, write = vi.fn(async (_url, list) => list.map(() => null))) => {
     const r = {}; const log = vi.fn();
-    mountPvWrite({ get: (_p, h) => { r.get = h; }, post: (_p, h) => { r.post = h; } }, { env, authEnabled, write, log });
+    mountPvWrite({ get: (_p, h) => { r.get = h; }, post: (_p, h) => { r.post = h; } }, { env, authEnabled, writeAll: write, log });
     const call = async (h, req = {}) => { const res = { code: 200, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } }; await h(req, res); return res; };
     return { write, log, get: () => call(r.get), post: (body, user) => call(r.post, { body, user }) };
   };
@@ -115,11 +115,11 @@ describe('PV writes', () => {
   it('writes and records who did it', async () => {
     const s = setup({ PVWS_URL: 'ws://x' });
     expect((await s.post({ pv: 'A:SP', value: 4 }, { preferred_username: 'op1' })).body).toEqual({ ok: true });
-    expect(s.write).toHaveBeenCalledWith('ws://x', 'A:SP', 4);
+    expect(s.write).toHaveBeenCalledWith('ws://x', [{ pv: 'A:SP', value: 4 }]);
     expect(s.log.mock.calls[0][0]).toBe('[pv-write] op1 A:SP = 4');
   });
   it('reports a failed write', async () => {
-    const s = setup({ PVWS_URL: 'ws://x' }, true, async () => { throw new Error('A is read-only'); });
+    const s = setup({ PVWS_URL: 'ws://x' }, true, async () => ['A is read-only']);
     expect(await s.post({ pv: 'A', value: 4 })).toMatchObject({ code: 502, body: { error: 'A is read-only' } });
   });
 });

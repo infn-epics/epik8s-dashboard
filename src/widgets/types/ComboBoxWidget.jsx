@@ -1,4 +1,5 @@
 import { usePv } from '../../hooks/usePv.js';
+import { WriteSelect } from '../../components/common/WriteControls.jsx';
 
 /**
  * ComboBoxWidget — Select a value from a list and write to PV.
@@ -26,12 +27,12 @@ export default function ComboBoxWidget({ config, client }) {
 
   return (
     <div className="phoebus-combo-box" style={style}>
-      <select className="combo-select" value={val ?? ''} onChange={handleChange}>
+      <WriteSelect className="combo-select" value={val ?? ''} onChange={handleChange}>
         {items.length === 0 && <option value="">—</option>}
         {items.map((item) => (
           <option key={item} value={item}>{item}</option>
         ))}
-      </select>
+      </WriteSelect>
     </div>
   );
 }
