@@ -22,7 +22,7 @@ import {
 
 import { useApp } from '../../context/AppContext.jsx';
 import { useGitStorage } from '../../hooks/useGitStorage.js';
-import { STATUS_COLORS } from '../glyphs/DeviceGlyphs.jsx';
+import AlarmMark from '../common/AlarmMark.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { exportBeamModel, importBeamModel } from '../../beamModel/convert.js';
 import { flowToLayout, layoutToFlow } from '../../beamModel/layoutFile.js';
@@ -37,6 +37,9 @@ import { nodeTypes } from './layout/nodes.jsx';
 import Palette from './layout/Palette.jsx';
 import { freeLayoutName, lastLayoutName, listLayouts, loadNamedLayout, rememberLayoutName, saveNamedLayout } from './layout/storage.js';
 import { useHistory } from './layout/useHistory.js';
+
+/** Marks on the elements; one without a mark is in order. */
+const LEGEND = [['major', 'major alarm'], ['minor', 'minor alarm'], ['invalid', 'invalid'], ['undefined', 'not connected']];
 
 const EDGE_LOOK = {
   type: 'default',
@@ -709,9 +712,8 @@ function LayoutEditor() {
             {!editMode && (
               <Panel position="top-right">
                 <div className="bll-legend">
-                  {Object.entries(STATUS_COLORS).map(([key, color]) => (
-                    <span key={key} className="bll-legend-item"><span className="bll-legend-dot" style={{ background: color }} />{key}</span>
-                  ))}
+                  {LEGEND.map(([key, text]) => <span key={key} className="bll-legend-item"><AlarmMark severity={key} /><span aria-hidden="true">{text}</span></span>)}
+                  <span className="bll-legend-item"><span className="bll-legend-unknown" aria-hidden="true" />no known state</span>
                 </div>
               </Panel>
             )}

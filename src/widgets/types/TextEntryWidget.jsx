@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { usePv } from '../../hooks/usePv.js';
+import { useWriteAccess } from '../../context/writeAccess.js';
 
 /**
  * TextEntryWidget — Write a value to a PV.
@@ -8,6 +9,7 @@ import { usePv } from '../../hooks/usePv.js';
  * Config: { pv_name, format, placeholder, foreground, background, fontSize }
  */
 export default function TextEntryWidget({ config, client }) {
+  const { allowed, reason } = useWriteAccess();
   const pv = usePv(client, config.pv_name);
   const [editing, setEditing] = useState(false);
   const [inputVal, setInputVal] = useState('');
@@ -58,7 +60,7 @@ export default function TextEntryWidget({ config, client }) {
           step={config.format === 'float' ? 'any' : '1'}
         />
       ) : (
-        <div className="text-entry-display" onClick={startEdit} title="Click to edit">
+        <div className="text-entry-display" onClick={allowed ? startEdit : undefined} title={reason || 'Click to edit'}>
           {display || <span className="text-entry-placeholder">{config.placeholder || 'Click to set…'}</span>}
         </div>
       )}

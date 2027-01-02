@@ -16,6 +16,7 @@ import {
 } from '../../services/cameraConfigStorage.js';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import Icon from '../common/Icon.jsx';
+import { WriteButton } from '../common/WriteControls.jsx';
 
 /**
  * CameraView - NxM grid of camera streams (original camera array functionality).
@@ -293,9 +294,9 @@ export default function CameraView() {
                 onChange={(e) => setCaptureFileNumber(e.target.value)}
               />
             </label>
-            <button className="toolbar-btn" onClick={handleStartGlobalCapture} disabled={captureBusy}>
+            <WriteButton className="toolbar-btn" onClick={handleStartGlobalCapture} disabled={captureBusy}>
               {captureBusy ? 'Starting…' : 'Start Acquire'}
-            </button>
+            </WriteButton>
           </div>
           <button className="toolbar-btn" onClick={() => setSettingsOpen((o) => !o)}>
             <Icon name="settings" /> Cameras {rows}×{cols}

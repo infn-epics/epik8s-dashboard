@@ -102,7 +102,7 @@ export function userFromClaims(claims) {
 export async function startLogin(cfg, { redirectUri = window.location.origin + window.location.pathname } = {}) {
   const verifier = randomString(48);
   const state = randomString(16);
-  sessionStorage.setItem(SS_PENDING, JSON.stringify({ verifier, state, redirectUri }));
+  sessionStorage.setItem(SS_PENDING, JSON.stringify({ verifier, state, redirectUri, search: window.location.search }));
   const url = new URL(`${cfg.issuer}/protocol/openid-connect/auth`);
   url.search = new URLSearchParams({
     client_id: cfg.clientId,
@@ -145,6 +145,11 @@ export async function completeLoginIfCallback(cfg) {
   const qs = params.toString();
   window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
   if (!pending || pending.state !== state) throw new Error('Login state mismatch — please try again');
+  // Back to the same view: what followed the "?" cannot travel in the address that Keycloak knows.
+  if (pending.search && !qs) {
+    window.history.replaceState({}, '', window.location.pathname + pending.search + window.location.hash);
+    window.dispatchEvent(new PopStateEvent('popstate')); // the router has read the address already
+  }
   const tokens = await tokenRequest(cfg, {
     grant_type: 'authorization_code',
     code,

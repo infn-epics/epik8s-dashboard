@@ -1,5 +1,6 @@
 import { usePv } from '../../../hooks/usePv.js';
 import { formatPvValue } from '../../../components/common/PvControls.jsx';
+import { useWriteAccess } from '../../../context/writeAccess.js';
 
 /**
  * SliderWidget — Slider control to write a numeric PV.
@@ -8,6 +9,7 @@ import { formatPvValue } from '../../../components/common/PvControls.jsx';
  * Config: { pv_name, min, max, step, showValue, showLimits, foreground, fontSize }
  */
 export default function SliderWidget({ config, client }) {
+  const { allowed, reason } = useWriteAccess();
   const pv = usePv(client, config.pv_name);
   const val = pv?.value;
   const numVal = typeof val === 'number' ? val : parseFloat(val);
@@ -29,6 +31,8 @@ export default function SliderWidget({ config, client }) {
       <input
         type="range"
         className="slider-input"
+        disabled={!allowed}
+        title={reason || undefined}
         min={min}
         max={max}
         step={step}

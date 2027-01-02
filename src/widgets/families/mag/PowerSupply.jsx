@@ -1,6 +1,7 @@
 import { usePv } from '../../../hooks/usePv.js';
 import { PvDisplay, PvInput } from '../../../components/common/PvControls.jsx';
 import { resolveEnumChoices, resolveEnumLabel, alarmLevel } from '../../../services/pvEnum.js';
+import { WriteButton } from '../../../components/common/WriteControls.jsx';
 
 const STATE_SP_OPTIONS = ['ON', 'STANDBY', 'RESET'];
 
@@ -63,14 +64,14 @@ export default function PowerSupplyWidget({ config, client }) {
           <label className="pv-label">State SP</label>
           <div className="ps-state-buttons">
             {STATE_SP_OPTIONS.map((state) => (
-              <button
+              <WriteButton
                 key={state}
                 type="button"
                 className={`widget-action-btn ${buttonBox(state)}`}
                 onClick={() => writeState(state)}
               >
                 {state}
-              </button>
+              </WriteButton>
             ))}
           </div>
         </div>

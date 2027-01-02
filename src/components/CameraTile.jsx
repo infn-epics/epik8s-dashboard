@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import CameraControls from './CameraControls';
 import { useCameraPvs } from '../hooks/usePv';
 import Icon from './common/Icon.jsx';
+import { WriteButton } from './common/WriteControls.jsx';
 
 export default function CameraTile({ cameras, client, initialCamera }) {
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -63,13 +64,13 @@ export default function CameraTile({ cameras, client, initialCamera }) {
           ))}
         </select>
 
-        <button
+        <WriteButton
           className={`stream-toggle ${streamEnabled ? 'on' : 'off'}`}
           onClick={toggleStream}
           title={streamEnabled ? 'Disable stream' : 'Enable stream'}
         >
           {streamEnabled ? <Icon name="on" /> : <Icon name="off" />}
-        </button>
+        </WriteButton>
 
         <button
           className={`controls-toggle ${controlsOpen ? 'open' : ''}`}

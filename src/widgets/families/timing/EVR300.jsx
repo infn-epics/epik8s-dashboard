@@ -1,5 +1,6 @@
 import { PvDisplay, PvInput, PvTextInput } from '../../../components/common/PvControls.jsx';
 import { usePv } from '../../../hooks/usePv.js';
+import { WriteButton } from '../../../components/common/WriteControls.jsx';
 
 /**
  * EVR300 timing receiver (MRF uTCA-300).
@@ -59,8 +60,8 @@ function DelayOnOffControl({ client, pvPrefix, index }) {
   };
 
   return (
-    <button type="button" className={`timing-onoff-btn ${isOn ? 'is-on' : 'is-off'}`} onClick={toggle}>
+    <WriteButton type="button" className={`timing-onoff-btn ${isOn ? 'is-on' : 'is-off'}`} onClick={toggle}>
       {isOn ? 'ON' : 'OFF'}
-    </button>
+    </WriteButton>
   );
 }

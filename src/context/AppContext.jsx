@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { loadConfig, loadStoredGitConfig, saveGitConfig, clearGitConfig } from '../services/configLoader.js';
 import PvwsClient from '../services/pvws.js';
+import { pvWrites } from './writeAccess.js';
 import ArchiverClient from '../services/archiver.js';
 import { buildChannelFinderUrl, setChannelFinderUrl } from '../services/channelFinderApi.js';
 import { buildSaveAndRestoreUrl, setSaveAndRestoreUrl } from '../services/saveAndRestoreApi.js';
@@ -174,7 +175,7 @@ export function AppProvider({ children }) {
         setDataSources({ pvwsUrl, archiverUrl, pvwsDefault: defaultPvws, archiverDefault: defaultArchiver });
 
         // PVWS client
-        const pvwsClient = new PvwsClient(pvwsUrl);
+        const pvwsClient = new PvwsClient(pvwsUrl, pvWrites());
         pvwsRef.current = pvwsClient;
         pvwsClient.connect();
 
@@ -237,7 +238,7 @@ export function AppProvider({ children }) {
     setDataSources({ pvwsUrl, archiverUrl, pvwsDefault: defaultPvws, archiverDefault: defaultArchiver });
 
     if (pvwsRef.current) pvwsRef.current.disconnect();
-    const pvwsClient = new PvwsClient(pvwsUrl);
+    const pvwsClient = new PvwsClient(pvwsUrl, pvWrites());
     pvwsRef.current = pvwsClient;
     pvwsClient.connect();
 
@@ -259,7 +260,7 @@ export function AppProvider({ children }) {
 
     // Reconnect PVWS
     if (pvwsRef.current) pvwsRef.current.disconnect();
-    const newPvws = new PvwsClient(pvwsUrl);
+    const newPvws = new PvwsClient(pvwsUrl, pvWrites());
     pvwsRef.current = newPvws;
     newPvws.connect();
 

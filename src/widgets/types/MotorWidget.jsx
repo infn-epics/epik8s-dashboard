@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { usePv } from '../../hooks/usePv.js';
 import { PvDisplay, PvInput } from '../../components/common/PvControls.jsx';
 import Icon from '../../components/common/Icon.jsx';
+import { WriteButton } from '../../components/common/WriteControls.jsx';
 
 /**
  * MotorWidget — Motor control panel with essential/detail views.
@@ -59,15 +60,15 @@ function MotorEssential({ pvPrefix, client, precision }) {
 
       {/* Tweak */}
       <div className="motor-essential-row motor-tweak-row">
-        <button className="widget-action-btn" onClick={() => put('.TWR', 1)} title="Tweak Reverse">◀</button>
+        <WriteButton className="widget-action-btn" onClick={() => put('.TWR', 1)} title="Tweak Reverse">◀</WriteButton>
         <PvInput client={client} pvName={pvPrefix ? `${pvPrefix}.TWV` : ''} label="Tweak" step={0.001} />
-        <button className="widget-action-btn" onClick={() => put('.TWF', 1)} title="Tweak Forward">▶</button>
+        <WriteButton className="widget-action-btn" onClick={() => put('.TWF', 1)} title="Tweak Forward">▶</WriteButton>
       </div>
 
       {/* Action buttons */}
       <div className="motor-essential-actions">
-        <button className="widget-action-btn" onClick={() => put('.HOMF', 1)} title="Home Forward"><Icon name="home" /> Home</button>
-        <button className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</button>
+        <WriteButton className="widget-action-btn" onClick={() => put('.HOMF', 1)} title="Home Forward"><Icon name="home" /> Home</WriteButton>
+        <WriteButton className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</WriteButton>
       </div>
     </div>
   );
@@ -177,11 +178,11 @@ function DriveTab({ pvPrefix, client, precision, put }) {
       <div className="motor-move-controls">
         <PvInput client={client} pvName={pvPrefix ? `${pvPrefix}.RLV` : ''} label="Relative" step={0.01} />
         <div className="motor-buttons">
-          <button className="widget-action-btn" onClick={() => put('.JOGR', 1)}>◀ JogR</button>
-          <button className="widget-action-btn" onClick={() => put('.JOGF', 1)}>JogF ▶</button>
-          <button className="widget-action-btn" onClick={() => put('.HOMR', 1)}><Icon name="home" /> HomR</button>
-          <button className="widget-action-btn" onClick={() => put('.HOMF', 1)}>HomF <Icon name="home" /></button>
-          <button className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</button>
+          <WriteButton className="widget-action-btn" onClick={() => put('.JOGR', 1)}>◀ JogR</WriteButton>
+          <WriteButton className="widget-action-btn" onClick={() => put('.JOGF', 1)}>JogF ▶</WriteButton>
+          <WriteButton className="widget-action-btn" onClick={() => put('.HOMR', 1)}><Icon name="home" /> HomR</WriteButton>
+          <WriteButton className="widget-action-btn" onClick={() => put('.HOMF', 1)}>HomF <Icon name="home" /></WriteButton>
+          <WriteButton className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</WriteButton>
         </div>
       </div>
     </div>
@@ -227,17 +228,17 @@ function StatusTab({ pvPrefix, client, put }) {
       <div className="motor-control-row">
         <span className="motor-field-label">Enable</span>
         <div className="motor-choice-btns">
-          <button className={`motor-choice-btn ${ablePv?.value === 0 ? 'active' : ''}`} onClick={() => put('_able.VAL', 0)}>Enable</button>
-          <button className={`motor-choice-btn ${ablePv?.value === 1 ? 'active' : ''}`} onClick={() => put('_able.VAL', 1)}>Disable</button>
+          <WriteButton className={`motor-choice-btn ${ablePv?.value === 0 ? 'active' : ''}`} onClick={() => put('_able.VAL', 0)}>Enable</WriteButton>
+          <WriteButton className={`motor-choice-btn ${ablePv?.value === 1 ? 'active' : ''}`} onClick={() => put('_able.VAL', 1)}>Disable</WriteButton>
         </div>
       </div>
       <div className="motor-control-row">
         <span className="motor-field-label">SPMG</span>
         <div className="motor-choice-btns">
           {['Stop', 'Pause', 'Move', 'Go'].map((lbl, i) => (
-            <button key={lbl} className={`motor-choice-btn ${spmgPv?.value === i ? 'active' : ''}`} onClick={() => put('.SPMG', i)}>
+            <WriteButton key={lbl} className={`motor-choice-btn ${spmgPv?.value === i ? 'active' : ''}`} onClick={() => put('.SPMG', i)}>
               {lbl}
-            </button>
+            </WriteButton>
           ))}
         </div>
       </div>

@@ -1,5 +1,6 @@
 import { PvDisplay, PvInput, getPvText } from '../../../components/common/PvControls.jsx';
 import { usePv } from '../../../hooks/usePv.js';
+import { WriteButton } from '../../../components/common/WriteControls.jsx';
 
 /**
  * EVR230 timing receiver (MRF PCI-230).
@@ -69,8 +70,8 @@ function DelayOnOffControl({ client, pvPrefix, index }) {
   };
 
   return (
-    <button type="button" className={`timing-onoff-btn ${isOn ? 'is-on' : 'is-off'}`} onClick={toggle}>
+    <WriteButton type="button" className={`timing-onoff-btn ${isOn ? 'is-on' : 'is-off'}`} onClick={toggle}>
       {isOn ? 'ON' : 'OFF'}
-    </button>
+    </WriteButton>
   );
 }

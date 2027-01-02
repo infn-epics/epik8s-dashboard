@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useApp } from '../../context/AppContext.jsx';
 import Icon from '../common/Icon.jsx';
+import { WriteButton } from '../common/WriteControls.jsx';
 
 function metricNumber(value, fallback = 0) {
   if (value === null || value === undefined || value === '') return fallback;
@@ -178,10 +179,10 @@ export default function OpsArchiverView() {
             placeholder="PV name, e.g. SPARC:VAC:MIDIVAC:UN1SIP01:PRES_RB"
           />
           <button className="toolbar-btn" disabled={pvBusy} onClick={queryPvStatus}>Query status</button>
-          <button className="toolbar-btn active" disabled={pvBusy} onClick={() => submitPvAction((pv) => archiverClient.archivePV(pv), 'Enable archiving')}>Enable</button>
-          <button className="toolbar-btn" disabled={pvBusy} onClick={() => submitPvAction((pv) => archiverClient.pauseArchivingPV(pv), 'Pause archiving')}>Pause</button>
-          <button className="toolbar-btn" disabled={pvBusy} onClick={() => submitPvAction((pv) => archiverClient.resumeArchivingPV(pv), 'Resume archiving')}>Resume</button>
-          <button className="toolbar-btn" disabled={pvBusy} onClick={() => submitPvAction((pv) => archiverClient.disableArchivingPV(pv), 'Disable archiving')}>Disable</button>
+          <WriteButton className="toolbar-btn active" disabled={pvBusy} onClick={() => submitPvAction((pv) => archiverClient.archivePV(pv), 'Enable archiving')}>Enable</WriteButton>
+          <WriteButton className="toolbar-btn" disabled={pvBusy} onClick={() => submitPvAction((pv) => archiverClient.pauseArchivingPV(pv), 'Pause archiving')}>Pause</WriteButton>
+          <WriteButton className="toolbar-btn" disabled={pvBusy} onClick={() => submitPvAction((pv) => archiverClient.resumeArchivingPV(pv), 'Resume archiving')}>Resume</WriteButton>
+          <WriteButton className="toolbar-btn" disabled={pvBusy} onClick={() => submitPvAction((pv) => archiverClient.disableArchivingPV(pv), 'Disable archiving')}>Disable</WriteButton>
         </div>
         {actionStatus && <div className="ops-arch-action">{actionStatus}</div>}
 

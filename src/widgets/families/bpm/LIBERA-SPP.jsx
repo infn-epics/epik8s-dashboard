@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { PvDisplay, PvInput } from '../../../components/common/PvControls.jsx';
 import { usePv } from '../../../hooks/usePv.js';
 import Icon from '../../../components/common/Icon.jsx';
+import { WriteButton } from '../../../components/common/WriteControls.jsx';
 
 function decodeBase64Bytes(b64) {
   if (!b64 || typeof b64 !== 'string') return null;
@@ -114,14 +115,14 @@ function WaveformCard({ label, pv, color = '#60a5fa', onOpenGraph }) {
 
 function ActionButton({ client, pvName, label, className = '' }) {
   return (
-    <button
+    <WriteButton
       type="button"
       className={`bpm-lspp-btn ${className}`.trim()}
       onClick={() => client?.put?.(pvName, 1)}
       title={pvName}
     >
       {label}
-    </button>
+    </WriteButton>
   );
 }
 
@@ -133,14 +134,14 @@ function ModeToggle({ client, pvPrefix }) {
   const manual = current >= 1;
 
   return (
-    <button
+    <WriteButton
       type="button"
       className={`bpm-lspp-btn ${manual ? 'active' : ''}`}
       onClick={() => client?.put?.(setPv, manual ? 0 : 1)}
       title={`${setPv} (${manual ? 'manual' : 'auto'})`}
     >
       {manual ? 'Manual' : 'Auto'}
-    </button>
+    </WriteButton>
   );
 }
 
