@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { connectUrl } from '../src/context/ConnectContext.jsx';
 import { asksArgus, mentionAt, mentioned } from '../src/components/connect/Composer.jsx';
+import { fitsHere } from '../src/components/connect/Message.jsx';
 import { sections } from '../src/components/connect/ChannelList.jsx';
 import { nowOf, placesOf, wish } from '../src/components/connect/Subscriptions.jsx';
 import { announceable, toShow } from '../src/components/connect/Announcements.jsx';
@@ -118,5 +119,13 @@ describe('Connect in its own window', () => {
     expect(askedPlace({ origin: 'https://d', data: { connect: place } }, 'https://d')).toBe(place);
     expect(askedPlace({ origin: 'https://other', data: { connect: place } }, 'https://d')).toBeNull();
     for (const data of [null, 'x', {}, { connect: {} }]) expect(askedPlace({ origin: 'https://d', data }, 'https://d')).toBeNull();
+  });
+});
+
+describe('what a service offers', () => {
+  it('is for the beamline it names, or for any', () => {
+    const entry = { kind: 'open_dashboard', target: { path: '/logbook?entry=12', beamline: 'btf' } };
+    expect([fitsHere(entry, 'BTF'), fitsHere(entry, 'sparc'), fitsHere(entry, undefined)]).toEqual([true, false, false]);
+    expect(fitsHere({ kind: 'live_values', target: { pv: 'A' } }, 'sparc')).toBe(true);
   });
 });

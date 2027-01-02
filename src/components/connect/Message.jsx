@@ -2,6 +2,7 @@
 import { memo, useRef, useState } from 'react';
 import { Copy, Link as LinkIcon, MessageSquareReply, Pencil, SmilePlus, Trash2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useApp } from '../../context/AppContext.jsx';
 import { useConnect } from '../../context/ConnectContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import Markdown from '../common/Markdown.jsx';
@@ -22,9 +23,13 @@ function Emoji({ onPick, onClose }) {
   );
 }
 
+/** Entry 12 of another beamline's logbook is not entry 12 of this one's. */
+export const fitsHere = (action, beamline) => !action.target?.beamline || action.target.beamline === (beamline || '').toLowerCase();
+
 /** What a service offers beside its message, as far as this dashboard can do it. */
 function Actions({ message }) {
   const { apart } = useConnect();
+  const { config } = useApp();
   const here = useNavigate();
   const navigate = apart ? (path) => window.open(path, '_blank') : here; // Connect's own window stays what it is
   const all = [...message.actions];
@@ -32,6 +37,7 @@ function Actions({ message }) {
   if (pv && !all.some((a) => a.kind === 'live_values')) all.push({ kind: 'live_values', target: { pv } });
   const known = all.map((a) => {
     if (a.kind === 'live_values' && a.target.pv) return [a.label || 'Value now', () => navigate(`/channels?name=${encodeURIComponent(a.target.pv)}`)];
+    if (!fitsHere(a, config?.beamline)) return null;
     // Only a page of this dashboard, never another address.
     if (a.kind === 'open_dashboard' && /^\/(?![/\\])/.test(a.target.path || '')) return [a.label || 'Open the page', () => navigate(a.target.path)];
     return null;

@@ -37,7 +37,7 @@ const BY_TYPE = {
   'maintenance.event': (m, p) => make('event', p.state === 'started' ? 'warning' : 'info', { badge: `Maintenance: ${p.state}`, title: p.title, body: p.details, facts: facts(['Ticket', p.ticket]) }),
   'system.event': (m, p) => make('event', SEVERITY[m.severity] || (p.state === 'resolved' ? 'ok' : 'info'), { badge: p.state === 'resolved' ? 'Resolved' : 'System', title: p.title, body: p.details, facts: facts(['Component', p.component]) }),
   'asset.reference': (m, p) => { const r = m.refs[0] || {}; return make('event', 'neutral', { badge: capital(r.kind || 'record'), title: r.label || r.uid, body: p.note }); },
-  'logbook.entry': (m, p) => make('event', 'neutral', { badge: 'Logbook', title: p.title, body: p.excerpt, facts: facts(['Entry', p.entry_id]) }),
+  'logbook.entry': (m, p) => make('event', 'neutral', { badge: 'Logbook', title: p.title, body: p.excerpt, facts: facts(['By', p.author], ['Entry', p.entry_id]) }),
   'argus.response': (m, p) => make('bubble', p.state === 'failed' ? 'warning' : 'neutral', { badge: { failed: 'ARGUS (failed)', stopped: 'ARGUS (stopped)', writing: 'ARGUS (writing)' }[p.state] || 'ARGUS', body: m.text }),
   'argus.insight': (m, p) => make('bubble', 'info', { badge: 'ARGUS', title: p.title, body: m.text }),
 };

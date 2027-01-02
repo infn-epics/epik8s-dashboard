@@ -891,6 +891,7 @@
    "payload": {
     "entry_id": "1234",
     "title": "Night shift",
+    "author": "Anna Bianchi",
     "excerpt": "Quiet"
    },
    "severity": null,
@@ -922,6 +923,10 @@
    "title": "Night shift",
    "body": "Quiet",
    "facts": [
+    [
+     "By",
+     "Anna Bianchi"
+    ],
     [
      "Entry",
      "1234"

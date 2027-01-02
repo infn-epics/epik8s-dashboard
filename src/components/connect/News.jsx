@@ -44,7 +44,7 @@ export function Notifications() {
 // What the timeline can be reduced to. `type` is the beginning of a message type.
 const TYPES = [['', 'Everything'], ['chat', 'Conversations'], ['chat.broadcast', 'Announcements'], ['alarm', 'Alarms'], ['machine', 'Machine'], ['maintenance', 'Maintenance'], ['system', 'Systems'], ['asset', 'Equipment'], ['logbook', 'Logbook'], ['argus', 'ARGUS']];
 // The same, of the events: by what they are about.
-const TOPICS = [['pv', 'PVs'], ['cluster', 'Programs and computers'], ['snapshot', 'Snapshots'], ['people', 'Who opened a dashboard']];
+const TOPICS = [['pv', 'PVs'], ['cluster', 'Programs and computers in trouble'], ['pod', 'Restarts of IOCs and services'], ['git', 'Configuration changes in Git'], ['snapshot', 'Snapshots'], ['people', 'Who opened a dashboard']];
 const DAYS = [['', 'Any time'], ['1', 'Last 24 hours'], ['7', 'Last 7 days'], ['30', 'Last 30 days']];
 
 export function Timeline() {

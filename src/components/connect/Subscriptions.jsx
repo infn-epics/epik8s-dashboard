@@ -10,11 +10,13 @@ import { searchChannels } from '../../services/channelFinderApi.js';
 import { Modal } from '../ui/Dialogs.jsx';
 
 const AGAIN = 3000;
-const KINDS = [
-  ['alarm', 'Alarms', true], ['cluster', 'Trouble with programs and computers', true], ['snapshot', 'New snapshots in Save & Restore', false],
-  ['logbook', 'New logbook entries', false], ['argus', 'What ARGUS finds', true], ['people', 'Who opens the dashboard', false],
-];
 const FROM = [['', 'all'], ['major', 'major and worse'], ['critical', 'critical only']];
+// The kind, its name, and the severities one can choose to begin from.
+const KINDS = [
+  ['alarm', 'Alarms', [['', 'all'], ['major', 'major and invalid']]], ['cluster', 'Trouble with programs and computers', FROM],
+  ['pod', 'Restarts of IOCs and services', [['', 'all'], ['minor', 'only those that crashed']]], ['git', 'Changes of the configuration in Git, and its tags'],
+  ['snapshot', 'New snapshots in Save & Restore'], ['logbook', 'New logbook entries'], ['argus', 'What ARGUS finds', FROM], ['people', 'Who opens the dashboard'],
+];
 const WHEN = { change: 'each change', above: 'above', below: 'below', alarm: 'in alarm' };
 
 /** "above 1e-8", in the words of the list. */
@@ -32,7 +34,7 @@ export function placesOf(topics, here) {
   return all.sort((a, b) => (b === here) - (a === here) || (a === '') - (b === '') || a.localeCompare(b));
 }
 
-function Kind({ topic, label, graded, mine, onChange }) {
+function Kind({ topic, label, from, mine, onChange }) {
   const [want, setWant] = useState(null); // what was just chosen, until the server has answered: { on, min }
   const on = want ? want.on : Boolean(mine);
   const min = (want ? want.min : mine?.min_severity) || '';
@@ -40,9 +42,9 @@ function Kind({ topic, label, graded, mine, onChange }) {
   return (
     <li>
       <label className="cn-check"><input type="checkbox" checked={on} disabled={Boolean(want)} onChange={(e) => choose({ on: e.target.checked, min })} /> {label}</label>
-      {graded && on && (
+      {from && on && (
         <select aria-label={`${label}: from which severity`} value={min} disabled={Boolean(want)} onChange={(e) => choose({ on: true, min: e.target.value })}>
-          {FROM.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+          {from.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
         </select>
       )}
       {!topic.up && <small className="cn-bad"><TriangleAlert size={13} aria-hidden="true" /> {topic.note || 'Its source does not answer'}</small>}
@@ -127,10 +129,10 @@ export default function Subscriptions({ pv = '', onClose }) {
               <select value={scope} onChange={(e) => setPlace(e.target.value)}>{places.map((s) => <option key={s} value={s}>{s ? s.toUpperCase() : `${state?.meta?.facility || 'The whole facility'}, outside the beamlines`}</option>)}</select>
             </label>
           </div>
-          <ul className="cn-kinds">{KINDS.map(([topic, label, graded]) => {
+          <ul className="cn-kinds">{KINDS.map(([topic, label, from]) => {
             const t = there.find((x) => x.topic === topic);
             const s = mine.find((x) => x.topic === topic);
-            return t && <Kind key={topic} topic={t} label={label} graded={graded} mine={s} onChange={(on, min) => attempt(() => (on ? client.api.subscribe({ scope: scope || null, topic, min_severity: min }) : client.api.unsubscribe(s.id)))} />;
+            return t && <Kind key={topic} topic={t} label={label} from={from} mine={s} onChange={(on, min) => attempt(() => (on ? client.api.subscribe({ scope: scope || null, topic, min_severity: min }) : client.api.unsubscribe(s.id)))} />;
           })}</ul>
           {source && (
             <>
