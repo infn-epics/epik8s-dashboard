@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PvDisplay, PvInput } from '../../../components/common/PvControls.jsx';
 import { usePv } from '../../../hooks/usePv.js';
+import { WriteButton } from '../../../components/common/WriteControls.jsx';
 
 function CmdButton({ client, pvName, label, className = '' }) {
   return (
-    <button
+    <WriteButton
       type="button"
       className={`widget-action-btn ${className}`.trim()}
       onClick={() => client?.put?.(pvName, 1)}
       title={pvName}
     >
       {label}
-    </button>
+    </WriteButton>
   );
 }
 
@@ -63,9 +64,9 @@ function EnumWrite({ client, pvName, label, options = [] }) {
             <option key={opt} value={opt}>{opt}</option>
           ))}
         </select>
-        <button type="button" className="widget-action-btn" onClick={submit}>
+        <WriteButton type="button" className="widget-action-btn" onClick={submit}>
           Set
-        </button>
+        </WriteButton>
       </div>
     </div>
   );

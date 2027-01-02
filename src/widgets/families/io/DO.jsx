@@ -1,4 +1,5 @@
 import { usePv } from '../../../hooks/usePv.js';
+import { WriteButton } from '../../../components/common/WriteControls.jsx';
 
 /**
  * DO widget — digital output: readback LED + setpoint toggle button.
@@ -39,14 +40,14 @@ export default function DOWidget({ config, client }) {
         }}
       />
       {/* Setpoint toggle */}
-      <button
+      <WriteButton
         className={`rly-btn${spIsOn ? ' rly-btn--on' : ''}`}
         onClick={toggle}
         disabled={!pvPrefix}
         title={`DO_SP: ${spVal ?? '—'}`}
       >
         {spIsOn ? onLabel : offLabel}
-      </button>
+      </WriteButton>
     </div>
   );
 }

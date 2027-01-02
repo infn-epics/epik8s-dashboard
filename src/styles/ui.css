@@ -1,4 +1,4 @@
-/* ====================================================================
+/* =============================================================
    Shared tokens and primitives. Components take colours from here, never
    as hex values, so both themes and the alarm colours stay consistent.
    ==================================================================== */
@@ -302,3 +302,8 @@ button.chat-attach-file { cursor: pointer; font-family: inherit; }
 .md-table { overflow: auto; }
 .md-table table { border-collapse: collapse; font-size: var(--font-sm); font-variant-numeric: tabular-nums; }
 .md-table :is(th, td) { padding: 4px var(--space-4) 4px 0; border-bottom: 1px solid var(--border); text-align: left; }
+
+/* A page that is for who has signed in. */
+.sign-in-prompt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); min-height: 60vh; padding: var(--space-4); text-align: center; color: var(--text-dim); }
+.sign-in-prompt h2 { color: var(--text); font-size: 18px; font-weight: 600; }
+.combo-select:disabled, .slider-input:disabled, .pv-slider:disabled, .pv-input:disabled, .mag-proc-input:disabled, .widget-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }

@@ -35,24 +35,25 @@ import {
   setAccessToken,
 } from '../services/oidc.js';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 export function AuthProvider({ children, giturl }) {
-  const [user, setUser] = useState(null);
-  const [token, setToken] = useState(null);
-  const [provider, setProvider] = useState(null);
-  const [role, setRole] = useState('viewer');
-  const [authError, setAuthError] = useState(null);
-  const [authLoading, setAuthLoading] = useState(false);
-
-  const repoInfo = useMemo(() => parseGitUrl(giturl), [giturl]);
-
   // Keycloak (OIDC) mode replaces the PAT login when an issuer is resolvable.
   const oidcCfg = useMemo(() => resolveOidcConfig({
     search: window.location.search,
     hostname: window.location.hostname,
     env: import.meta.env || {},
   }), []);
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
+  const [provider, setProvider] = useState(null);
+  const [role, setRole] = useState('viewer');
+  const [authError, setAuthError] = useState(null);
+  // With login, who it is is not known until the session of this tab has been looked for.
+  const [authLoading, setAuthLoading] = useState(Boolean(oidcCfg));
+
+  const repoInfo = useMemo(() => parseGitUrl(giturl), [giturl]);
+
   const [refreshToken, setRefreshToken] = useState(null);
 
   const applyOidcTokens = useCallback((tokens) => {

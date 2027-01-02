@@ -2,6 +2,8 @@ import { usePv } from '../../hooks/usePv';
 import { getPvText } from './pvText.js';
 import AlarmMark from './AlarmMark.jsx';
 import { pvMenu } from '../../services/pageMenu.js';
+import { stateOf } from '../../models/deviceState.js';
+import { useWriteAccess } from '../../context/writeAccess.js';
 
 export { getPvText };
 
@@ -82,6 +84,7 @@ export function PvDisplay({
  * clicking the button moves focus away and the typed value is lost.
  */
 export function PvInput({ client, pvName, label, min, max, step }) {
+  const { allowed, reason } = useWriteAccess();
   const pv = usePv(client, pvName);
   const currentVal = pv?.value ?? '';
 
@@ -110,6 +113,8 @@ export function PvInput({ client, pvName, label, min, max, step }) {
         name="pvInput"
         type="number"
         className="pv-input"
+        disabled={!allowed}
+        title={reason || undefined}
         aria-label={label || pvName}
         defaultValue={currentVal}
         key={currentVal} // reset when PV changes externally
@@ -126,6 +131,7 @@ export function PvInput({ client, pvName, label, min, max, step }) {
  * PV text input for string PVs — writes on Enter or blur.
  */
 export function PvTextInput({ client, pvName, label, placeholder = '' }) {
+  const { allowed, reason } = useWriteAccess();
   const pv = usePv(client, pvName);
   const currentVal = getPvText(pv);
 
@@ -151,6 +157,8 @@ export function PvTextInput({ client, pvName, label, placeholder = '' }) {
         name="pvTextInput"
         type="text"
         className="pv-input"
+        disabled={!allowed}
+        title={reason || undefined}
         aria-label={label || pvName}
         defaultValue={currentVal}
         key={currentVal}
@@ -165,6 +173,7 @@ export function PvTextInput({ client, pvName, label, placeholder = '' }) {
  * PV slider control.
  */
 export function PvSlider({ client, pvName, label, min = 0, max = 100, step = 1 }) {
+  const { allowed, reason } = useWriteAccess();
   const pv = usePv(client, pvName);
   const val = pv?.value ?? min;
 
@@ -181,6 +190,8 @@ export function PvSlider({ client, pvName, label, min = 0, max = 100, step = 1 }
       <input
         type="range"
         className="pv-slider"
+        disabled={!allowed}
+        title={reason || undefined}
         aria-label={label || pvName}
         min={min}
         max={max}
@@ -198,7 +209,9 @@ export function PvSlider({ client, pvName, label, min = 0, max = 100, step = 1 }
  */
 export function StatusIndicator({ client, pvName, label }) {
   const pv = usePv(client, pvName);
-  const severity = (pv?.severity || 'NONE').toLowerCase();
+  // Green only for a PV that answers: one that does not exist is not in order.
+  const state = stateOf(pv);
+  const severity = state === 'ok' ? 'none' : state;
   const val = pv?.value;
 
   return (

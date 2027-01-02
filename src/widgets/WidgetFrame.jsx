@@ -1,7 +1,7 @@
 import { useState, useMemo, forwardRef, cloneElement, Children } from 'react';
 import { createPortal } from 'react-dom';
 import { getWidgetType } from './registry.js';
-import { connectionPv } from '../models/deviceState.js';
+import { conditionPv, connectionPv, worstState } from '../models/deviceState.js';
 import { usePv } from '../hooks/usePv.js';
 import { usePopoutWindow } from '../hooks/usePopoutWindow.js';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -83,6 +83,7 @@ const WidgetFrame = forwardRef(function WidgetFrame(
     config: widget.config || {},
   }), [widget, icon, title, subtitle, typeDef]);
   const pvMsg = usePv(client, statusPv);
+  const conditionMsg = usePv(client, conditionPv(widget.config, typeDef));
   const offerActions = (e) => offerMenu(e, { about: deviceInfo, items: [
     { label: 'Detail view', run: () => setShowDetail(true) },
     { label: 'Open in a new window', run: openPopout },
@@ -93,8 +94,9 @@ const WidgetFrame = forwardRef(function WidgetFrame(
 
   // Connection state: null = no PV, 'connected' | 'disconnected'
   const hasPv = !!statusPv;
-  const isConnected = hasPv && pvMsg != null;
-  const severity = pvMsg?.severity || 'NONE';
+  const state = hasPv ? worstState([pvMsg, conditionMsg]) : 'none';
+  const isConnected = hasPv && state !== 'undefined';
+  const severity = { minor: 'MINOR', major: 'MAJOR', invalid: 'INVALID' }[state] || 'NONE';
 
   // Alarm border class
   const alarmClass =
@@ -104,7 +106,8 @@ const WidgetFrame = forwardRef(function WidgetFrame(
 
   // LED color
   const ledClass = !hasPv ? '' :
-    isConnected ? 'widget-led--connected' : 'widget-led--disconnected';
+    !isConnected ? 'widget-led--disconnected' : severity === 'NONE' ? 'widget-led--connected' : `widget-led--${state}`;
+  const ledText = `${!isConnected ? 'Does not answer' : severity === 'NONE' ? 'Answers' : `Answers, ${{ minor: 'minor alarm', major: 'major alarm', invalid: 'invalid value' }[state]}`} (${statusPv})`;
 
   // Voice assistant highlight — set when the agent mentions/acts on this
   // device over the LiveKit data channel (see VoiceHighlightContext).
@@ -126,7 +129,7 @@ const WidgetFrame = forwardRef(function WidgetFrame(
       {!frameless && (
         <div className="widget-header widget-drag-handle">
           <div className="widget-title-area">
-            {hasPv && <span className={`widget-led ${ledClass}`} title={isConnected ? `Connected (${statusPv})` : `Disconnected (${statusPv})`} />}
+            {hasPv && <span className={`widget-led ${ledClass}`} role="img" aria-label={ledText} title={ledText} />}
             <span className="widget-icon"><Icon name={icon} /></span>
             <span className="widget-title">{title}</span>
             <AlarmMark severity={severity} />

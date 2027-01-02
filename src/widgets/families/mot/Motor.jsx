@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { usePv } from '../../../hooks/usePv.js';
 import { PvDisplay, PvInput, getPvText } from '../../../components/common/PvControls.jsx';
 import Icon from '../../../components/common/Icon.jsx';
+import { WriteButton, WriteSelect } from '../../../components/common/WriteControls.jsx';
 
 function resolveEnumChoices(pvMsg) {
   if (!pvMsg) return [];
@@ -62,7 +63,7 @@ function PoiControls({ pvPrefix, client, poi = [] }) {
       <div className="motor-poi-panel">
         <span className="motor-poi-title">POI</span>
         {hasPoiSel && (
-          <select
+          <WriteSelect
             className="pv-input motor-poi-select"
             value={currentIdx}
             onChange={(e) => putSel(parseInt(e.target.value, 10))}
@@ -71,20 +72,20 @@ function PoiControls({ pvPrefix, client, poi = [] }) {
             {(choices.length ? choices : [String(currentIdx)]).map((label, idx) => (
               <option key={`${idx}-${label}`} value={idx}>{label}</option>
             ))}
-          </select>
+          </WriteSelect>
         )}
         {hasPoiSel && (
-          <button
+          <WriteButton
             type="button"
             className="widget-action-btn"
             onClick={goPoi}
             title={pvPrefix ? `${pvPrefix}:POI_GO` : 'POI_GO'}
           >
             Go
-          </button>
+          </WriteButton>
         )}
         {hasPoiSel && (
-          <button
+          <WriteButton
             type="button"
             className="widget-action-btn"
             onClick={() => {
@@ -94,7 +95,7 @@ function PoiControls({ pvPrefix, client, poi = [] }) {
             title="Open POI panel"
           >
             Poi..
-          </button>
+          </WriteButton>
         )}
         {hasPoiCurr && <span className="motor-poi-curr">{poiCurr}</span>}
       </div>
@@ -110,7 +111,7 @@ function PoiControls({ pvPrefix, client, poi = [] }) {
               {hasPoiSel && (
                 <>
                   <label className="pv-label">Selected POI</label>
-                  <select
+                  <WriteSelect
                     className="pv-input"
                     value={currentIdx}
                     onChange={(e) => putSel(parseInt(e.target.value, 10))}
@@ -119,8 +120,8 @@ function PoiControls({ pvPrefix, client, poi = [] }) {
                     {(choices.length ? choices : [String(currentIdx)]).map((label, idx) => (
                       <option key={`modal-${idx}-${label}`} value={idx}>{label}</option>
                     ))}
-                  </select>
-                  <button type="button" className="widget-action-btn accent" onClick={goPoi}>Go Selected</button>
+                  </WriteSelect>
+                  <WriteButton type="button" className="widget-action-btn accent" onClick={goPoi}>Go Selected</WriteButton>
                 </>
               )}
               {hasPoiCurr && (
@@ -196,15 +197,15 @@ function MotorEssential({ pvPrefix, client, precision, numberFormat, showUnits, 
 
       {/* Tweak */}
       <div className="motor-essential-row motor-tweak-row">
-        <button className="widget-action-btn" onClick={() => put('.TWR', 1)} title="Tweak Reverse">◀</button>
+        <WriteButton className="widget-action-btn" onClick={() => put('.TWR', 1)} title="Tweak Reverse">◀</WriteButton>
         <PvInput client={client} pvName={pvPrefix ? `${pvPrefix}.TWV` : ''} label="Tweak" step={0.001} />
-        <button className="widget-action-btn" onClick={() => put('.TWF', 1)} title="Tweak Forward">▶</button>
+        <WriteButton className="widget-action-btn" onClick={() => put('.TWF', 1)} title="Tweak Forward">▶</WriteButton>
       </div>
 
       {/* Action buttons */}
       <div className="motor-essential-actions">
-        <button className="widget-action-btn" onClick={() => put('.HOMF', 1)} title="Home Forward"><Icon name="home" /> Home</button>
-        <button className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</button>
+        <WriteButton className="widget-action-btn" onClick={() => put('.HOMF', 1)} title="Home Forward"><Icon name="home" /> Home</WriteButton>
+        <WriteButton className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</WriteButton>
       </div>
 
       <PoiControls pvPrefix={pvPrefix} client={client} poi={poi} />
@@ -316,11 +317,11 @@ function DriveTab({ pvPrefix, client, precision, numberFormat, showUnits, put, p
       <div className="motor-move-controls">
         <PvInput client={client} pvName={pvPrefix ? `${pvPrefix}.RLV` : ''} label="Relative" step={0.01} />
         <div className="motor-buttons">
-          <button className="widget-action-btn" onClick={() => put('.JOGR', 1)}>◀ JogR</button>
-          <button className="widget-action-btn" onClick={() => put('.JOGF', 1)}>JogF ▶</button>
-          <button className="widget-action-btn" onClick={() => put('.HOMR', 1)}><Icon name="home" /> HomR</button>
-          <button className="widget-action-btn" onClick={() => put('.HOMF', 1)}>HomF <Icon name="home" /></button>
-          <button className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</button>
+          <WriteButton className="widget-action-btn" onClick={() => put('.JOGR', 1)}>◀ JogR</WriteButton>
+          <WriteButton className="widget-action-btn" onClick={() => put('.JOGF', 1)}>JogF ▶</WriteButton>
+          <WriteButton className="widget-action-btn" onClick={() => put('.HOMR', 1)}><Icon name="home" /> HomR</WriteButton>
+          <WriteButton className="widget-action-btn" onClick={() => put('.HOMF', 1)}>HomF <Icon name="home" /></WriteButton>
+          <WriteButton className="widget-action-btn motor-stop-btn" onClick={() => put('.STOP', 1)}>⏹ STOP</WriteButton>
         </div>
       </div>
 
@@ -369,17 +370,17 @@ function StatusTab({ pvPrefix, client, numberFormat, showUnits, put }) {
       <div className="motor-control-row">
         <span className="motor-field-label">Enable</span>
         <div className="motor-choice-btns">
-          <button className={`motor-choice-btn ${ablePv?.value === 0 ? 'active' : ''}`} onClick={() => put('_able.VAL', 0)}>Enable</button>
-          <button className={`motor-choice-btn ${ablePv?.value === 1 ? 'active' : ''}`} onClick={() => put('_able.VAL', 1)}>Disable</button>
+          <WriteButton className={`motor-choice-btn ${ablePv?.value === 0 ? 'active' : ''}`} onClick={() => put('_able.VAL', 0)}>Enable</WriteButton>
+          <WriteButton className={`motor-choice-btn ${ablePv?.value === 1 ? 'active' : ''}`} onClick={() => put('_able.VAL', 1)}>Disable</WriteButton>
         </div>
       </div>
       <div className="motor-control-row">
         <span className="motor-field-label">SPMG</span>
         <div className="motor-choice-btns">
           {['Stop', 'Pause', 'Move', 'Go'].map((lbl, i) => (
-            <button key={lbl} className={`motor-choice-btn ${spmgPv?.value === i ? 'active' : ''}`} onClick={() => put('.SPMG', i)}>
+            <WriteButton key={lbl} className={`motor-choice-btn ${spmgPv?.value === i ? 'active' : ''}`} onClick={() => put('.SPMG', i)}>
               {lbl}
-            </button>
+            </WriteButton>
           ))}
         </div>
       </div>

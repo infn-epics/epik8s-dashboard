@@ -10,9 +10,22 @@
 
 const RECONNECT_DELAY_MS = 3000;
 
+/**
+ * The state of a PV after an update: null while it does not answer. PVWS answers the first time with a bare time
+ * stamp, also for a PV that does not exist, and sends the value null for one that dropped its connection; the
+ * labels, units and limits come only once, so that updates are merged.
+ */
+export function mergeUpdate(before, msg) {
+  if (msg.value === null) return null;
+  if (!before && !('value' in msg) && !('text' in msg) && !Object.keys(msg).some((k) => k.startsWith('b64'))) return null;
+  return before ? { ...before, ...msg } : msg;
+}
+
 export default class PvwsClient {
-  constructor(url) {
+  /** @param writer  (pv, value) => void, in place of writing over this connection (pvWriter.js) */
+  constructor(url, { writer = null } = {}) {
     this.url = url;
+    this._writer = writer;
     this._ws = null;
     this._listeners = new Map();       // pv -> Set<callback>
     this._statusListeners = new Set();
@@ -173,6 +186,7 @@ export default class PvwsClient {
    * slow CA connections, then give up.
    */
   put(pv, value) {
+    if (this._writer) { this._writer(pv, value); return; }
     console.log(`[PVWS] Sending write: ${pv} = ${JSON.stringify(value)}`);
 
     const isKnown = this._knownPvs.has(pv);

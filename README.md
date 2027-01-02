@@ -472,7 +472,14 @@ src/
 ## Data Sources
 
 ### PVWS (Real-time)
-WebSocket connection to EPICS PVs via [pvws](https://github.com/ornl-epics/pvws). Subscribe, read, and write PV values in real-time.
+WebSocket connection to EPICS PVs via [pvws](https://github.com/ornl-epics/pvws). Values are read over it in real time.
+
+With Keycloak login, writes go through the backend, which checks the role `pv.write` and logs each one with the user's name
+(`src/services/pvWriter.js`, `k8s-backend/pv-write.js`). Controls are disabled for who has not signed in or may not write. Without
+login, writes go over the WebSocket.
+
+A device shows the worst state of the PVs that describe it: its main value and, for power supplies, also `STATE_RB`. It is
+"not connected" when none of them answers (`src/models/deviceState.js`).
 
 ### Archiver Appliance (Historical)
 REST client for [EPICS Archiver Appliance](https://slacmshanern.github.io/epicsarchiverap/). Fetch historical PV data for trend plots. Used by the Plot widget.

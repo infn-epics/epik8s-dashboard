@@ -1,4 +1,5 @@
 import { useDialogs } from '../../components/ui/Dialogs.jsx';
+import { WriteButton } from '../../components/common/WriteControls.jsx';
 
 /**
  * ActionButtonWidget — Write a fixed value to a PV on click.
@@ -25,9 +26,9 @@ export default function ActionButtonWidget({ config, client }) {
 
   return (
     <div className="phoebus-action-button">
-      <button className="action-btn" onClick={execute} style={style}>
+      <WriteButton className="action-btn" onClick={execute} style={style}>
         {config.label || 'Execute'}
-      </button>
+      </WriteButton>
     </div>
   );
 }

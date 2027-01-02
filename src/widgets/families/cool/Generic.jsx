@@ -1,5 +1,6 @@
 import { PvDisplay, PvInput } from '../../../components/common/PvControls.jsx';
 import { usePv } from '../../../hooks/usePv.js';
+import { WriteSelect } from '../../../components/common/WriteControls.jsx';
 
 function resolveEnumChoices(pvMsg) {
 	if (!pvMsg) return [];
@@ -89,7 +90,7 @@ export default function CoolingGenericWidget({ config, client }) {
 				{stateChoices.length > 0 ? (
 					<div className="pv-input-group" title={pvPrefix ? `${pvPrefix}:STATE_SP` : 'STATE_SP'}>
 						<label className="pv-label">State SP</label>
-						<select
+						<WriteSelect
 							className="pv-input"
 							value={Number.isInteger(stateSpIndex) ? String(stateSpIndex) : ''}
 							onChange={(e) => writeState(parseInt(e.target.value, 10))}
@@ -98,7 +99,7 @@ export default function CoolingGenericWidget({ config, client }) {
 							{stateChoices.map((label, idx) => (
 								<option key={idx} value={idx}>{String(label)}</option>
 							))}
-						</select>
+						</WriteSelect>
 					</div>
 				) : (
 					<PvInput

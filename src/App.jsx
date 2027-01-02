@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
-import { Component, lazy, Suspense } from 'react';
+import { Component, lazy, Suspense, useEffect } from 'react';
 import { AppProvider, useApp } from './context/AppContext.jsx';
-import { AuthProvider } from './context/AuthContext.jsx';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { AccountProvider } from './context/AccountContext.jsx';
 import { ConnectProvider } from './context/ConnectContext.jsx';
 import { WINDOW_PATH } from './services/connect/window.js';
@@ -11,6 +11,9 @@ import AppShell from './components/layout/AppShell.jsx';
 import { VoiceProvider } from './context/VoiceContext.jsx';
 import { VoiceHighlightProvider } from './context/VoiceHighlightContext.jsx';
 import { VoicePhaseProvider } from './context/VoicePhaseContext.jsx';
+import SignInPrompt from './components/common/SignInPrompt.jsx';
+import { useDialogs } from './components/ui/Dialogs.jsx';
+import { onWriteProblem, writeProblemText } from './services/pvWriter.js';
 
 // Each page is its own chunk, so that opening one does not load the others.
 const DashboardView = lazy(() => import('./components/views/DashboardView.jsx'));
@@ -76,6 +79,20 @@ function Moved({ to }) {
   return <Navigate to={{ pathname: to, search: useLocation().search }} replace />;
 }
 
+/** A page that lives on the backend: with login, it is for who has signed in. */
+function Private({ to, children }) {
+  const { oidc, isAuthenticated, authLoading } = useAuth();
+  if (!oidc || isAuthenticated) return children;
+  return authLoading ? <div className="app-loading"><div className="spinner" /></div> : <SignInPrompt to={to} />;
+}
+
+/** Says when a write did not reach the machine: the control that asked for it has no answer to show. */
+function WriteProblems() {
+  const { toast } = useDialogs();
+  useEffect(() => onWriteProblem((failed) => toast(writeProblemText(failed), 'error')), [toast]);
+  return null;
+}
+
 function AppRoutes() {
   const { loading, error, config, resetGitConfig, gitConfig } = useApp();
   const { theme, toggleTheme } = useTheme();
@@ -133,6 +150,7 @@ function AppRoutes() {
 
   return (
     <AuthProvider giturl={config?.giturl}>
+      <WriteProblems />
       <AccountProvider>
       <ConnectProvider>
       <DashboardProvider>
@@ -143,21 +161,21 @@ function AppRoutes() {
                   <Suspense fallback={<div className="app-loading"><div className="spinner" /></div>}>
                   <Routes>
                     <Route path="/dashboard" element={<DashboardView />} />
-                    <Route path="/dashboard/ai" element={<DashboardBuilderView />} />
+                    <Route path="/dashboard/ai" element={<Private to="make a dashboard with AI"><DashboardBuilderView /></Private>} />
                     <Route path="/cameras" element={<CameraView />} />
                     <Route path="/instrumentation" element={<InstrumentationView />} />
                     <Route path="/beamline" element={<BeamlineView />} />
                     <Route path="/layout" element={<BeamlineLayoutView />} />
-                    <Route path="/opi" element={<OpiView />} />
-                    <Route path="/opi/new" element={<OpiBuilderView />} />
+                    <Route path="/opi" element={<Private to="open displays"><OpiView /></Private>} />
+                    <Route path="/opi/new" element={<Private to="make a display"><OpiBuilderView /></Private>} />
                     <Route path="/settings" element={<SettingsView />} />
-                    <Route path="/tickets" element={<TicketsView />} />
-                    <Route path="/k8s" element={<K8sView />} />
+                    <Route path="/tickets" element={<Private to="read and open tickets"><TicketsView /></Private>} />
+                    <Route path="/k8s" element={<Private to="see the services of the cluster"><K8sView /></Private>} />
                     <Route path="/channels" element={<ChannelBrowserView />} />
                     <Route path="/softioc" element={<SoftIOCView />} />
-                    <Route path="/softioc/new" element={<SoftIOCBuilderView />} />
+                    <Route path="/softioc/new" element={<Private to="make a soft IOC or a procedure"><SoftIOCBuilderView /></Private>} />
                     <Route path="/argus" element={<ArgusView />} />
-                    <Route path="/ops/files" element={<OpsFilesView />} />
+                    <Route path="/ops/files" element={<Private to="browse files"><OpsFilesView /></Private>} />
                     <Route path="/ops/archiver" element={<OpsArchiverView />} />
                     <Route path="/tools/magnets/array" element={<MagnetArrayView />} />
                     <Route path="/tools/magnets/pretune" element={<MagnetPretuneView />} />
@@ -165,9 +183,9 @@ function AppRoutes() {
                     <Route path="/tools/magnets/restore" element={<MagnetRestoreView />} />
                     <Route path="/tools/magnets/save-dataset" element={<MagnetSaveView simple />} />
                     <Route path="/tools/magnets/load-dataset" element={<MagnetRestoreView simple />} />
-                    <Route path="/tools/saverestore" element={<SaveAndRestoreView />} />
+                    <Route path="/tools/saverestore" element={<Private to="use Save & Restore"><SaveAndRestoreView /></Private>} />
                     <Route path="/tools/magnets/saveandrestore" element={<Moved to="/tools/saverestore" />} />
-                    <Route path="/logbook" element={<LogbookView />} />
+                    <Route path="/logbook" element={<Private to="read and write the logbook"><LogbookView /></Private>} />
                     <Route path="/connect" element={<ConnectView />} />
                     <Route path="*" element={<Navigate to="/dashboard" replace />} />
                   </Routes>

@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { usePv } from '../../../hooks/usePv.js';
 import { PvSlider, PvDisplay, PvInput, PvTextInput } from '../../../components/common/PvControls.jsx';
 import Icon from '../../../components/common/Icon.jsx';
+import { WriteButton } from '../../../components/common/WriteControls.jsx';
 
 /**
  * CameraWidget — AreaDetector camera with essential/detail views.
@@ -128,12 +129,12 @@ function CameraEssential({ config, client }) {
       </div>
 
       <div className="camera-quick-controls">
-        <button className={`widget-action-btn ${streamEnabled ? 'on' : streamState === null ? 'unknown' : 'off'}`} onClick={toggleStream}>
+        <WriteButton className={`widget-action-btn ${streamEnabled ? 'on' : streamState === null ? 'unknown' : 'off'}`} onClick={toggleStream}>
           {streamEnabled ? <><Icon name="on" /> Stream</> : streamState === null ? <><Icon name="idle" /> Stream</> : <><Icon name="off" /> Stream</>}
-        </button>
-        <button className={`widget-action-btn ${isAcquiring ? 'on' : acquireState === null ? 'unknown' : 'off'}`} onClick={toggleAcquire}>
+        </WriteButton>
+        <WriteButton className={`widget-action-btn ${isAcquiring ? 'on' : acquireState === null ? 'unknown' : 'off'}`} onClick={toggleAcquire}>
           {isAcquiring ? '⏹ Stop' : '▶ Acquire'}
-        </button>
+        </WriteButton>
       </div>
 
       <div className="camera-stats-bar">
@@ -213,14 +214,14 @@ function CameraDetail({ config, client }) {
 
       {/* Quick controls bar */}
       <div className="camera-quick-controls">
-        <button className={`widget-action-btn ${streamEnabled ? 'on' : 'off'}`}
+        <WriteButton className={`widget-action-btn ${streamEnabled ? 'on' : 'off'}`}
           onClick={() => put(':Stream1:EnableCallbacks', streamEnabled ? 0 : 1)}>
           {streamEnabled ? <><Icon name="on" /> Stream</> : <><Icon name="off" /> Stream</>}
-        </button>
-        <button className={`widget-action-btn ${isAcquiring ? 'on' : 'off'}`}
+        </WriteButton>
+        <WriteButton className={`widget-action-btn ${isAcquiring ? 'on' : 'off'}`}
           onClick={() => put(':Acquire', isAcquiring ? 0 : 1)}>
           {isAcquiring ? '⏹ Stop' : '▶ Acquire'}
-        </button>
+        </WriteButton>
       </div>
 
       {/* Tab bar */}
@@ -270,9 +271,9 @@ function ADToggleField({ client, pvPrefix, suffix, label, enableLabel = 'Enable'
     <div className="motor-field-row">
       <span className="motor-field-label">{label}</span>
       <PvDisplay client={client} pvName={pvName} precision={3} />
-      <button type="button" className={`widget-action-btn ${enabled ? 'on' : 'off'}`} onClick={toggle}>
+      <WriteButton type="button" className={`widget-action-btn ${enabled ? 'on' : 'off'}`} onClick={toggle}>
         {enabled ? 'ON' : 'OFF'}
-      </button>
+      </WriteButton>
     </div>
   );
 }
@@ -301,9 +302,9 @@ function ADActionField({ client, pvPrefix, suffix, label, buttonLabel = 'Run', v
     <div className="motor-field-row">
       <span className="motor-field-label">{label}</span>
       <PvDisplay client={client} pvName={pvName} precision={3} />
-      <button type="button" className="widget-action-btn" onClick={runAction}>
+      <WriteButton type="button" className="widget-action-btn" onClick={runAction}>
         {buttonLabel}
-      </button>
+      </WriteButton>
     </div>
   );
 }

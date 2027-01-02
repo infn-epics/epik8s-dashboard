@@ -1,4 +1,5 @@
 import { usePv } from '../../hooks/usePv.js';
+import { WriteButton } from '../../components/common/WriteControls.jsx';
 
 /**
  * BooleanButtonWidget — Toggle a boolean PV ON/OFF.
@@ -24,13 +25,13 @@ export default function BooleanButtonWidget({ config, client }) {
 
   return (
     <div className="phoebus-boolean-button">
-      <button
+      <WriteButton
         className="boolean-btn"
         onClick={toggle}
         style={{ background: bgColor, color: '#fff', fontSize: config.fontSize ? `${config.fontSize}px` : undefined }}
       >
         {isOn ? (config.on_label || 'ON') : (config.off_label || 'OFF')}
-      </button>
+      </WriteButton>
     </div>
   );
 }

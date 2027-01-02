@@ -8,6 +8,7 @@ import {
   ProcedureFrame, StatusBox, StateCell, NumberInput, useMagnets, fmt,
 } from './MagnetParts.jsx';
 import { useDialogs } from '../../ui/Dialogs.jsx';
+import { useWriteAccess } from '../../../context/writeAccess.js';
 
 const unique = (values) => [...new Set(values.filter(Boolean))].sort();
 
@@ -23,7 +24,7 @@ function polarity(stateRb, readback) {
 }
 
 /** Set current: shows the live CURRENT_SP, Enter writes the typed value, Escape or leaving drops it. */
-function SetpointCell({ pv, onCommit }) {
+function SetpointCell({ pv, onCommit, off }) {
   const [draft, setDraft] = useState(null);
   const live = pvNumber(pv);
 
@@ -41,7 +42,8 @@ function SetpointCell({ pv, onCommit }) {
       step="any"
       style={{ width: 92 }}
       placeholder="---"
-      title="Enter to set CURRENT_SP"
+      title={off || 'Enter to set CURRENT_SP'}
+      disabled={Boolean(off)}
       value={draft ?? (live === null ? '' : String(+live.toFixed(4)))}
       onChange={(e) => setDraft(e.target.value)}
       onKeyDown={(e) => {
@@ -62,6 +64,7 @@ export default function MagnetArrayView() {
   const { confirm } = useDialogs();
   const { pvwsClient } = useApp();
   const magnets = useMagnets();
+  const { allowed, reason } = useWriteAccess();
 
   const zones = useMemo(() => unique(magnets.flatMap((m) => m.zones)), [magnets]);
   const funcs = useMemo(() => unique(magnets.map((m) => m.func)), [magnets]);
@@ -128,7 +131,7 @@ export default function MagnetArrayView() {
       });
     } else {
       // "-" / "+" are meant to be clicked repeatedly: only problems are reported
-      setMessage(action.type === 'step' ? null : { tone: 'ok', text: `${label}: ${done.length} magnets.` });
+      setMessage(action.type === 'step' ? null : { tone: 'ok', text: `${label} sent to ${done.length} magnets.` });
     }
   };
 
@@ -182,19 +185,19 @@ export default function MagnetArrayView() {
 
       <div className="mag-proc-toolbar">
         <span className="mag-proc-count">Selected: {chosen.length} / {visible.length}</span>
-        <button type="button" className="mag-proc-btn" disabled={!pvwsClient}
+        <button type="button" className="mag-proc-btn" disabled={!pvwsClient || !allowed}
           title="Turn ON all selected magnets" onClick={() => bulk({ type: 'state', state: 'ON' }, 'ON', true)}>
           ON
         </button>
-        <button type="button" className="mag-proc-btn" disabled={!pvwsClient}
+        <button type="button" className="mag-proc-btn" disabled={!pvwsClient || !allowed}
           title="Turn OFF all selected magnets" onClick={() => bulk({ type: 'state', state: 'OFF' }, 'OFF', true)}>
           OFF
         </button>
-        <button type="button" className="mag-proc-btn" disabled={!pvwsClient}
+        <button type="button" className="mag-proc-btn" disabled={!pvwsClient || !allowed}
           title="Send RESET to all selected magnets" onClick={() => bulk({ type: 'state', state: 'RESET' }, 'RESET', true)}>
           RESET
         </button>
-        <button type="button" className="mag-proc-btn" disabled={!pvwsClient}
+        <button type="button" className="mag-proc-btn" disabled={!pvwsClient || !allowed}
           title="Set CURRENT_SP to 0 for all selected magnets" onClick={() => bulk({ type: 'zero' }, 'ZERO', true)}>
           ZERO
         </button>
@@ -203,19 +206,19 @@ export default function MagnetArrayView() {
           dI
           <NumberInput value={step} onChange={setStep} width={70} min="0" />
         </label>
-        <button type="button" className="mag-proc-btn" disabled={!pvwsClient}
+        <button type="button" className="mag-proc-btn" disabled={!pvwsClient || !allowed}
           title="Subtract dI from CURRENT_SP of all selected magnets"
           onClick={() => bulk({ type: 'step', step: Number(step), sign: -1 }, '−dI')}>
           −
         </button>
-        <button type="button" className="mag-proc-btn" disabled={!pvwsClient}
+        <button type="button" className="mag-proc-btn" disabled={!pvwsClient || !allowed}
           title="Add dI to CURRENT_SP of all selected magnets"
           onClick={() => bulk({ type: 'step', step: Number(step), sign: 1 }, '+dI')}>
           +
         </button>
       </div>
 
-      <StatusBox message={message} />
+      <StatusBox message={message || (reason ? { tone: 'info', text: `${reason}.` } : null)} />
 
       {magnets.length === 0 ? (
         <p className="mag-proc-empty">No magnet power supplies (devgroup "mag") in the configuration.</p>
@@ -268,6 +271,7 @@ export default function MagnetArrayView() {
                     <td className="num">
                       <SetpointCell
                         pv={live.get(`${m.base}:CURRENT_SP`)}
+                        off={reason}
                         onCommit={(value) => setCurrent(m.base, value)}
                       />
                     </td>
@@ -278,9 +282,9 @@ export default function MagnetArrayView() {
                             key={state}
                             type="button"
                             className={`mag-proc-btn mag-proc-btn--sm ${reached[state] ? 'matched' : ''}`}
-                            disabled={!pvwsClient}
+                            disabled={!pvwsClient || !allowed}
                             onClick={() => setState(m.base, state)}
-                            title={`STATE_SP = ${state}`}
+                            title={reason || `STATE_SP = ${state}`}
                           >
                             {state}
                           </button>

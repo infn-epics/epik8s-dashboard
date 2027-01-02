@@ -380,6 +380,7 @@ const WIDGET_TYPES = {
     category: 'Devices',
     family: 'mag',
     connectionSuffix: ':CURRENT_RB',
+    stateSuffix: ':STATE_RB',
     description: 'Current/voltage set/read, on/off control',
     dataSource: 'pvws',
     defaultSize: { w: 3, h: 4, minW: 2, minH: 3 },

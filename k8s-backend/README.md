@@ -59,7 +59,7 @@ Runs inside the beamline namespace and uses an in-cluster ServiceAccount to prox
 | `OPI_SUBMODULE_ALLOW` | `github.com/infn-epics,baltig.infn.it` | Hosts or groups whose submodules may be read |
 | `OPI_SUBMODULE_TOKEN` | — | `host=token` pairs, comma-separated, for private submodules |
 
-### PV writes from displays
+### PV writes
 
 Off until `PVWS_URL` is set. Every write is logged with the user's name.
 
@@ -69,7 +69,13 @@ Off until `PVWS_URL` is set. Every write is logged with the user's name.
 | `PV_WRITE_PREFIXES` | any | Comma-separated PV prefixes that may be written |
 | `PV_WRITE_WITHOUT_LOGIN` | `false` | `true` accepts writes while `OIDC_ISSUER` is unset. Anyone who reaches the backend can then write |
 
-The dashboard's older widgets still write through their own PVWS connection, without this check.
+`POST /api/v1/pv/write` needs the role `pv.write`. It takes `{ "pv", "value" }`, or `{ "writes": [{ "pv", "value" }, …] }` for up to
+500 at once. If one of them is not allowed, none is written. Writes to the same device keep their order, and a device that
+does not answer holds up only itself. The answer names those that failed: `{ "ok": false, "failed": [{ "pv", "error" }] }`.
+
+With login, every control of the dashboard writes this way, so the backend needs `PVWS_URL`. Without login the page writes over its own PVWS
+connection. This does not protect the PV server itself: whoever reaches a PVWS with `PV_WRITE_SUPPORT=true` can write
+without the dashboard. To close that, give the browsers a read-only PVWS and the backend a writable one that only it can reach.
 
 ### Saved dashboards, settings and chats
 
