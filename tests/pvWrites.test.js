@@ -7,6 +7,7 @@ import { loginNeeded, pvWrites, writeAccess } from '../src/context/writeAccess.j
 import { pvWriter } from '../src/services/pvWriter.js';
 import PvwsClient, { mergeUpdate } from '../src/services/pvws.js';
 import { conditionPv, statePvs, stateOf, worstState } from '../src/models/deviceState.js';
+import { canWrite } from '../src/opi/render/runtime.jsx';
 import { deviceToWidgetType, getWidgetType } from '../src/widgets/registry.js';
 
 /** As PVWS: a bare time stamp at once, then the value of a PV that exists, after its own delay. */
@@ -165,5 +166,42 @@ describe('what a value says about a device', () => {
     expect(worstState([undefined, undefined])).toBe('undefined');
     expect(worstState([])).toBe('none');
     expect(conditionPv({ pv_name: 'X:Y', pvPrefix: 'B:Q' }, { stateSuffix: ':STATE_RB' })).toBeNull();
+  });
+});
+
+describe('a control of a display', () => {
+  const pv = { connected: true, value: 1, readonly: true };
+  it('follows "Enable control", also when the PV server of the page marks every PV as read-only', () => {
+    expect(canWrite({ pv_name: 'A:SP' }, pv, true)).toBe(true);
+    expect(canWrite({ pv_name: 'A:SP' }, pv, false)).toBe(false);
+    expect(canWrite({ pv_name: 'loc://x' }, pv, false)).toBe(true);
+    expect(canWrite({ pv_name: 'A:SP' }, { connected: false }, true)).toBe(false);
+    expect(canWrite({ pv_name: 'A:SP', enabled: false }, pv, true)).toBe(false);
+    expect(canWrite({}, pv, true)).toBe(false);
+  });
+});
+
+describe('the connection of the page', () => {
+  const stub = () => {
+    const made = [];
+    vi.stubGlobal('WebSocket', class { static OPEN = 1; constructor() { this.readyState = 1; this.sent = []; made.push(this); } send(s) { this.sent.push(JSON.parse(s).type); } close() { this.readyState = 3; this.onclose({ code: 1000 }); } });
+    return made;
+  };
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  it('keeps itself alive, before the web gateway cuts it at 60 s', () => {
+    vi.useFakeTimers(); const made = stub();
+    const client = new PvwsClient('ws://x'); client.connect(); made[0].onopen();
+    vi.advanceTimersByTime(59000);
+    expect(made[0].sent).toEqual(['ping', 'ping']);
+    client.disconnect(); vi.advanceTimersByTime(120000);
+    expect(made[0].sent).toHaveLength(2);
+  });
+  it('one timer for each connection, also after a cut', () => {
+    vi.useFakeTimers(); const made = stub();
+    const client = new PvwsClient('ws://x'); client.connect(); made[0].onopen();
+    made[0].onclose({ code: 1006 }); vi.advanceTimersByTime(3000); made[1].onopen();
+    vi.advanceTimersByTime(26000);
+    expect([made[0].sent, made[1].sent]).toEqual([[], ['ping']]);
+    client.disconnect();
   });
 });

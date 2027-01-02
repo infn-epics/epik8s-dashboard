@@ -65,7 +65,7 @@ Off until `PVWS_URL` is set. Every write is logged with the user's name.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `PVWS_URL` | — | `ws(s)://<beamline>-pvws.<domain>/pvws/pv` |
+| `PVWS_URL` | — | `ws(s)://<host>/pvws/pv` of a PVWS with `PV_WRITE_SUPPORT=true`, best one that only the backend can reach |
 | `PV_WRITE_PREFIXES` | any | Comma-separated PV prefixes that may be written |
 | `PV_WRITE_WITHOUT_LOGIN` | `false` | `true` accepts writes while `OIDC_ISSUER` is unset. Anyone who reaches the backend can then write |
 

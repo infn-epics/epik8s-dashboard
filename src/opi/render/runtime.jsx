@@ -113,20 +113,26 @@ async function confirmed(p, dialogs, what) {
 
 export const LOCKED = 'Read-only: turn on “Enable control” to write';
 
+/**
+ * May the widget write its PV? A PV marked as read-only does not say no: browsers can be given a PV server that takes
+ * no writes and marks them all. Writes go through the backend, which finds out and says so.
+ */
+export const canWrite = (p, pv, control) => p.enabled !== false && Boolean(p.pv_name) && (control || p.pv_name.startsWith('loc://')) && Boolean(pv.connected);
+
 /** Writer for a widget: write(value) goes to its PV after the widget's own confirmation. */
 export function useWriter(p) {
   const rt = useRuntime();
   const pv = usePv(p.pv_name);
   const local = p.pv_name?.startsWith('loc://');
   const locked = !local && !rt.control;
-  const enabled = p.enabled !== false && Boolean(p.pv_name) && !locked && pv.connected && !pv.readonly;
+  const enabled = canWrite(p, pv, rt.control);
   const write = useCallback(async (value, { ask = true } = {}) => {
     const v = valueToWrite(value, rt.hub.peek(p.pv_name));
     if (rt.live) return rt.live.act({ do: 'write', widget: p.$id, value: v, ask });
     if (ask && !await confirmed(p, rt.dialogs, `${p.pv_name} = ${typeof value === 'string' ? value : JSON.stringify(v)}`)) return false;
     return rt.write(p.pv_name, v);
   }, [rt, p]);
-  const why = locked ? LOCKED : pv.readonly ? 'This PV is read-only' : undefined;
+  const why = locked ? LOCKED : undefined;
   return { pv, enabled, locked, write, why };
 }
 
