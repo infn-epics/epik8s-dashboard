@@ -1,13 +1,17 @@
 /**
- * The Markdown people write in logbook entries, as React elements. No HTML gets through: text stays text,
+ * The Markdown people write in logbook entries and messages, as React elements. No HTML gets through: text stays text,
  * and links go only to web addresses.
  */
-const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*|!?\[[^\]\n]*\]\([^)\s]+\)|https?:\/\/[^\s<>)]+)/g;
+const INLINE = /(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\s][^*\n]*\*|!?\[[^\]\n]*\]\([^)\s]+\)|https?:\/\/[^\s<>)]*[^\s<>).,;:!?'"\]])/g;
+// Stars mark words, and not the inside of a name such as BTF:MAG:*:*:CURRENT_RB.
+const before = (text) => !text || /[\s([{"'“‘—–-]$/.test(text);
+const after = (text) => !text || /^[\s)\]}"'”’.,;:!?—–-]/.test(text);
 
 function inline(text, key = '') {
-  return text.split(INLINE).map((t, i) => {
+  return text.split(INLINE).map((t, i, all) => {
     const k = `${key}${i}`;
     if (i % 2 === 0) return t;
+    if (t[0] === '*' && !(before(all[i - 1]) && after(all[i + 1]) && !/\s\*+$/.test(t))) return t;
     if (t[0] === '`') return <code key={k}>{t.slice(1, -1)}</code>;
     if (t.startsWith('**')) return <strong key={k}>{inline(t.slice(2, -2), `${k}.`)}</strong>;
     if (t[0] === '*') return <em key={k}>{t.slice(1, -1)}</em>;
@@ -42,7 +46,7 @@ export default function Markdown({ text }) {
       out.push(<div key={key} className="md-table"><table><thead><tr>{cells(head).map((c, j) => <th key={j}>{inline(c)}</th>)}</tr></thead><tbody>{rows.map((r, n) => <tr key={n}>{cells(r).map((c, j) => <td key={j}>{inline(c)}</td>)}</tr>)}</tbody></table></div>);
     } else if (LIST.test(line)) {
       const Tag = /^\s*\d/.test(line) ? 'ol' : 'ul';
-      out.push(<Tag key={key}>{take((l) => LIST.test(l)).map((l, j) => <li key={j}>{inline(l.replace(LIST, ''))}</li>)}</Tag>);
+      out.push(<Tag key={key} start={Tag === 'ol' ? parseInt(line, 10) : undefined}>{take((l) => LIST.test(l)).map((l, j) => <li key={j}>{inline(l.replace(LIST, ''))}</li>)}</Tag>);
     } else if (/^\s*>/.test(line)) {
       out.push(<blockquote key={key}>{inline(take((l) => /^\s*>/.test(l)).map((l) => l.replace(/^\s*>\s?/, '')).join('\n'))}</blockquote>);
     } else {

@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, CircleAlert, FileText, Hash, Lock, Megaphone, Radio, ShieldCheck, User, Users } from 'lucide-react';
 import { useConnect, useConnectState } from '../../context/ConnectContext.jsx';
+import { PLOT, readPlot } from '../../services/connect/plot.js';
+import Plot from './Plot.jsx';
 
 const KIND = {
   public: [Hash, 'Open channel'], restricted: [ShieldCheck, 'Restricted channel'], private: [Lock, 'Private channel'], direct: [User, 'Direct conversation'],
@@ -41,8 +43,16 @@ const size = (n) => (n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)
 export function Attachment({ file }) {
   const { client } = useConnect();
   const picture = PICTURES.includes(file.media_type) && file.size < 5e6;
+  const drawn = file.media_type === PLOT && file.size < 5e6;
+  const [plot, setPlot] = useState(drawn ? undefined : null); // null: cannot be drawn, and is a file to save
   const [url, setUrl] = useState(null);
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (!drawn) return undefined;
+    let on = true;
+    client.api.file(file.id).then((b) => b.text()).then((t) => { if (on) setPlot(readPlot(t)); }).catch((e) => { if (on) { setPlot(null); setError(e.message); } });
+    return () => { on = false; };
+  }, [client, file.id, drawn]);
   useEffect(() => {
     if (!picture) return undefined;
     let made = null;
@@ -57,6 +67,8 @@ export function Attachment({ file }) {
       setTimeout(() => URL.revokeObjectURL(made), 1000);
     } catch (e) { setError(e.message); }
   };
+  if (plot === undefined) return <div className="cn-plot cn-plot-coming" role="status">Loading the plot…</div>;
+  if (plot) return <Plot plot={plot} />;
   return (
     <span className="cn-file">
       {picture && url && <button type="button" className="cn-picture" onClick={save} title={`Save ${file.name}`}><img src={url} alt={file.name} /></button>}

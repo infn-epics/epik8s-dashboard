@@ -22,6 +22,7 @@
 .console-toggle-btn .cn-dot--quiet { min-width: 9px; height: 9px; padding: 0; }
 
 .cn-status { margin: 0; padding: var(--space-2) var(--space-3); background: var(--accent-soft); font-size: var(--font-sm); }
+.cn-page > .cn-status { flex: 1; align-self: flex-start; }
 .cn-status--offline, .cn-status--refused { background: color-mix(in srgb, var(--alarm-minor) 18%, transparent); }
 .cn-hint { margin: var(--space-2) 0; color: var(--text-dim); font-size: var(--font-sm); }
 .cn-panel .cn-hint, .cn-page .cn-hint { margin: 0; padding: var(--space-2) var(--space-3); }
@@ -64,6 +65,11 @@
 .cn-tag { padding: 0 5px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text-dim); font-size: var(--font-xs); }
 .cn-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
 .cn-body ul, .cn-body ol { margin: 2px 0; padding-left: 18px; white-space: normal; }
+.cn-body .md { gap: var(--space-1); white-space: normal; line-height: inherit; }
+.cn-body .md p, .cn-body .md blockquote { white-space: pre-wrap; }
+.cn-body .md :is(ul, ol) { margin-left: 0; }
+.cn-body .md h4 { margin: var(--space-1) 0 0; font-size: inherit; }
+.cn-body .md pre { max-height: 300px; margin: 0; }
 .cn-body p + p { margin-top: var(--space-2); }
 .cn-body p, .cn-title, .cn-quote, .cn-refs { margin: 0; }
 .cn-body small { color: var(--text-dim); }
@@ -89,6 +95,37 @@
 @keyframes cn-dot { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .cn-dots i { animation: none; } }
 .cn-files { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+/* Plots of ARGUS. The colours are in a fixed order, and were checked on both backgrounds, also for who sees fewer of them. */
+.cn-plot { --p1: #338ced; --p2: #e76624; --p3: #00a888; --p4: #d28e05; --p5: #e24d8b; --p6: #0aac23; flex: 1 1 100%; min-width: 0; max-width: 680px; margin: 0; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+[data-theme='light'] .cn-plot { --p1: #257de0; --p2: #f47230; --p3: #00b894; --p4: #f2a600; --p5: #ee7fac; --p6: #008a17; }
+.cn-plot-1 { --p: var(--p1); } .cn-plot-2 { --p: var(--p2); } .cn-plot-3 { --p: var(--p3); } .cn-plot-4 { --p: var(--p4); } .cn-plot-5 { --p: var(--p5); } .cn-plot-6 { --p: var(--p6); }
+.cn-plot-coming { display: grid; place-items: center; min-height: 200px; color: var(--text-dim); }
+.cn-plot-head { display: flex; align-items: center; gap: var(--space-2); }
+.cn-plot-head small { color: var(--text-dim); }
+.cn-plot-tools { display: flex; margin-left: auto; }
+.cn-plot-svg { display: block; touch-action: pan-y; }
+.cn-plot-svg:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cn-plot-svg text { fill: var(--text-dim); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.cn-plot-svg .cn-plot-unit { fill: var(--text); stroke: var(--surface); stroke-width: 4px; paint-order: stroke; }
+.cn-plot-grid { stroke: var(--border); stroke-width: 1; shape-rendering: crispEdges; }
+.cn-plot-cross { stroke: var(--text-dim); stroke-width: 1; pointer-events: none; }
+.cn-plot-line { fill: none; stroke: var(--p); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.cn-plot-dashed { stroke-dasharray: 6 4; }
+.cn-plot-band { fill: var(--p); opacity: 0.16; }
+.cn-plot-points { fill: none; stroke: var(--p); stroke-width: 6; stroke-linecap: round; opacity: 0.45; }
+.cn-plot-bars { fill: var(--p); }
+.cn-plot-over { fill-opacity: 0.25; stroke: var(--p); stroke-width: 1.5; }
+.cn-plot-dot { fill: var(--p); stroke: var(--surface); stroke-width: 2; pointer-events: none; }
+.cn-plot-values { width: 100%; margin-top: var(--space-1); border-collapse: collapse; font-size: var(--font-xs); font-variant-numeric: tabular-nums; }
+.cn-plot-values :is(th, td) { padding: 1px 0 1px var(--space-2); color: var(--text-dim); font-weight: 400; text-align: right; white-space: nowrap; }
+.cn-plot-values th[scope='row'] { position: relative; width: 99%; padding-left: 18px; color: var(--text); text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.cn-plot-values b, .cn-plot-read b { color: var(--text); }
+.cn-plot-key { display: inline-block; width: 12px; height: 3px; margin-right: 6px; border-radius: 2px; background: var(--p); vertical-align: middle; }
+.cn-plot-values .cn-plot-key { position: absolute; top: 8px; left: 0; }
+.cn-plot-read { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); min-height: 1.5em; margin: var(--space-1) 0 0; color: var(--text-dim); font-size: var(--font-xs); overflow-wrap: anywhere; }
+.cn-plot-large { width: min(1200px, 94vw); max-width: none; margin: auto; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); color: var(--text); }
+.cn-plot-large::backdrop { background: rgba(0, 0, 0, 0.5); }
+.cn-plot-large .cn-plot { max-width: none; border: 0; }
 .cn-picture { padding: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); background: none; cursor: pointer; }
 .cn-picture img { display: block; max-width: min(260px, 100%); max-height: 200px; border-radius: var(--radius-sm); }
 .cn-file-button { display: inline-flex; align-items: center; gap: var(--space-1); padding: 4px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--well); color: var(--text); font: inherit; overflow-wrap: anywhere; cursor: pointer; }

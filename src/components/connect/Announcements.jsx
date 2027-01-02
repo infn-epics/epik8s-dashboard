@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CircleAlert, Info, Siren, TriangleAlert, X } from 'lucide-react';
 import { useConnect, useConnectState } from '../../context/ConnectContext.jsx';
 import { Modal, useDialogs } from '../ui/Dialogs.jsx';
+import Markdown from '../common/Markdown.jsx';
+import { unmarked } from '../../services/connect/card.js';
 import { Plain, when } from './parts.jsx';
 
 const LEVEL = { info: [Info, 'Announcement', 'info'], warning: [TriangleAlert, 'Warning', 'warning'], critical: [CircleAlert, 'Critical', 'critical'], emergency: [Siren, 'Emergency', 'critical'] };
@@ -42,7 +44,7 @@ export function Banners() {
         return (
           <div key={b.id} className={`cn-banner cn-tone--${tone} ${b.priority === 'emergency' ? 'cn-banner--emergency' : ''}`} role={tone === 'critical' ? 'alert' : 'status'}>
             <Shape size={18} aria-hidden="true" />
-            <div><strong>{word}: {b.title}</strong> {b.text && <span className="cn-body"><Plain text={b.text} /></span>} <small>{b.author.name}, {when(b.created_at)}{b.expires_at ? `, until ${when(b.expires_at)}` : ''}</small></div>
+            <div><strong>{word}: {b.title}</strong> {b.text && <span className="cn-body"><Plain text={unmarked(b.text)} /></span>} <small>{b.author.name}, {when(b.created_at)}{b.expires_at ? `, until ${when(b.expires_at)}` : ''}</small></div>
             {b.ack_required && b.author.id !== state.person
               ? <button type="button" className="bl-btn bl-btn--primary" onClick={() => client.acknowledge(b.id).catch((e) => dialogs.toast(e.message, 'error'))}>I have read it</button>
               : <button type="button" className="ui-icon-btn" aria-label={`Hide: ${b.title}`} title="Hide" onClick={() => hide(b)}><X size={16} /></button>}
@@ -133,7 +135,7 @@ export function Tracking({ onClose }) {
       {state.broadcasts.map((b) => (
         <article key={b.id} className={`cn-announced cn-tone--${LEVEL[b.priority][2]}`}>
           <p><span className="cn-badge">{LEVEL[b.priority][1]}</span> <strong>{b.title}</strong> <small>{b.author.name}, {when(b.created_at)}</small></p>
-          {b.text && <p className="cn-body"><Plain text={b.text} /></p>}
+          {b.text && <div className="cn-body"><Markdown text={b.text} /></div>}
           {mine(b) && <div className="cn-actions"><button type="button" className="bl-btn" onClick={() => look(b)}>Who has read it</button><button type="button" className="bl-btn" onClick={() => withdraw(b)}>Withdraw</button></div>}
           {open?.id === b.id && (
             <>

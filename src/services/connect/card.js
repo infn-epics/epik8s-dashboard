@@ -49,10 +49,13 @@ export function card(message) {
     : make('event', SEVERITY[message.severity] || 'neutral', { badge: message.type, body: message.text });
 }
 
-export const isMarkdown = (message) => message.type.startsWith('argus.');
+export const isMarkdown = (message) => /^(argus|chat)\./.test(message.type);
+
+/** Markdown without its marks, for one line and for a banner. */
+export const unmarked = (text) => text.replace(/```\w*/g, '').replace(/^\s*\|?[\s:|-]*-[\s:|-]*$/gm, '').replace(/\*\*([^*\n]+)\*\*/g, '$1').replace(/`([^`\n]+)`/g, '$1').replace(/^(#{1,6}|>)\s+/gm, '');
 
 /** One line of a message, for a list, a quote or a notification. */
 export function line(message) {
   const c = card(message);
-  return [c.title, c.body].filter(Boolean).join(': ') || (message.attachments || []).map((a) => a.name).join(', ') || c.badge || '';
+  return [c.title, c.body && isMarkdown(message) ? unmarked(c.body) : c.body].filter(Boolean).join(': ') || (message.attachments || []).map((a) => a.name).join(', ') || c.badge || '';
 }

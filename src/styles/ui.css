@@ -288,3 +288,17 @@ button.chat-attach-file { cursor: pointer; font-family: inherit; }
 .ui-files li > span { display: flex; align-items: center; gap: 6px; }
 .ui-files img { display: block; max-width: min(360px, 100%); max-height: 210px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); }
 .ui-files small { color: var(--text-dim); }
+
+/* What components/common/Markdown.jsx makes: entries, messages, answers. */
+.md { display: flex; flex-direction: column; gap: var(--space-2); line-height: 1.55; overflow-wrap: anywhere; }
+.md p, .md blockquote { white-space: pre-line; }
+.md :is(ul, ol) { margin-left: 20px; }
+.md h4 { margin-top: var(--space-2); font-size: var(--font-md); font-weight: 600; }
+.md blockquote { padding-left: var(--space-3); border-left: 3px solid var(--border); color: var(--text-dim); }
+.md a { color: var(--accent-text); }
+.md pre, .md code { background: var(--well); border-radius: 3px; font-size: 12px; }
+.md pre { padding: var(--space-3); overflow: auto; }
+.md code { padding: 1px 4px; }
+.md-table { overflow: auto; }
+.md-table table { border-collapse: collapse; font-size: var(--font-sm); font-variant-numeric: tabular-nums; }
+.md-table :is(th, td) { padding: 4px var(--space-4) 4px 0; border-bottom: 1px solid var(--border); text-align: left; }

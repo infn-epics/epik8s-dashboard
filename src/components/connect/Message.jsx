@@ -100,10 +100,10 @@ function Message({ message: m, me, can, names, joined = false, inThread = false,
         {c.facts.length > 0 && <dl className="cn-facts">{c.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         {m.refs.length > 0 && m.type !== 'asset.reference' && <p className="cn-refs">{m.refs.map((r) => <span key={r.uid} className="cn-tag">{r.label || r.uid}</span>)}</p>}
         {m.payload?.state === 'writing' && !c.body && <p className="cn-dots" role="status"><span className="ui-sr-only">ARGUS is writing</span><i /><i /><i /></p>}
+        {m.attachments.length > 0 && <div className="cn-files">{m.attachments.map((f) => <Attachment key={f.id} file={f} />)}</div>}
         {m.type.startsWith('argus.') && m.payload?.sources?.length > 0 && (
           <p className="cn-sources">Looked at: {m.payload.sources.map((s) => (s.url ? <a key={s.title} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> : <span key={s.title}>{s.title}</span>))}</p>
         )}
-        {m.attachments.length > 0 && <div className="cn-files">{m.attachments.map((f) => <Attachment key={f.id} file={f} />)}</div>}
         {c.style !== 'line' && <Actions message={m} />}
       </div>
       {m.reactions.length > 0 && (

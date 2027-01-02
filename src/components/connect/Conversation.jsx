@@ -43,6 +43,7 @@ function List({ channel, messages, waiting, target, inThread = false, onThread, 
   const ref = useRef(null);
   const end = useRef(true);
   const top = useRef(0);
+  const sent = useRef(0);
   const height = useRef(0);
   const first = useRef(null);
   const [away, setAway] = useState(false);
@@ -53,6 +54,9 @@ function List({ channel, messages, waiting, target, inThread = false, onThread, 
 
   useLayoutEffect(() => {
     const el = ref.current;
+    // Who writes goes to the end, also from further up.
+    if (waiting.length > sent.current) end.current = true;
+    sent.current = waiting.length;
     // Older ones came in above: what was on the screen stays there.
     if (first.current && messages[0]?.id !== first.current && !end.current) el.scrollTop += el.scrollHeight - height.current;
     else if (end.current) el.scrollTop = el.scrollHeight;
@@ -73,7 +77,7 @@ function List({ channel, messages, waiting, target, inThread = false, onThread, 
     const el = ref.current;
     // Away from the end is who went up. A picture that arrives, or a message box that grows, also leaves a gap for a moment.
     if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) end.current = true;
-    else if (el.scrollTop < top.current - 1) end.current = false;
+    else if (el.scrollTop < top.current - 1 && el.scrollHeight === height.current) end.current = false;
     top.current = el.scrollTop;
     setAway(!end.current);
     if (end.current && document.hasFocus()) onEnd?.(); // a new message scrolls by itself, also where nobody is looking
