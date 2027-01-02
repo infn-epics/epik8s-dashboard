@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { connectUrl } from '../src/context/ConnectContext.jsx';
-import { mentionAt, mentioned } from '../src/components/connect/Composer.jsx';
+import { asksArgus, mentionAt, mentioned } from '../src/components/connect/Composer.jsx';
 import { sections } from '../src/components/connect/ChannelList.jsx';
 import { announceable, toShow } from '../src/components/connect/Announcements.jsx';
 import { askedPlace, placeParams } from '../src/services/connect/window.js';
+import { canCapture, captureScreen } from '../src/services/connect/capture.js';
 import { describe as about } from '../src/services/pageMenu.js';
 
 const config = (argusConnect) => ({ epicsConfiguration: { services: { argusConnect } } });
@@ -27,6 +28,24 @@ describe('naming people', () => {
   it('mentions only who is still named in the text, once', () => {
     const [anna, bruno] = [{ id: 'a', name: 'Anna Bianchi' }, { id: 'b', name: 'Bruno Conti' }];
     expect(mentioned('@Anna Bianchi look, @Anna Bianchi', [anna, bruno, anna])).toEqual(['a']);
+  });
+  it('knows when ARGUS is asked, as the server does', () => {
+    for (const yes of ['@argus how is the vacuum?', 'and you, @ARGUS?', 'ask @argus.', '(@argus)']) expect(asksArgus(yes)).toBe(true);
+    for (const no of ['shift@argus.example', '@argus.example', '@argus-mcp is down', 'argus is down', '@arguscope', 'https://x.example/@argus']) expect(asksArgus(no)).toBe(false);
+  });
+});
+
+describe('a picture of the screen', () => {
+  const refused = (name, message) => ({ getDisplayMedia: async () => { throw Object.assign(new Error(message), { name }); } });
+  it('is offered only where the browser can', () => {
+    expect(canCapture(undefined)).toBe(false);
+    expect(canCapture({})).toBe(false);
+    expect(canCapture(refused('x', ''))).toBe(true);
+  });
+  it('is nothing when nothing was chosen, and an explanation when the computer forbids it', async () => {
+    expect(await captureScreen({ media: refused('NotAllowedError', 'Permission denied') })).toBeNull();
+    await expect(captureScreen({ media: refused('NotAllowedError', 'Permission denied by system') })).rejects.toThrow('Screen Recording');
+    await expect(captureScreen({ media: refused('NotReadableError', '') })).rejects.toThrow('could not show');
   });
 });
 

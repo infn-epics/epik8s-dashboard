@@ -213,6 +213,24 @@ describe('the client of ARGUS Connect', () => {
     expect(threadOf(s.connect.getState(), 'c', 'm1').map((m) => m.text)).toEqual(['t2']);
   });
 
+  it('reads what was told of a thread, and only that, when the thread was looked at', async () => {
+    const told = (id, over) => ({ id, kind: 'thread', channel_id: 'c', message_id: 'm2', ...over });
+    const t = setup({
+      'GET /v1/notifications': () => ({ unread: 3, notifications: [told('n1'), told('n2', { message_id: 'm3' }), told('n3', { channel_id: 'other' })] }),
+      'POST /v1/notifications/n1/read': () => ({}),
+    });
+    t.last().welcome(); await settle();
+    await t.connect.open('c');
+    await t.connect.readThread('c', 'm1');
+    expect(t.of('GET /v1/notifications')).toHaveLength(0); // nothing is unread
+    t.last().say({ type: 'message', cursor: 1, message: message(1) });
+    t.last().say({ type: 'message', cursor: 2, message: message(2, { thread_id: 'm1' }) });
+    t.last().say({ type: 'message', cursor: 3, message: message(3) });
+    for (const n of [told('n1'), told('n2', { message_id: 'm3' })]) t.last().say({ type: 'notification', notification: n });
+    await t.connect.readThread('c', 'm1');
+    expect(t.calls.filter((c) => c.key.endsWith('/read')).map((c) => c.key)).toEqual(['POST /v1/notifications/n1/read']);
+    expect(t.connect.getState().channels.c.unread_mentions).toBe(1);
+  });
   it('waits for a new login when the old one has ended, and gives a renewed one to the open connection', async () => {
     const s = setup();
     s.last().welcome(); await settle();

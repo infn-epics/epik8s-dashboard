@@ -65,6 +65,7 @@ function Message({ message: m, me, can, names, joined = false, inThread = false,
   const [picking, setPicking] = useState(false);
   const c = card(m);
   const mine = m.author.id === me;
+  const badge = c.badge === m.author.name ? null : c.badge; // ARGUS is named above its words
   const words = m.type.startsWith('chat.') && m.type !== 'chat.broadcast';
   const attempt = async (p) => { try { await p; } catch (e) { dialogs.toast(e.message, 'error'); } };
   const remove = async () => {
@@ -91,13 +92,17 @@ function Message({ message: m, me, can, names, joined = false, inThread = false,
       )}
       {quoted && <p className="cn-quote">{quoted.author.name}: {line(quoted)}</p>}
       <div className="cn-card">
-        {(c.badge || c.title) && (
-          <p className="cn-title">{c.badge && <span className="cn-badge">{c.badge}</span>} {c.title}{c.live && <span className="cn-then" title={LIVE}> at {time(m.payload.occurred_at || m.created_at)}</span>}</p>
+        {(badge || c.title) && (
+          <p className="cn-title">{badge && <span className="cn-badge">{badge}</span>} {c.title}{c.live && <span className="cn-then" title={LIVE}> at {time(m.payload.occurred_at || m.created_at)}</span>}</p>
         )}
         {editing ? <Edit message={m} onDone={() => setEditing(false)} />
           : c.body && <div className="cn-body">{isMarkdown(m) ? <Markdown text={c.body} /> : <Plain text={c.body} />}{m.edited_at && <small title={`Changed ${when(m.edited_at)}`}> (edited)</small>}</div>}
         {c.facts.length > 0 && <dl className="cn-facts">{c.facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
         {m.refs.length > 0 && m.type !== 'asset.reference' && <p className="cn-refs">{m.refs.map((r) => <span key={r.uid} className="cn-tag">{r.label || r.uid}</span>)}</p>}
+        {m.payload?.state === 'writing' && !c.body && <p className="cn-dots" role="status"><span className="ui-sr-only">ARGUS is writing</span><i /><i /><i /></p>}
+        {m.type.startsWith('argus.') && m.payload?.sources?.length > 0 && (
+          <p className="cn-sources">Looked at: {m.payload.sources.map((s) => (s.url ? <a key={s.title} href={s.url} target="_blank" rel="noopener noreferrer">{s.title}</a> : <span key={s.title}>{s.title}</span>))}</p>
+        )}
         {m.attachments.length > 0 && <div className="cn-files">{m.attachments.map((f) => <Attachment key={f.id} file={f} />)}</div>}
         {c.style !== 'line' && <Actions message={m} />}
       </div>

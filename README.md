@@ -88,6 +88,10 @@ epicsConfiguration:
 - Without this entry, or with `enabled: false`, the dashboard keeps its own chat. The history of that chat is not moved.
 - **Right-click, Discuss in Connect** starts a message with a picture of the window and what was clicked. The Connect panel is
   left out of every picture, so that a private conversation does not end up in the logbook or a ticket.
+- **The camera beside the message box** takes a picture of this page, or of a window, a tab or the whole screen that the browser
+  asks to choose. It is shown before it is sent, and nothing is captured after that one picture. It needs https.
+- **`@argus` in a message** makes ARGUS answer in its thread, where Connect has it (its `/v1/meta` says `argus`) and the person has
+  the role `argus.use`. Everybody in the channel reads the answer, and under it what ARGUS looked at.
 - **Open in its own window** is in the panel and on the page, for a second screen. The window has its own connection and stays
   when the dashboard is reloaded or closed. While it is connected it alone rings and notifies. Made narrow, it shows one thing
   at a time.

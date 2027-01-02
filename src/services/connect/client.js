@@ -456,6 +456,18 @@ export function createConnect({
         onReceipt({ ...r, channel_id: channelId });
       } catch { delete reads[channelId]; }
     },
+    /** A thread was looked at: what was told about its messages is read. The channel's own messages are not. */
+    async readThread(channelId, rootId) {
+      if (!state.unread) return;
+      try {
+        const { notifications } = await api.notifications({ unread: true, limit: 100 });
+        const items = state.messages[channelId]?.items || {};
+        const seen = notifications.filter((n) => n.channel_id === channelId && items[n.message_id]?.thread_id === rootId);
+        if (!seen.length) return;
+        await Promise.all(seen.map((n) => api.readNotification(n.id)));
+        setChannel(channelId, { unread_mentions: Math.max(0, (state.channels[channelId]?.unread_mentions || 0) - seen.length) });
+      } catch { /* they stay unread, and are asked for again with the next one */ }
+    },
     mine: (c, body) => channelChanged(api.mine(c, body)),
     changeChannel: (c, body) => channelChanged(api.changeChannel(c, body)),
     createChannel: (body) => channelChanged(api.createChannel(body)),

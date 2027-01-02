@@ -5,7 +5,7 @@ import { useConnect, useConnectState } from '../../context/ConnectContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { rootsOf, threadOf, waitingIn } from '../../services/connect/client.js';
 import ChannelDialog from './ChannelDialog.jsx';
-import Composer from './Composer.jsx';
+import Composer, { asksArgus } from './Composer.jsx';
 import Message from './Message.jsx';
 import { day, KindIcon, Presence } from './parts.jsx';
 
@@ -42,6 +42,7 @@ function List({ channel, messages, waiting, target, inThread = false, onThread, 
   const state = useConnectState();
   const ref = useRef(null);
   const end = useRef(true);
+  const top = useRef(0);
   const height = useRef(0);
   const first = useRef(null);
   const [away, setAway] = useState(false);
@@ -70,7 +71,10 @@ function List({ channel, messages, waiting, target, inThread = false, onThread, 
 
   const look = () => {
     const el = ref.current;
-    end.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    // Away from the end is who went up. A picture that arrives, or a message box that grows, also leaves a gap for a moment.
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 40) end.current = true;
+    else if (el.scrollTop < top.current - 1) end.current = false;
+    top.current = el.scrollTop;
     setAway(!end.current);
     if (end.current && document.hasFocus()) onEnd?.(); // a new message scrolls by itself, also where nobody is looking
     if (el.scrollTop < 80 && more && !loading) onOlder?.();
@@ -126,6 +130,9 @@ export function Thread({ channel, rootId, target, onClose }) {
   const state = useConnectState();
   const [error, setError] = useState('');
   useEffect(() => { setError(''); client.openThread(channel.id, rootId).catch((e) => setError(e.message)); }, [client, channel.id, rootId, state.synced]);
+  // What the bell says of this thread is read when it is on the screen of a window somebody uses.
+  const onEnd = useCallback(() => client.readThread(channel.id, rootId), [client, channel.id, rootId]);
+  useEffect(() => { if (state.unread && document.hasFocus()) onEnd(); }, [state.unread, onEnd]);
   const root = state.messages[channel.id]?.items[rootId];
   const replies = threadOf(state, channel.id, rootId);
   return (
@@ -133,7 +140,7 @@ export function Thread({ channel, rootId, target, onClose }) {
       <header className="cn-bar"><strong>Thread</strong><span className="cn-topic">{channel.name}</span>
         <button type="button" className="ui-icon-btn" aria-label="Close the thread" title="Close the thread" onClick={onClose}><X size={16} /></button></header>
       {error && <p className="cn-error" role="alert">{error}</p>}
-      <List channel={channel} messages={root ? [root, ...replies] : replies} waiting={waitingIn(state, channel.id, rootId)} target={target} inThread />
+      <List channel={channel} messages={root ? [root, ...replies] : replies} waiting={waitingIn(state, channel.id, rootId)} target={target} inThread onEnd={onEnd} />
       {channel.can.reply && <Composer key={rootId} channel={channel} threadId={rootId} label="Reply in the thread" />}
     </section>
   );
@@ -160,6 +167,15 @@ export default function Conversation({ channel, place, onBack, wide = false }) {
   }, [client, channel.id, target]); // eslint-disable-line react-hooks/exhaustive-deps
   const onThread = useCallback((m) => go({ view: 'chat', channel: channel.id, thread: m.id }), [go, channel.id]);
   const onEnd = useCallback(() => client.read(channel.id), [client, channel.id]);
+  // ARGUS answers in the thread of the question: whoever asked sees it there, without looking for it.
+  const question = useRef(null);
+  const onSent = useCallback((id, text) => { question.current = asksArgus(text) ? id : null; }, []);
+  useEffect(() => {
+    const m = question.current && Object.values(items || {}).find((x) => x.client_id === question.current);
+    if (!m) return;
+    question.current = null;
+    if (m.reply_count) onThread(m);
+  }, [items, onThread]);
   const favorite = () => client.mine(channel.id, { favorite: !channel.me.favorite }).catch((e) => dialogs.toast(e.message, 'error'));
   const follow = () => client.mine(channel.id, { subscribed: true }).catch((e) => dialogs.toast(e.message, 'error'));
   const other = channel.kind === 'direct' ? channel.people.find((p) => p.id !== state.person) : null;
@@ -183,7 +199,7 @@ export default function Conversation({ channel, place, onBack, wide = false }) {
             more={box?.more} loading={box?.loading} onOlder={() => client.older(channel.id)} newFrom={newFrom.current} onEnd={onEnd} />
           <Typing channel={channel} />
           {channel.archived_at ? <p className="cn-hint">This channel is archived: it can only be read.</p>
-            : channel.can.post ? <Composer channel={channel} label={`Write to ${channel.name}`} />
+            : channel.can.post ? <Composer channel={channel} label={`Write to ${channel.name}`} onSent={onSent} />
               : <p className="cn-hint">{channel.kind === 'feed' ? 'Services write here. Reply to a message to discuss it.' : 'You can read this channel, not write in it.'}</p>}
           {!channel.me.subscribed && !channel.archived_at && <p className="cn-hint">This channel is not in your list. <button type="button" className="bl-btn" onClick={follow}>Follow it</button></p>}
         </>

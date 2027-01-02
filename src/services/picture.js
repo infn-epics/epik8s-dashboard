@@ -78,6 +78,13 @@ function copiedEmpty(img, view) {
 }
 
 const toBlob = (canvas, type, quality) => new Promise((resolve) => { canvas.toBlob(resolve, type, quality); });
+/** Sharp as PNG; a large one as JPEG, which is a fraction of it. */
+export async function asFile(canvas, name) {
+  let [blob, type] = [await toBlob(canvas, 'image/png'), 'png'];
+  if (blob?.size > MAX_PNG) [blob, type] = [await toBlob(canvas, 'image/jpeg', 0.88), 'jpg'];
+  if (!blob) throw new Error('the browser gave no image');
+  return new File([blob], `${name}.${type}`, { type: blob.type });
+}
 
 /** → { file, left }. `of`: an element; without it the whole window that `doc` is in. */
 export async function takePicture({ doc = document, of = null, name = 'window', scale = 1 } = {}) {
@@ -127,10 +134,7 @@ export async function takePicture({ doc = document, of = null, name = 'window', 
         }));
       },
     }));
-    let [blob, type] = [await toBlob(canvas, 'image/png'), 'png'];
-    if (blob?.size > MAX_PNG) [blob, type] = [await toBlob(canvas, 'image/jpeg', 0.88), 'jpg'];
-    if (!blob) throw new Error('the browser gave no image');
-    return { file: new File([blob], `${name}.${type}`, { type: blob.type }), left };
+    return { file: await asFile(canvas, name), left };
   } finally { images.forEach((img) => { delete img.dataset.pictureNo; }); emptied.forEach((img) => { delete img.cloneNode; }); sliders.forEach((slider) => { delete slider.dataset.pictureSlider; }); dialogs.forEach((dialog) => { delete dialog.dataset.pictureDialog; }); }
 }
 
