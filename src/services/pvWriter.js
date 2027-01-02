@@ -31,7 +31,7 @@ export async function sendWrites(writes, request = post) {
  * put(pv, value): what is asked at the same moment leaves together. Writes to one device never overtake each
  * other; those to another device do not wait, so that a stop does not queue behind something slow.
  */
-export function createPvWriter({ send = sendWrites, signedIn = () => Boolean(getAccessToken()), tell = () => {} } = {}) {
+export function createPvWriter({ send = sendWrites, signedIn = () => Boolean(getAccessToken()), tell = () => {}, done = () => {} } = {}) {
   let waiting = [];
   let planned = false;
   const busy = new Map(); // device -> how many requests
@@ -47,6 +47,8 @@ export function createPvWriter({ send = sendWrites, signedIn = () => Boolean(get
     send(now).catch((e) => now.map((w) => ({ pv: w.pv, error: e.message }))).then((failed) => {
       for (const d of devices) busy.delete(d);
       if (failed.length) tell(failed);
+      const arrived = now.filter((w) => !failed.some((f) => f.pv === w.pv)).map((w) => w.pv);
+      if (arrived.length) done(arrived);
       if (waiting.length) plan();
     });
     if (waiting.some((w) => !busy.has(deviceOf(w.pv)))) plan();
@@ -66,7 +68,10 @@ export function createPvWriter({ send = sendWrites, signedIn = () => Boolean(get
 const listeners = new Set();
 /** cb([{ pv, error, status }]) for writes that did not arrive. Returns how to stop. */
 export const onWriteProblem = (cb) => { listeners.add(cb); return () => listeners.delete(cb); };
-export const pvWriter = createPvWriter({ tell: (failed) => listeners.forEach((cb) => cb(failed)) });
+const writtenListeners = new Set();
+/** cb([pv]) for writes that arrived. Returns how to stop. */
+export const onWritten = (cb) => { writtenListeners.add(cb); return () => writtenListeners.delete(cb); };
+export const pvWriter = createPvWriter({ tell: (failed) => listeners.forEach((cb) => cb(failed)), done: (pvs) => writtenListeners.forEach((cb) => cb(pvs)) });
 
 /** One sentence for a toast. */
 export function writeProblemText(failed) {

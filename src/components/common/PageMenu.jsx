@@ -7,7 +7,7 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
-import { MessagesSquare, NotebookPen, TicketPlus } from 'lucide-react';
+import { BellPlus, MessagesSquare, NotebookPen, TicketPlus } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useConnect, useConnectState } from '../../context/ConnectContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
@@ -19,6 +19,7 @@ import { minute, takePicture } from '../../services/picture.js';
 
 const LogbookDialog = lazy(() => import('../logbook/LogbookDialog.jsx'));
 const TicketDialog = lazy(() => import('./TicketDialog.jsx'));
+const Subscriptions = lazy(() => import('../connect/Subscriptions.jsx'));
 
 const TYPED = 'textarea, [contenteditable=""], [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range]):not([type=file]):not([type=color])';
 const nextFrame = (view) => new Promise((resolve) => { view.requestAnimationFrame(() => view.requestAnimationFrame(resolve)); });
@@ -72,7 +73,9 @@ export default function PageMenu({ pages }) {
   const { user, isAuthenticated, repoInfo } = useAuth();
   const dialogs = useDialogs();
   const connect = useConnect();
-  const online = Boolean(useConnectState()?.person);
+  const connected = useConnectState();
+  const online = Boolean(connected?.person);
+  const events = online && connected.meta?.features?.includes('events');
   const { pathname } = useLocation();
   const [at, setAt] = useState(null);         // { x, y, root, offer, copied, link }
   const [writing, setWriting] = useState(null); // { what, start, root }
@@ -139,6 +142,7 @@ export default function PageMenu({ pages }) {
   const copy = (text, done) => async () => { if (await copyText(text, at.root.ownerDocument.defaultView)) dialogs.toast(done); else dialogs.toast('The browser did not allow copying', 'error'); };
   const groups = at && [
     ...at.offer.groups,
+    ...(events && at.offer.about.pv ? [[{ label: 'Tell me when it changes…', icon: BellPlus, detail: at.offer.about.pv, run: () => setWriting({ what: 'follow', root: at.root.ownerDocument.body, pv: at.offer.about.pv }) }]] : []),
     [
       ...(at.copied ? [{ label: 'Copy the selected text', run: copy(at.copied, 'Text copied') }] : []),
       ...(at.link ? [{ label: 'Open the link in a new tab', run: () => window.open(at.link, '_blank', 'noopener') }, { label: 'Copy the link', run: copy(at.link, 'Link copied') }] : []),
@@ -156,7 +160,7 @@ export default function PageMenu({ pages }) {
       {busy && createPortal(<div className="ui-busy" role="status" data-picture-ignore="">Taking a picture of this window…</div>, busy.body)}
       {writing && createPortal(
         <Suspense fallback={null}>
-          {writing.what === 'logbook' ? <LogbookDialog start={writing.start} onClose={() => setWriting(null)} />
+          {writing.what === 'follow' ? <Subscriptions pv={writing.pv} onClose={() => setWriting(null)} /> : writing.what === 'logbook' ? <LogbookDialog start={writing.start} onClose={() => setWriting(null)} />
             : <TicketDialog status={services?.hub} start={writing.start} onClose={() => setWriting(null)} />}
         </Suspense>, writing.root,
       )}

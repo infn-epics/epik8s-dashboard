@@ -4,6 +4,7 @@ import { useApp } from '../../../context/AppContext.jsx';
 import { useLivePvs } from '../../../hooks/useLivePvs.js';
 import { pvNumber, pvStateLabel } from '../../../services/pvEnum.js';
 import { STATE_COMMANDS, applyBulk, createPvIo } from '../../../services/magnetProcedures.js';
+import { offerMenu, pvMenuItems } from '../../../services/pageMenu.js';
 import {
   ProcedureFrame, StatusBox, StateCell, NumberInput, useMagnets, fmt,
 } from './MagnetParts.jsx';
@@ -268,7 +269,7 @@ export default function MagnetArrayView() {
                     <td className="num">{fmt(rb)}</td>
                     <td><span className={`mag-pol ${pol.cls}`} title={pol.title}>{pol.glyph}</span></td>
                     <td><StateCell pv={statePv} /></td>
-                    <td className="num">
+                    <td className="num" onContextMenu={(e) => offerMenu(e, { items: pvMenuItems(`${m.base}:CURRENT_SP`), about: { pv: `${m.base}:CURRENT_SP`, name: m.name } })}>
                       <SetpointCell
                         pv={live.get(`${m.base}:CURRENT_SP`)}
                         off={reason}

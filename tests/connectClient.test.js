@@ -28,7 +28,7 @@ const message = (seq, over = {}) => ({
 });
 
 /** A server in a few lines: `answers` by path, and the sockets the client opened. */
-function setup(answers = {}) {
+function setup(answers = {}, scope = '') {
   const sockets = [];
   class Socket {
     constructor(url) { this.url = url; this.readyState = 0; this.sent = []; sockets.push(this); }
@@ -65,7 +65,7 @@ function setup(answers = {}) {
     return { ok: true, status: 200, json: async () => out };
   };
   const events = [];
-  const connect = createConnect({ base: 'https://connect.test', getToken: () => token, fetchFn, WebSocketClass: Socket, random: () => 0, onEvent: (e) => events.push(e) });
+  const connect = createConnect({ base: 'https://connect.test', getToken: () => token, getScope: () => scope, fetchFn, WebSocketClass: Socket, random: () => 0, onEvent: (e) => events.push(e) });
   connect.start();
   return { connect, sockets, calls, events, answers: all, setToken: (t) => { token = t; }, of: (key) => calls.filter((c) => c.key === key), last: () => sockets.at(-1) };
 }
@@ -82,6 +82,36 @@ describe('the client of ARGUS Connect', () => {
     expect(s.last().url).toBe('wss://connect.test/v1/ws');
     expect(s.last().sent[0]).toEqual({ type: 'hello', token: 'T1', client: 'web' });
     expect(s.connect.getState()).toMatchObject({ status: 'online', synced: true, person: ME });
+  });
+
+  it('says whose dashboard it is, and which PVs the person set from it', async () => {
+    const s = setup({ 'GET /v1/meta': () => ({ features: ['events'] }), 'POST /v1/me/pv-writes': () => ({}) }, 'btf');
+    s.connect.wrote(['EARLY']); // before the sign-in there is nobody to name
+    s.last().welcome(); await settle();
+    expect(s.last().sent[0]).toMatchObject({ type: 'hello', scope: 'btf' });
+    s.connect.wrote(['A', 'B']); s.connect.wrote(['A', 'C']);
+    await vi.advanceTimersByTimeAsync(300);
+    for (let i = 0; i < 50; i += 1) { s.connect.wrote(['A']); await vi.advanceTimersByTimeAsync(40); } // a slider, for two seconds
+    await vi.advanceTimersByTimeAsync(5000);
+    const said = s.of('POST /v1/me/pv-writes').map((c) => c.body);
+    expect(said[0]).toEqual({ scope: 'btf', pvs: ['A', 'B', 'C'] });
+    expect(said.slice(1).every((b) => b.pvs.join() === 'A')).toBe(true);
+    expect(said.length).toBeGreaterThan(2); expect(said.length).toBeLessThan(6);
+    const without = setup({}, 'btf');
+    without.last().welcome(); await settle();
+    without.connect.wrote(['A']); await vi.advanceTimersByTimeAsync(300);
+    expect(without.of('POST /v1/me/pv-writes')).toEqual([]);
+  });
+
+  it('reads what was told of an event when the event was on the screen', async () => {
+    const told = [{ id: 'n1', kind: 'event', channel_id: 'c', message_id: 'm1' }, { id: 'n2', kind: 'event', channel_id: 'c', message_id: 'm2' }, { id: 'n3', kind: 'mention', channel_id: 'c', message_id: 'm1' }];
+    const s = setup({
+      'POST /v1/sync': () => ({ channels: [channel('c', { kind: 'feed' })], changes: [], removed: [], broadcasts: [], unread_notifications: 3 }),
+      'GET /v1/notifications': () => ({ notifications: told }), 'POST /v1/notifications/n1/read': () => ({}),
+    });
+    s.last().welcome(); await settle();
+    await s.connect.readEvents('c', (id) => id === 'm1');
+    expect(s.calls.filter((c) => c.key.endsWith('/read')).map((c) => c.key)).toEqual(['POST /v1/notifications/n1/read']);
   });
 
   it('keeps the newest version of a message, whatever comes last', async () => {

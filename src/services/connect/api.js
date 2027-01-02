@@ -76,6 +76,11 @@ export function createApi({ base, getToken, fetchFn = (...a) => fetch(...a) }) {
     readNotification: (n) => call('POST', `/v1/notifications/${id(n)}/read`),
     readNotifications: () => call('POST', '/v1/notifications/read'),
 
+    subscriptions: () => call('GET', '/v1/me/subscriptions'),
+    subscribe: (body) => call('POST', '/v1/me/subscriptions', { body }),
+    unsubscribe: (s) => call('DELETE', `/v1/me/subscriptions/${id(s)}`),
+    wrote: (scope, pvs) => call('POST', '/v1/me/pv-writes', { body: { scope, pvs } }),
+
     announce: (body) => call('POST', '/v1/broadcasts', { body }),
     broadcast: (b) => call('GET', `/v1/broadcasts/${id(b)}`),
     seen: (b) => call('POST', `/v1/broadcasts/${id(b)}/seen`),

@@ -26,6 +26,7 @@
 .cn-status--offline, .cn-status--refused { background: color-mix(in srgb, var(--alarm-minor) 18%, transparent); }
 .cn-hint { margin: var(--space-2) 0; color: var(--text-dim); font-size: var(--font-sm); }
 .cn-panel .cn-hint, .cn-page .cn-hint { margin: 0; padding: var(--space-2) var(--space-3); }
+.cn-panel .ui-dialog .cn-hint, .cn-page .ui-dialog .cn-hint { padding: var(--space-2) 0; }
 .cn-empty { align-self: center; text-align: center; }
 .cn-error { margin: var(--space-1) 0; color: var(--alarm-major-text); font-size: var(--font-sm); overflow-wrap: anywhere; }
 
@@ -204,3 +205,19 @@
   .cn-side { flex: 0 0 auto; max-height: 40vh; border-right: 0; border-bottom: 1px solid var(--border); }
   .cn-page > .cn-conversation, .cn-page > .cn-thread { flex: 1 0 60vh; border-left: 0; }
 }
+
+/* ---- what one is told of ---- */
+.cn-choose { margin: 0; padding: 0 var(--space-3) var(--space-2); }
+.ui-dialog .cn-kinds, .ui-dialog .cn-followed { margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.cn-kinds li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); min-height: 32px; }
+.cn-kinds select, .cn-follow select { padding: 4px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg); color: var(--text); font: inherit; }
+.cn-bad { display: inline-flex; align-items: center; gap: 4px; margin: 0; color: var(--text); font-size: var(--font-sm); }
+.cn-bad svg { flex-shrink: 0; color: var(--alarm-minor); }
+.cn-followed { max-height: 260px; overflow-y: auto; border-top: 1px solid var(--border); }
+.cn-followed li { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1.2fr) minmax(0, 1.4fr) auto; align-items: center; gap: var(--space-2); padding: 2px 0; border-bottom: 1px solid var(--border); font-size: var(--font-sm); }
+.cn-pv { overflow: hidden; font-family: var(--font-mono, monospace); text-overflow: ellipsis; white-space: nowrap; }
+.cn-now { font-variant-numeric: tabular-nums; }
+.cn-follow { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.cn-follow > input:first-child { flex: 1 1 260px; }
+.cn-follow .cn-limit { flex: 0 0 110px; width: 110px; }
+.cn-follow .cn-error { flex: 1 1 100%; margin: 0; }

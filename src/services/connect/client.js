@@ -53,7 +53,7 @@ export const isMuted = (c) => Boolean(c.me.muted_until && Date.parse(c.me.muted_
 export const unreadIn = (state) => Object.values(state.channels).reduce((n, c) => n + (c.me.subscribed && !isMuted(c) && c.me.notify !== 'none' ? (c.unread ? 1 : 0) : 0), 0);
 
 export function createConnect({
-  base, getToken, name = 'web', fetchFn, WebSocketClass = globalThis.WebSocket, random = Math.random, onEvent = () => {},
+  base, getToken, name = 'web', getScope = () => '', fetchFn, WebSocketClass = globalThis.WebSocket, random = Math.random, onEvent = () => {},
 }) {
   const api = createApi({ base, getToken, fetchFn });
   let state = START;
@@ -73,6 +73,8 @@ export function createConnect({
   const reads = {};         // channel id -> the highest number said to be read
   const delivered = {};
   let deliverTimer = null;
+  const justSet = new Set(); // the PVs the person set, to be said
+  let wroteTimer = null;
   const typed = {};
 
   const set = (change) => { state = { ...state, ...(typeof change === 'function' ? change(state) : change) }; for (const l of listeners) l(); };
@@ -298,7 +300,7 @@ export function createConnect({
     set({ status: state.status === 'offline' ? 'offline' : 'connecting' });
     const socket = new WebSocketClass(`${base.replace(/^http/, 'ws')}/v1/ws`);
     ws = socket;
-    socket.onopen = () => { heard = Date.now(); socket.send(JSON.stringify({ type: 'hello', token, client: name })); };
+    socket.onopen = () => { heard = Date.now(); socket.send(JSON.stringify({ type: 'hello', token, client: name, ...(getScope() ? { scope: getScope() } : {}) })); };
     socket.onmessage = (e) => {
       if (mine !== generation) return;
       heard = Date.now();
@@ -467,6 +469,27 @@ export function createConnect({
         await Promise.all(seen.map((n) => api.readNotification(n.id)));
         setChannel(channelId, { unread_mentions: Math.max(0, (state.channels[channelId]?.unread_mentions || 0) - seen.length) });
       } catch { /* they stay unread, and are asked for again with the next one */ }
+    },
+    /** Events that were on the screen: what was told about them is read. `seen(id)`: whether that message was. */
+    async readEvents(channelId, seen) {
+      if (!state.unread) return;
+      try {
+        const { notifications } = await api.notifications({ unread: true, limit: 100 });
+        await Promise.all(notifications.filter((n) => n.kind === 'event' && n.channel_id === channelId && seen(n.message_id)).map((n) => api.readNotification(n.id)));
+      } catch { /* they stay unread */ }
+    },
+    /** The person set these PVs from this page: whoever follows one of them reads who it was. A slider says it once a second. */
+    wrote(pvs) {
+      if (!getScope() || !state.person || !state.meta?.features?.includes('events')) return;
+      for (const pv of pvs) justSet.add(pv);
+      if (wroteTimer) return;
+      const tellIt = () => {
+        const now = [...justSet].slice(0, 500);
+        justSet.clear();
+        wroteTimer = now.length ? setTimeout(tellIt, 1000) : null;
+        if (now.length) api.wrote(getScope(), now).catch(() => {}); // then the event has no name in it
+      };
+      wroteTimer = setTimeout(tellIt, 100);
     },
     mine: (c, body) => channelChanged(api.mine(c, body)),
     changeChannel: (c, body) => channelChanged(api.changeChannel(c, body)),

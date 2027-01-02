@@ -1,6 +1,6 @@
 /** One channel or conversation, and the thread that is open in it. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { ArrowDown, ArrowLeft, RotateCw, Settings2, Star, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowLeft, RotateCw, Search, Settings2, Star, Trash2, X } from 'lucide-react';
 import { useConnect, useConnectState } from '../../context/ConnectContext.jsx';
 import { useDialogs } from '../ui/Dialogs.jsx';
 import { rootsOf, threadOf, waitingIn } from '../../services/connect/client.js';
@@ -171,6 +171,12 @@ export default function Conversation({ channel, place, onBack, wide = false }) {
   }, [client, channel.id, target]); // eslint-disable-line react-hooks/exhaustive-deps
   const onThread = useCallback((m) => go({ view: 'chat', channel: channel.id, thread: m.id }), [go, channel.id]);
   const onEnd = useCallback(() => client.read(channel.id), [client, channel.id]);
+  // An event that goes on changes in its place, without a new number: it is read when it is on the screen.
+  const feed = channel.kind === 'feed';
+  useEffect(() => {
+    if (!feed || !state.unread || !document.hasFocus()) return;
+    client.readEvents(channel.id, (id) => { const r = document.getElementById(`cn-${id}`)?.getBoundingClientRect(); return Boolean(r && r.bottom > 0 && r.top < window.innerHeight); });
+  }, [client, channel.id, feed, state.unread, items]);
   // ARGUS answers in the thread of the question: whoever asked sees it there, without looking for it.
   const question = useRef(null);
   const onSent = useCallback((id, text) => { question.current = asksArgus(text) ? id : null; }, []);
@@ -193,6 +199,7 @@ export default function Conversation({ channel, place, onBack, wide = false }) {
         {other && <Presence person={other.id} />}
         <span className="cn-topic" title={channel.topic}>{channel.topic}</span>
         {channel.can.read && <button type="button" className="ui-icon-btn" aria-pressed={channel.me.favorite} aria-label="Favorite" title={channel.me.favorite ? 'Remove from favorites' : 'Add to favorites'} onClick={favorite}><Star size={16} /></button>}
+        {feed && <button type="button" className="ui-icon-btn" aria-label="Find in this channel" title="Find in this channel" onClick={() => go({ view: 'search', channel: channel.id })}><Search size={16} /></button>}
         <button type="button" className="ui-icon-btn" aria-label="About this channel" title="Members, notifications and settings" onClick={() => setSettings(true)}><Settings2 size={16} /></button>
       </header>
       {!channel.can.read ? <p className="cn-hint">Only its members read this channel. Ask one of its owners to add you.</p> : (

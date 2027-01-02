@@ -95,6 +95,10 @@ epicsConfiguration:
   drawn in the message: point at it to read the values, make it larger, save them as CSV, or open the archiver.
 - **Messages are Markdown**: `**bold**`, `*italic*`, `` `code` ``, lists, tables, quotes and blocks of code. HTML stays text, and
   pictures come only as attachments. The stars in the name of a PV stay where they are.
+- **Events** of the machine are in the channel "<beamline> events", where Connect has a collector (its `/v1/meta` says `events`).
+  Under Notifications, *What I am told of* chooses which of them call you, and which PVs you follow: each change, above or below a
+  value, or in alarm. *Tell me when it changes* in the right-click menu of a PV begins there. When you set a PV from a page, the
+  page tells Connect, so that whoever follows it reads who it was.
 - **Open in its own window** is in the panel and on the page, for a second screen. The window has its own connection and stays
   when the dashboard is reloaded or closed. While it is connected it alone rings and notifies. Made narrow, it shows one thing
   at a time.

@@ -703,6 +703,67 @@
   }
  },
  {
+  "case": "many pods have one trouble",
+  "message": {
+   "id": "00000000-0000-4000-8000-000000000020",
+   "channel_id": "99999999-9999-4999-8999-999999999999",
+   "seq": 20,
+   "change_seq": 20,
+   "type": "system.event",
+   "schema_version": 1,
+   "author": {
+    "id": "22222222-2222-4222-8222-222222222222",
+    "name": "Alarm bridge",
+    "kind": "service"
+   },
+   "text": "",
+   "payload": {
+    "title": "Pod is crash looping (2)",
+    "component": "btf",
+    "state": "firing",
+    "details": "libera09-0, libera10-0",
+    "count": 2,
+    "since": "2026-12-31T09:45:00Z"
+   },
+   "severity": "minor",
+   "priority": null,
+   "refs": [],
+   "source": {
+    "name": "kubernetes",
+    "event_id": "e20",
+    "correlation_id": "KubePodCrashLooping/btf"
+   },
+   "actions": [],
+   "attachments": [],
+   "reactions": [],
+   "mentions": [],
+   "thread_id": null,
+   "reply_to": null,
+   "reply_count": 0,
+   "last_reply_at": null,
+   "revision": 1,
+   "client_id": null,
+   "created_at": "2026-12-31T10:00:00Z",
+   "edited_at": null,
+   "deleted_at": null,
+   "topic": "cluster"
+  },
+  "card": {
+   "style": "event",
+   "tone": "warning",
+   "badge": "System",
+   "title": "Pod is crash looping (2)",
+   "body": "libera09-0, libera10-0",
+   "facts": [
+    [
+     "Component",
+     "btf"
+    ]
+   ],
+   "live": false
+  }
+ },
+ {
   "case": "a service is well again",
   "message": {
    "id": "00000000-0000-4000-8000-000000000014",
@@ -742,12 +803,13 @@
    "client_id": null,
    "created_at": "2026-12-31T10:00:00Z",
    "edited_at": null,
-   "deleted_at": null
+   "deleted_at": null,
+   "topic": "cluster"
   },
   "card": {
    "style": "event",
    "tone": "ok",
-   "badge": "System",
+   "badge": "Resolved",
    "title": "IOC restarted",
    "body": null,
    "facts": [

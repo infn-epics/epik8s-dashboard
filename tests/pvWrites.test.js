@@ -102,9 +102,10 @@ describe('the queue of the page', () => {
     expect(writeProblemText(tell.mock.calls[0][0])).toBe('Sign in to control devices');
   });
   it('tells what failed and goes on', async () => {
-    const h = held(); const tell = vi.fn(); const put = createPvWriter({ send: h.send, signedIn: () => true, tell });
-    put('A:1', 1); await tick(); put('A:1', 2);
+    const h = held(); const tell = vi.fn(); const done = vi.fn(); const put = createPvWriter({ send: h.send, signedIn: () => true, tell, done });
+    put('A:1', 1); put('B:1', 1); await tick(); put('A:1', 2);
     h.open[0]([{ pv: 'A:1', error: 'A:1 is read-only' }]); await tick();
+    expect(done.mock.calls).toEqual([[['B:1']]]); // only what arrived
     expect(tell).toHaveBeenCalledWith([{ pv: 'A:1', error: 'A:1 is read-only' }]);
     expect(h.sent[1]).toEqual([['A:1', 2]]);
     expect(writeProblemText([{ pv: 'A:1', error: 'A:1 is read-only' }])).toBe('Not written: A:1 is read-only');

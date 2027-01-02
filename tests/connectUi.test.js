@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { connectUrl } from '../src/context/ConnectContext.jsx';
 import { asksArgus, mentionAt, mentioned } from '../src/components/connect/Composer.jsx';
 import { sections } from '../src/components/connect/ChannelList.jsx';
+import { nowOf, placesOf, wish } from '../src/components/connect/Subscriptions.jsx';
 import { announceable, toShow } from '../src/components/connect/Announcements.jsx';
 import { askedPlace, placeParams } from '../src/services/connect/window.js';
 import { canCapture, captureScreen } from '../src/services/connect/capture.js';
@@ -88,6 +89,22 @@ describe('what is discussed from a page', () => {
     const text = about({ page: 'Beamline', address: 'https://d.example/beamline', about: { pv: 'BTF:VAC:GUNSIP01' }, plain: true });
     expect(text).toMatch(/^- Window: Beamline, .*: https:\/\/d\.example\/beamline$/m);
     expect(text).toContain('- PV: BTF:VAC:GUNSIP01');
+  });
+});
+
+describe('what one is told of', () => {
+  it('begins with the beamline of this dashboard and ends with the facility', () => {
+    const topics = [{ scope: null }, { scope: 'euaps' }, { scope: 'btf' }, { scope: 'btf' }, { scope: 'sparc' }];
+    expect(placesOf(topics, 'sparc')).toEqual(['sparc', 'btf', 'euaps', '']);
+    expect(placesOf(topics, '')).toEqual(['', 'btf', 'euaps', 'sparc']);
+  });
+  it('says each wish in words, and the value of a PV as it is now', () => {
+    expect([wish({ when: 'change', value: null }), wish({ when: 'above', value: 1e-8 }), wish({ when: 'below', value: 0 }), wish({ when: 'alarm' })]).toEqual(['each change', 'above 1e-8', 'below 0', 'in alarm']);
+    expect(nowOf({ now: { connected: true, value: '12.00', units: 'A' } })).toEqual({ text: '12.00 A', bad: false });
+    expect(nowOf({ now: { connected: false } })).toEqual({ text: 'does not answer', bad: true });
+    expect(nowOf({ now: null })).toEqual({ text: 'one moment…', bad: false });
+    expect(nowOf({ now: { connected: true, value: '1' } }, false).bad).toBe(true); // an old value is not shown as if it were of now
+    expect(nowOf({ now: { connected: true, note: 'This PV is a list' } })).toEqual({ text: 'This PV is a list', bad: true });
   });
 });
 

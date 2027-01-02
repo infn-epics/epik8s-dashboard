@@ -13,6 +13,7 @@ import { createConnect } from '../services/connect/client.js';
 import { openWindow, WINDOW_PATH, windowTells } from '../services/connect/window.js';
 import { getAccessToken } from '../services/oidc.js';
 import { beep } from '../services/beep.js';
+import { onWritten } from '../services/pvWriter.js';
 import { version } from '../../package.json';
 
 /** The address in the configuration. There is no way to give one in the page's own address: it gets the person's token. */
@@ -50,7 +51,11 @@ export function ConnectProvider({ children }) {
   const apart = pathname === WINDOW_PATH;
   const own = useRef(null); // the window this page opened
 
-  const client = useMemo(() => (url ? createConnect({ base: url, getToken: getAccessToken, name: `web/${version}`, onEvent: (e) => told.current(e) }) : null), [url]);
+  const scope = useRef('');
+  scope.current = (config?.beamline || '').toLowerCase();
+
+  const client = useMemo(() => (url ? createConnect({ base: url, getToken: getAccessToken, name: `web/${version}`, getScope: () => scope.current, onEvent: (e) => told.current(e) }) : null), [url]);
+  useEffect(() => (client ? onWritten((pvs) => client.wrote(pvs)) : undefined), [client]);
   const person = provider === 'keycloak' ? user?.id : null;
   useEffect(() => {
     if (!client || !person) return undefined;
@@ -95,7 +100,7 @@ export function ConnectProvider({ children }) {
     if (e.type === 'notification' && e.notification.kind === 'broadcast') return;
     const [title, body, tag, open] = e.type === 'broadcast'
       ? [`${e.broadcast.priority.toUpperCase()}: ${e.broadcast.title}`, e.broadcast.text, e.broadcast.id, () => {}]
-      : [`${e.notification.author?.name || 'Connect'} in ${e.notification.channel_name}`, e.notification.excerpt, e.notification.id, () => show(e.notification.channel_id, { message: e.notification.message_id })];
+      : [e.notification.kind === 'event' ? e.notification.channel_name : `${e.notification.author?.name || 'Connect'} in ${e.notification.channel_name}`, e.notification.excerpt, e.notification.id, () => show(e.notification.channel_id, { message: e.notification.message_id })];
     try {
       const n = new Notification(title, { body, tag, requireInteraction: urgent });
       n.onclick = () => { window.focus(); open(); n.close(); };
