@@ -5,10 +5,13 @@
  *   Subscribe:   { "type": "subscribe", "pvs": ["PV:NAME"] }
  *   Unsubscribe: { "type": "clear", "pvs": ["PV:NAME"] }
  *   Write:       { "type": "write", "pv": "PV:NAME", "value": <val> }
+ *   Keep-alive:  { "type": "ping" }
  *   Update msg:  { "type": "update", "pv": "PV:NAME", "value": <val>, "severity": "...", ... }
  */
 
 const RECONNECT_DELAY_MS = 3000;
+/** The web gateway cuts a connection on which nothing came for 60 s, as when all the values on a page are steady. */
+const PING_MS = 25000;
 
 /**
  * The state of a PV after an update: null while it does not answer. PVWS answers the first time with a bare time
@@ -36,6 +39,7 @@ export default class PvwsClient {
     this._knownPvs = new Set();       // pvs PVWS has acknowledged (received >=1 update)
     this._latest = new Map();         // the whole last state of each monitored pv, for who subscribes later
     this._reconnectTimer = null;
+    this._pingTimer = null;
   }
 
   /* ---- connection status ---- */
@@ -81,6 +85,8 @@ export default class PvwsClient {
     this._ws.onopen = () => {
       console.log(`[PVWS] Connected to ${this.url}`);
       this._connected = true;
+      clearInterval(this._pingTimer);
+      this._pingTimer = setInterval(() => this._send({ type: 'ping' }), PING_MS);
       this._emitStatus();
       // re-subscribe any PVs that were registered while disconnected
       for (const pv of this._pendingSubscriptions) {
@@ -99,6 +105,7 @@ export default class PvwsClient {
 
     this._ws.onclose = (e) => {
       console.log(`[PVWS] Disconnected (code=${e.code})`);
+      clearInterval(this._pingTimer);
       this._connected = false;
       this._ws = null;
       this._knownPvs.clear();
